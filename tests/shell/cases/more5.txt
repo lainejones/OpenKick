@@ -1,0 +1,194 @@
+@case echo on, what is shown
+@file RAM:sc
+Echo    a   ; c
+"Echo"  "b  c"
+e2 x >NIL:
+nosuch  z
+@con FROM NIL:
+Alias e2 Echo y
+Set echo on
+Echo   a   b  ; c
+"Echo"  "x  y"
+e2 z
+Echo >NIL:  q
+nosuch  z
+RAM:
+Echo a +
+b
+ Echo lead
+Run >NIL: Echo a
+C:Wait 1
+Execute RAM:sc
+Set echo off
+@case dollars
+@con FROM NIL:
+shprobe args $$
+shprobe args a$$b
+shprobe args $$$
+Set a 1
+shprobe args $$a
+shprobe args $a$
+shprobe args "$" $
+shprobe args <$$>
+shprobe args [$$]
+@case why and when
+@con FROM NIL:
+shprobe RC 0 ERR 205
+Echo $RC $Result2
+shprobe RC 0 ERR 205
+Why
+shprobe RC 0 ERR 205
+shprobe cli
+shprobe RC 3 ERR 205
+Why
+shprobe RC 5 ERR 205
+CD
+Why
+Fault 0
+Echo $RC $Result2
+Fault
+Echo $RC $Result2
+Fault 5 205
+Echo $RC $Result2
+Fault 205 0
+Echo $RC $Result2
+@case limits
+@con FROM NIL:
+Stack 1599
+Stack
+Stack 1600
+Stack
+Stack 1604
+Stack
+Stack 9999999
+Stack
+Stack 4000
+n23456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 x
+n2345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678 x
+n23456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012 x
+n234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123 x
+n2345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234 x
+n23456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678 x
+FailAt 5
+FailAt 1
+FailAt
+FailAt 10
+@case a script and errors that are not a command's
+@file RAM:sc
+Echo a >RAM:no/x
+Echo no
+@file RAM:s2
+Echo `nosuch`
+Echo no
+@file RAM:s3
+"unclosed
+Echo after unclosed $RC
+RAM:c/x
+Echo no
+@file RAM:s4
+Echo "a
+Echo no
+@file RAM:s5
+FailAt 30
+Echo `nosuch`
+Echo go on
+Echo a >RAM:no/x
+Echo go on
+CD RAM:nothere
+Echo $RC
+RAM:
+CD
+@con FROM NIL:
+Execute RAM:sc
+Execute RAM:s2
+Execute RAM:s3
+Execute RAM:s4
+Execute RAM:s5
+@case if with an empty text
+@file RAM:sc
+If ""
+Echo one
+EndIf
+If NOT ""
+Echo two
+EndIf
+If "" EQ
+Echo three
+EndIf
+If EXISTS ""
+Echo four
+EndIf
+If "" GE ""
+Echo five
+EndIf
+If NOT a
+Echo six
+EndIf
+If VAL EQ 0
+Echo seven
+EndIf
+If EQ a
+Echo eight
+EndIf
+If EQ ""
+Echo nine
+EndIf
+@con FROM NIL:
+FailAt 30
+Execute RAM:sc
+@case signals before a command
+@con FROM NIL:
+^F
+shprobe sig
+shprobe sig
+^E
+Echo
+shprobe sig
+shprobe sendE
+shprobe sig
+@case path, the odd ones
+@con FROM NIL:
+Path RESET
+Path RAM: SHOW
+Path REMOVE
+Path ADD
+Path QUIET RAM:nothere
+Path QUIET nodev:x
+Path REMOVE RAM: ADD
+Path
+Path RESET
+MakeDir RAM:p1 RAM:p2 RAM:p3
+Path RAM:p1 RAM:nothere RAM:p2
+Path
+Path RAM:p#?
+Path
+Path RAM:p3 C:
+Path
+Path RAM:p1 REMOVE SHOW
+Path RESET SHOW
+Path RESET
+@case scripts from the path, and what they are called
+@file RAM:sp1/scr
+.key a
+shprobe cli
+Echo a <a>
+@con FROM NIL:
+MakeDir RAM:sp1
+Path RAM:sp1 ADD
+Echo ".key a*nshprobe cli*nEcho a <a>" >RAM:sp1/scr
+Protect RAM:sp1/scr +s
+scr x
+scr "x y"
+scr x >RAM:o
+scr ?
+z
+scr `Echo b`
+Set b c
+scr $b ; d
+@case long variables
+@con FROM NIL:
+Set l 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+Set m $l$l$l$l
+Set k "$l$l$l$l"
+shprobe args $l$l$l$l
+Get m

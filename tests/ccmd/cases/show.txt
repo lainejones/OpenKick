@@ -1,0 +1,203 @@
+@case type
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w12 ALL QUIET
+C:MakeDir RAM:w12
+C:Assign W: RAM:w12
+Prompt "%R> "
+Echo "first*nsecond*n*nfourth" >W:a
+Echo "abc" NOLINE >W:b
+Type W:a
+Type W:b
+Type W:a W:b
+Type W:a NUMBER
+Type W:b NUMBER
+Type W:a W:b W:a NUMBER
+Type W:a HEX
+Type W:b HEX
+Type W:a OPT H
+Type W:a OPT N
+Type W:a OPT hn
+Type W:a OPT x
+Type W:a HEX NUMBER
+Type W:nothere
+Echo $Result2
+Type W:a W:nothere W:b
+Type W:
+Echo $Result2
+Type W:#?
+Type W:z#?
+Echo $Result2
+Type W:a TO W:c
+Type W:c
+Type W:a TO W:nodir/c
+Echo $Result2
+Type W:a TO W:a
+Type W:a
+Type
+Type SYS:Disk.info HEX
+Type W:b TO W:e2
+Type W:e2 HEX
+Type W:nothere TO W:e3
+C:List W: LFORMAT "%n %l"
+Echo "" NOLINE >W:empty
+Type W:empty
+Type W:empty NUMBER
+Type W:empty HEX
+@case join
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w13 ALL QUIET
+C:MakeDir RAM:w13
+C:Assign W: RAM:w13
+Prompt "%R> "
+Echo one >W:a
+Echo two >W:b
+Join W:a W:b AS W:c
+Type W:c
+Join W:a W:b TO W:c
+Join W:(a|b) AS W:c
+Type W:c
+Join W:a W:nothere AS W:c
+Echo $Result2
+C:List W: LFORMAT "%n %l"
+Join W:a AS W:a
+Echo $Result2
+C:List W: LFORMAT "%n %l"
+Join W:z#? AS W:e
+Echo $Result2
+Join W:a W:b
+Join
+Join W:a AS W:nodir/x
+Echo $Result2
+Join W: AS W:e
+Echo $Result2
+C:List W: LFORMAT "%n %l"
+@case which
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w14 ALL QUIET
+C:MakeDir RAM:w14
+C:Assign W: RAM:w14
+Prompt "%R> "
+Which Ed
+Which ed
+Which C:Ed
+Which nosuch
+Echo $Result2
+Which Echo
+Which Echo NORES
+Which Echo RES
+Which Ed RES
+Which Ed ALL
+Which shellcmp
+Which shellcmp ALL
+Which RAM:
+Which C:
+Which
+Which System/Format
+CD SYS:
+Which System/Format
+Which Disk.info
+Which C
+Which C/Ed
+Which Format
+Which "Ed " 
+Which CLI
+Which #?
+Resident C:Ed
+Resident Ed C:Type PURE
+Which Ed
+Which Ed ALL
+Which Ed NORES
+Resident Ed REMOVE
+Which RAM:T
+Which RAM:T ALL
+Which nosuch:x
+Which Test:cases NORES RES
+@case addbuffers
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w15 ALL QUIET
+C:MakeDir RAM:w15
+C:Assign W: RAM:w15
+Prompt "%R> "
+AddBuffers RAM:
+Echo $Result2
+AddBuffers DF0:
+AddBuffers DF0: 10
+AddBuffers DF0:
+AddBuffers DF0: -10
+AddBuffers DF0:
+AddBuffers DF0: -500
+AddBuffers DF0:
+AddBuffers DF0
+AddBuffers nosuch:
+Echo $Result2
+AddBuffers
+AddBuffers DF0: x
+AddBuffers DF0: 0
+AddBuffers DF0:x
+AddBuffers DF0:x 2
+@case diskchange
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w16 ALL QUIET
+C:MakeDir RAM:w16
+C:Assign W: RAM:w16
+Prompt "%R> "
+DiskChange DF0:
+DiskChange DF0
+DiskChange RAM:
+Echo $Result2
+DiskChange nosuch:
+Echo $Result2
+DiskChange
+DiskChange SYS:
+@case lock
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w17 ALL QUIET
+C:MakeDir RAM:w17
+C:Assign W: RAM:w17
+Prompt "%R> "
+Lock RAM: ON
+Echo $Result2
+Lock DF0: ON
+Lock DF0: OFF
+Lock DF0:
+Lock DF0: ON secret
+Lock DF0: ON OFF
+Lock nosuch: ON
+Echo $Result2
+Lock
+Lock DF0 ON
+@case relabel
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w18 ALL QUIET
+C:MakeDir RAM:w18
+C:Assign W: RAM:w18
+Prompt "%R> "
+C:Info RAM:
+Relabel RAM: Other
+C:Info RAM:
+Relabel Other: "Ram Disk"
+Relabel RAM: "Ram Disk"
+Relabel RAM Other
+Relabel DF0: x
+Echo $Result2
+Relabel nosuch: x
+Relabel RAM:
+Relabel RAM: x:
+Relabel RAM: ""
+Relabel RAM: "a/b"
+Relabel RAM: 1234567890123456789012345678901234567890
+C:Info RAM:

@@ -1,0 +1,182 @@
+@case path with multi-assign and C:
+@con FROM NIL:
+MakeDir RAM:cc
+Copy Test:shprobe RAM:cc/incc
+Assign C: RAM:cc ADD
+incc proc
+CD C:
+CD
+incc proc
+Path
+Assign C: RAM:cc REMOVE
+incc proc
+CD RAM:
+Path RAM:cc
+incc proc
+Path RESET
+incc proc
+Copy Test:shprobe RAM:sp
+sp proc
+RAM:sp proc
+:sp proc
+cc/incc proc
+@case resident before the disk
+@con FROM NIL:
+Resident incc Test:shprobe PURE
+incc proc
+RAM:incc proc
+C:incc proc
+Resident incc REMOVE
+Resident List C:Type PURE
+List Test:autorun
+C:List RAM:cc LFORMAT "%n"
+Resident List REMOVE
+Resident Test:shprobe
+Resident
+Resident C:Execute PURE REPLACE
+Resident Execute
+Resident Execute REMOVE
+Resident Execute REMOVE
+Resident a REMOVE ADD
+Resident Test:cases PURE
+Resident "" PURE
+Resident a C:Type PURE ADD
+Resident A C:Type PURE ADD
+Resident a C:List PURE REPLACE
+Resident
+Resident A REMOVE
+Resident A REMOVE
+Resident CD REMOVE
+CD RAM:
+RAM:
+CD
+Resident CD REPLACE
+Resident CD REPLACE
+CD
+Resident Echo REMOVE
+Resident Echo REMOVE
+Echo x
+Resident Echo ADD
+Echo x
+Resident Echo REPLACE
+Echo x
+@case resident without the pure bit
+@con FROM NIL:
+Copy Test:shprobe RAM:np
+Protect RAM:np -p
+Resident RAM:np
+Resident RAM:np ADD
+Protect RAM:np +p
+Resident RAM:np
+np args
+Resident np RAM:np
+np args
+Resident np RAM:np REPLACE
+Resident np REMOVE
+Resident np REMOVE
+@case newshell and its arguments
+@con FROM NIL:
+Set v 1
+Alias al Echo alias
+Stack 6000
+CD RAM:
+Prompt "x>"
+FailAt 15
+Echo a
+NewShell FEED: FROM NIL:
+C:Wait 1
+@case newshell from a script and from nothing
+@file RAM:st
+Echo start
+Echo $process >NIL:
+EndCLI
+@file RAM:st2
+Echo a
+Quit 20
+@file RAM:st3
+nosuch
+Echo b
+@con FROM RAM:st
+Echo not reached
+@con FROM RAM:st2
+Echo c
+@con FROM RAM:st3
+Echo c
+@con FROM NIL: x
+@case run and its environment
+@con FROM NIL:
+Stack 6000
+CD RAM:
+Prompt "x>"
+FailAt 15
+Set v 1
+Run >NIL: shprobe cli proc vars >RAM:rr
+C:Wait 1
+Type RAM:rr
+Run >NIL: Execute RAM:nothere >RAM:rr
+C:Wait 1
+Type RAM:rr
+Run >RAM:rr
+C:Wait 1
+Type RAM:rr
+Run
+@case run with the input redirected
+@file RAM:in
+Echo from the file
+shprobe args
+@con FROM NIL:
+Run <RAM:in >NIL: Echo x
+C:Wait 1
+Run <RAM:in
+C:Wait 1
+Echo >RAM:rr
+Run >NIL: Echo "a" "b;c" >RAM:rr ; d
+C:Wait 1
+Type RAM:rr
+Run >NIL: "Echo" >RAM:rr $process `Echo tick`
+C:Wait 1
+Type RAM:rr
+@case system with several lines, redirection, comments
+@sys Echo a ; b
+@sys Echo "a" >RAM:sy
+@type RAM:sy
+@sys ; only a comment
+@sys .key
+@sys Set
+@sys CD RAM:
+@sys CD
+@sys nosuch >RAM:sy
+@sys Run Echo x
+@sys Run shprobe proc io
+@sys shprobe cli proc
+@sys NewShell FEED: FROM NIL:
+Echo inner
+@sys Quit 5
+@sys Quit 20
+@sys FailAt 30
+@sys If a EQ a
+@sys Echo `Echo x`
+@sys RAM:
+@sys Why
+@sys shprobe RC -1 ERR 205
+@sys shprobe RC 9 ERR 205
+@sys shprobe RC 10 ERR 0
+@sys shprobe ask ?
+x y
+@case execute with lines
+@execstr nosuch
+@execstr Execute RAM:nothere
+@execstr Prompt "x"
+@exec Prompt "x"
+Echo a
+EndCLI
+@exec shprobe RC 10 ERR 5
+shprobe RC 20 ERR 5
+Echo b
+@exec Set v 1
+Echo $v
+@exec CD RAM:
+CD
+@asys
+Echo a
+@asys nosuch

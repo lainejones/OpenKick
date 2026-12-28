@@ -1,0 +1,62 @@
+@case set and get
+@con FROM NIL:
+Set
+Set a 1
+Set b two words
+Set c "two words"
+Set
+Get a
+Get b
+Get c
+Get nothere
+Get
+Set d
+Set
+Set e "  sp  "
+Get e
+shprobe vars
+UnSet a
+UnSet a
+UnSet nothere
+UnSet
+Set
+Set a=1
+Set
+Set A 2
+Get a
+Set f x y ; z
+Get f
+Set "name with space" v
+Get "name with space"
+Set RC 99
+Echo $RC
+Set
+@case setenv and getenv
+@con FROM NIL:
+SetEnv sha 1
+SetEnv shb two words
+GetEnv sha
+GetEnv shb
+GetEnv nothere
+GetEnv
+Set shc local
+GetEnv shc
+Get sha
+SetEnv shd
+List ENV:sh#? LFORMAT "%n %l"
+UnSetEnv sha
+UnSetEnv sha
+UnSetEnv shb
+UnSetEnv
+List ENV:sh#? LFORMAT "%n %l"
+SetEnv sub/x 1
+GetEnv sub/x
+UnSetEnv shd
+@case variables and process
+@con FROM NIL:
+Get process
+Set process 77
+Echo $process
+shprobe vars
+shprobe RC 3 ERR 0
+shprobe vars

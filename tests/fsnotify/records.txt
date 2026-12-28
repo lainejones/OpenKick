@@ -1,0 +1,246 @@
+== w
+== records
+- together or not
+ lock 0: 0+10 excl 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl now 0
+   answer 1: 0/241 at once
+ lock 1: 0+10 excl 0
+   answer 1: 0/241 at once
+ lock 1: 0+10 shared now 0
+   answer 1: 0/241 at once
+ lock 1: 0+10 shared 0
+   answer 1: 0/241 at once
+ lock 1: 10+10 excl now 0
+   answer 1: -1/0 at once
+ lock 1: 9+1 excl now 0
+   answer 1: 0/241 at once
+ lock 1: 0+10 excl now 0
+   answer 1: -1/0 at once
+ lock 1: 0+10 excl now 0
+   answer 1: -1/0 at once
+ lock 1: 5+10 shared now 0
+   answer 1: 0/241 at once
+ free 0+10: 0/240
+ free 0+5: 0/240
+ free 1+9: 0/240
+ free 0+11: 0/240
+ free 0+10: -1/0
+ free 0+10: -1/0
+ free 10+10: -1/0
+ free 0+10: -1/0
+- shared
+ lock 0: 0+10 shared 0
+   answer 0: -1/0 at once
+ lock 1: 5+10 shared 0
+   answer 1: -1/0 at once
+ lock 2: 0+100 shared now 0
+   answer 2: -1/0 at once
+ lock 3: 0+1 excl now 0
+   answer 3: 0/241 at once
+ lock 3: 0+10 shared 0
+   answer 3: -1/0 at once
+ free 0+10: -1/0
+ free 0+10: -1/0
+ free 0+10: 0/240
+ free 5+10: -1/0
+ free 0+100: -1/0
+- strange
+ lock 0: 0+0 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+0 excl now 0
+   answer 1: -1/0 at once
+ lock 1: 0+5 excl now 0
+   answer 1: -1/0 at once
+ free 0+5: -1/0
+ free 0+0: -1/0
+ free 0+0: -1/0
+ lock 0: 5000+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 5000+1 excl now 0
+   answer 1: 0/241 at once
+ free 5000+10: -1/0
+ free 5000+1: 0/240
+ lock 0: 4294967280+100 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl now 0
+   answer 1: -1/0 at once
+ lock 2: 4294967288+1 excl now 0
+   answer 2: 0/241 at once
+ free 4294967280+100: -1/0
+ free 0+10: -1/0
+ free 4294967288+1: 0/240
+ lock 0: 0+4294967295 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 100+1 excl now 0
+   answer 1: 0/241 at once
+ free 100+1: 0/240
+ free 0+4294967295: -1/0
+ lock 0: 5+0 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl now 0
+   answer 1: 0/241 at once
+ free 0+10: 0/240
+ free 5+0: -1/0
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 5+0 excl now 0
+   answer 1: 0/241 at once
+ free 5+0: 0/240
+ free 0+10: -1/0
+ lock 0: 2147483632+256 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 2147483648+1 excl now 0
+   answer 1: 0/241 at once
+ free 2147483648+1: 0/240
+ free 2147483632+256: -1/0
+ lock 0: 0+10 ? 0
+   answer 0: -1/0 at once
+ free 0+10: -1/0
+ lock 0: 0+10 ? 0
+   answer 0: -1/0 at once
+ free 0+10: -1/0
+- length 0
+ lock 0: 20+0 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 19+1 excl now 0
+   answer 1: -1/0 at once
+ free 19+1: -1/0
+ lock 1: 20+1 excl now 0
+   answer 1: -1/0 at once
+ free 20+1: -1/0
+ lock 1: 21+1 excl now 0
+   answer 1: -1/0 at once
+ free 21+1: -1/0
+ lock 1: 5000+1 excl now 0
+   answer 1: -1/0 at once
+ free 5000+1: -1/0
+ free 20+0: -1/0
+- waiting
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl 50
+   answer 1: 0/242 later
+ lock 1: 0+10 shared 50
+   answer 1: 0/242 later
+ lock 1: 0+10 excl 150
+ free 0+10: -1/0
+   answer 1: -1/0 later
+ lock 0: 0+10 excl now 0
+   answer 0: 0/241 at once
+ free 0+10: -1/0
+ free 0+10: 0/240
+- several
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 shared 200
+ lock 2: 0+10 shared 200
+ lock 3: 5+1 excl 200
+ lock 4: 0+5 shared 200
+ free 0+10: -1/0
+   answer 1: -1/0 later
+   answer 2: -1/0 later
+   answer 4: -1/0 later
+ free 0+10: -1/0
+ free 0+10: -1/0
+   answer 3: -1/0 later
+ free 5+1: -1/0
+ free 0+5: -1/0
+- does one that waits keep others out
+ lock 0: 0+10 shared 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl 100
+ lock 2: 0+10 shared 0
+   answer 2: -1/0 at once
+ lock 3: 0+10 shared now 0
+   answer 3: -1/0 at once
+ free 0+10: -1/0
+ free 0+10: -1/0
+ free 0+10: -1/0
+   answer 1: -1/0 later
+ free 0+10: -1/0
+- order
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl 250
+ lock 2: 0+10 excl 200
+ lock 3: 0+10 excl 150
+ lock 4: 0+10 excl 100
+ free 0+10: -1/0
+   answer 1: -1/0 later
+   answer 3: -1/0 later
+ free 0+10: -1/0
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: -1/0
+   answer 2: -1/0 later
+   answer 4: -1/0 later
+ free 0+10: -1/0
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: -1/0
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: 0/240
+ free 0+10: 0/240
+- itself
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl 60
+   answer 1: -1/0 at once
+ lock 1: 0+10 shared 60
+   answer 1: -1/0 at once
+ free 0+10: -1/0
+ free 0+10: -1/0
+- reading and writing
+ lock 0: 0+600 excl now 0
+   answer 0: -1/0 at once
+read: 100 err -1
+write: 10 err 0
+size: 700 err 0
+- closing
+ lock 1: 0+10 excl 100
+ close a: yes
+   answer 1: -1/0 later
+ free 0+10: -1/0
+ lock 1: 0+10 excl now 0
+   answer 1: -1/0 at once
+ free 0+10: -1/0
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ free 0+10: -1/0
+- the one that waits is closed
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl 100
+ close b: yes
+   answer 1: 0/242 later
+ free 0+10: -1/0
+ lock 2: 0+10 excl now 0
+   answer 2: -1/0 at once
+ free 0+10: -1/0
+ close a: yes
+ close c: yes
+ close o: yes
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl now 0
+   answer 1: 0/241 at once
+ free 0+10: -1/0
+ close a: yes
+ close b: yes
+- the longest wait
+ lock 0: 0+10 excl now 0
+   answer 0: -1/0 at once
+ lock 1: 0+10 excl -1
+ lock 2: 0+10 excl 1
+   answer 2: 0/242 at once
+ free 0+10: -1/0
+   answer 1: -1/0 later
+ free 0+10: -1/0
+ close a: yes
+ close b: yes

@@ -1,0 +1,167 @@
+@case list
+@con FROM NIL:
+MakeDir RAM:x1
+Assign W: RAM:x1
+CD W:
+Prompt "%R> "
+C:Date 24-Dec-92 12:34:56
+Echo one >a.txt
+Echo "two two" >b.txt
+Echo "" NOLINE >empty
+MakeDir d d/e
+Echo x >d/f
+C:FileNote a.txt "a note"
+C:SetDate a.txt 1-Jan-90 1:02:03
+C:SetDate b.txt 23-Dec-92 4:05:06
+C:SetDate empty 18-Dec-92 4:05
+C:SetDate d 25-Dec-92 4:05
+C:SetDate d/e 1-Jan-90 1:02:03
+C:SetDate d/f 1-Jan-90 1:02:03
+C:Protect b.txt hsparwed
+List
+List a.txt
+List d
+List ALL
+List d a.txt
+List #?.txt
+List P=#?.txt
+List PAT #?t#? ALL
+List KEYS
+List DATES
+List NODATES
+List BLOCK
+List BLOCK NODATES
+List NOHEAD
+List QUICK
+List QUICK ALL
+List QUICK a.txt
+List FILES
+List DIRS
+List FILES DIRS
+List FILES ALL NOHEAD
+List SINCE 20-Dec-92
+List UPTO 20-Dec-92
+List SINCE 1-Jan-80 UPTO 20-Dec-92
+List SINCE yesterday
+List SINCE rubbish
+List SUB t
+List SUB TXT
+List SUB nosuch
+List TO W:out
+C:Type out
+C:Delete QUIET out
+List TO W:nodir/x
+List nothere
+Echo $Result2
+List z#?
+Echo $Result2
+List d/e
+List empty
+List LFORMAT "%n"
+List LFORMAT "%s"
+List LFORMAT "%s%s"
+List LFORMAT "%s %s"
+List LFORMAT "%s %s %s"
+List LFORMAT "%s %s %s %s"
+List LFORMAT "%s %s %s %s %s"
+List LFORMAT "%n|%a|%b|%c|%d|%e|%f|%k|%l|%m|%p|%t|%x|%N|%%|%"
+List LFORMAT "%A|%C|%D|%L|%P|%T"
+List d LFORMAT "%f %p %n" ALL
+List a.txt LFORMAT "%f %p %n"
+List W: LFORMAT "%f %p %n"
+List W:d LFORMAT "%f %p %n"
+List LFORMAT "%s;%s" FILES
+List LFORMAT "a*nb"
+List QUICK DATES
+List QUICK NODATES
+List QUICK BLOCK
+List KEYS NODATES
+List KEYS BLOCK
+List d ALL
+List W: ALL NOHEAD QUICK
+List a.txt b.txt
+List a.txt b.txt LFORMAT %n
+List a.txt nothere b.txt
+List ?
+a.txt
+List LFORMAT "%n %8n %-12n| %20l"
+List "a.txt" DATES NOHEAD
+Echo x >12345678901234567890123456789
+List NOHEAD
+List QUICK
+C:Date
+@case dir
+@con FROM NIL:
+MakeDir RAM:x2
+Assign W: RAM:x2
+CD W:
+Prompt "%R> "
+Echo one >b
+Echo two >a
+Echo two >C
+Echo two >"with blank"
+Echo two >a_long_name_of_a_file
+Echo two >abcdefghijklmnopqrstuvwxyz1234
+MakeDir z d d/e d/y
+Echo x >d/f
+Echo x >d/g
+Echo x >d/e/h
+Dir
+Dir d
+Dir ALL
+Dir OPT A
+Dir OPT D
+Dir OPT AD
+Dir DIRS
+Dir FILES
+Dir DIRS FILES
+Dir ALL DIRS
+Dir ALL FILES
+Dir a#?
+Dir a
+Dir d/#?
+Dir nothere
+Echo $Result2
+Dir z#?
+Dir q#?
+Dir z
+Dir OPT X
+Dir #? ALL
+Dir W:
+Dir W:d
+Dir "with blank"
+Dir ?
+d
+Dir d INTER
+
+?
+b
+E
+B
+
+Q
+Dir INTER
+t
+Q
+Dir d ALL INTER
+
+
+DEL
+C "Echo hi"
+QUIT
+Dir (d|z)
+@case info
+@con FROM NIL:
+Prompt "%R> "
+Info RAM:
+Info Test:
+Info DF0:
+Echo $Result2
+Info nosuch:
+Echo $Result2
+Info RAM
+Info ?
+RAM:
+Info Workbench:
+Info
+Info x y

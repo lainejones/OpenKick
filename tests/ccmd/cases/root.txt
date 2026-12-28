@@ -1,0 +1,18 @@
+@case the root of a volume
+@con FROM NIL:
+Prompt "%R> "
+FileNote RAM: volnote
+FileNote RAM: volnote ALL
+Protect RAM: rwed
+Protect RAM: rwed ALL
+SetDate RAM: 1-Jan-90
+SetDate RAM: 1-Jan-90 ALL
+Echo $Result2
+FileNote DF1: x
+FileNote Test:nothere x
+FileNote Test:cases x
+Protect Test:cases rwed
+Rename Test:cases Test:nodir/cases
+Protect Test:cases rwed
+Rename ?
+Test:nosuch x

@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: MPL-2.0
+; OpenKick boot list, an example: SYS:OpenKick/Boot. MMU library, graphics card (PrismRTG) and network (PrismNet), on a disk that also boots 3.2. See docs/boot.md.
+; Read by the ROM before the Startup-Sequence. Left mouse button: skipped.
+
+; ENV: does not exist yet; PrismNet takes its host name, routes and DNS from there only
+WAIT SYS:C/MakeDir RAM:BootEnv RAM:BootEnv/PrismNet
+WAIT SYS:C/Copy ENVARC:PrismNet RAM:BootEnv/PrismNet ALL QUIET
+WAIT SYS:C/Assign ENV: RAM:BootEnv
+; PrismNet's two libraries only: the rest of 3.2's Libs must not be seen by 3.1
+WAIT SYS:C/MakeDir RAM:BootLibs
+WAIT SYS:C/Copy SYS:Libs/bsdsocket.library SYS:Libs/usergroup.library RAM:BootLibs QUIET
+WAIT SYS:C/Assign LIBS: DH0:OS3.1/Libs RAM:BootLibs
+
+; Before anything else touches the boards. It also moves the image SoftKick left in chip RAM to fast RAM
+MODULE Libs/okmmu.library
+WAIT OkMMU ON
+
+RUN DH0:C/PrismD
+MODULE SYS:Libs/bsdsocket.library
+RUN SYS:C/PrismNet RUN QUIET

@@ -1,0 +1,15 @@
+AmiPart 1.0 by John Hertell, https://github.com/ChuckyGang/AmiPart
+commit a47268f9, taken 2026-12-26; brought up to fe30b8b (dev-1.1beta) on
+2026-12-27. MIT licence: LICENSE.
+
+DiskSetup of OpenKick is built from this (docs/disksetup.md). The first commit
+of this drawer is upstream's source, unchanged; ours are the commits after it:
+    git log -p -- third_party/amipart
+
+Left out, because this repository holds only text: support/pfs3aio/pfs3aio
+(the same file is in src/pfs3aio_bin.c, as C) and the pictures of its icon
+(support/icon.png, icon_sel.png); also
+.github, .vscode and LINUX_GUI_PLAN.md.
+
+pfs3aio 19.2 by Toni Wilen: support/pfs3aio/LICENSE.
+This product includes software developed by Michiel Pelt.

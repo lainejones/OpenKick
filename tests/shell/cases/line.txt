@@ -1,0 +1,247 @@
+@case spaces, empty lines, comments
+@con FROM NIL:
+
+   
+  Echo   two   spaces  
+; a comment
+Echo a ; comment
+Echo "a ; no comment"
+Echo a;b
+	Echo tab
+Echo	tab
+shprobe args  a   b  	c   
+shprobe args "a ; b" ; gone
+shprobe args 'a ; b
+shprobe args
+shprobe
+ ;x
+@case quotes and stars
+@con FROM NIL:
+shprobe args "q1 q2" *"x*" *n *e **
+Echo "a*"b"
+Echo "a*nb"
+Echo "star ** e*Ex"
+Echo a*nb
+Echo "unclosed
+"shprobe" args quoted command
+"shprobe"args
+"Echo" x
+"no such" x
+"unclosed command
+"" x
+Echo ""
+@case plus at the end
+@con FROM NIL:
+Echo a +
+b
+Echo a+
+shprobe args a +
+b +
+c
+shprobe args "a +
+b"
+Echo x
+@case redirection of output
+@con FROM NIL:
+Echo >RAM:o1 one
+Type RAM:o1
+Echo two >RAM:o1
+Type RAM:o1
+Echo > RAM:o2 three
+Type RAM:o2
+Echo >>RAM:o1 four
+Echo five >>RAM:o1
+Echo six >> RAM:o1
+Type RAM:o1
+Echo a>RAM:o3 b
+Type RAM:o3
+Echo >RAM:o4 >RAM:o5 two of them
+Type RAM:o4
+Type RAM:o5
+Echo ">RAM:o6" in quotes
+Echo >"RAM:o 7" name in quotes
+Type "RAM:o 7"
+Echo >>RAM:new new
+Type RAM:new
+Echo >
+Echo x >
+Echo >nodev:x y
+Echo >RAM:no/x y
+Echo >>nodev:x y
+Echo >NIL: y
+>RAM:o8 Echo first
+Type RAM:o8
+> RAM:o9 Echo first
+Type RAM:o9
+shprobe args >RAM:o10 a > b
+Type RAM:o10
+Echo a *>RAM:o11 b
+Type RAM:o11
+Echo a <> RAM:o12
+Echo a => b
+Echo a >= b
+Echo a -> b
+shprobe args >RAM:o13 x "y >z" w
+Type RAM:o13
+Echo >* star
+Echo >CONSOLE: console
+@case redirection of input
+@file RAM:in1
+file line one
+file line two
+@con FROM NIL:
+shprobe <RAM:in1 args io read 2
+shprobe args io read 2 <RAM:in1
+shprobe args < RAM:in1 io read 1
+shprobe <RAM:nothere read 1
+shprobe <RAM:in1 >RAM:o1 args io read 2 x
+Type RAM:o1
+shprobe < read 1
+Echo <RAM:in1 ?
+Echo ? <RAM:in1
+shprobe <NIL: read 1
+shprobe <> read 1
+shprobe <RAM:in1 <NIL: read 1
+shprobe <>RAM:x read 1
+shprobe <"RAM:in1" read 1
+@case question mark: arguments from the input
+@con FROM NIL:
+Echo ?
+typed text
+shprobe ask ?
+a "b c" K=d
+shprobe ask x "y z" K e
+shprobe ask ??
+shprobe read 1
+the next line
+Echo after
+@case variables in a line
+@con FROM NIL:
+Set v value
+Echo $v
+Echo "$v"
+Echo x$v
+Echo x$v.y
+Echo $v$v
+Echo ${v}y
+Echo ${v
+Echo $vy
+Echo $ v
+Echo $
+Echo a$
+Echo $nothere
+Echo ${nothere}
+Echo *$v
+Echo "*$v"
+Echo '$v
+Set w "two words"
+shprobe args $w
+shprobe args "$w"
+shprobe args ${w}
+Set q "say *"hi*""
+shprobe args $q
+shprobe args "$q"
+$v
+Set cmd Echo
+$cmd run
+Set r ">RAM:zz"
+Echo $r x
+Type RAM:zz
+Echo $process x
+Echo $V
+Echo $v;x
+Echo $v-$v_1/$v:$v
+Set s ";x"
+Echo a $s b
+@case global variables in a line
+@con FROM NIL:
+SetEnv gv global
+Echo $gv
+Set gv local
+Echo $gv
+UnSet gv
+Echo $gv
+UnSetEnv gv
+Echo $gv
+SetEnv ml "one*ntwo"
+Echo $ml
+shprobe args $ml
+UnSetEnv ml
+@case back-ticks
+@con FROM NIL:
+Echo `Echo inner`
+Echo "x `Echo inner` y"
+Echo x`Echo inner`y
+shprobe args `Echo one two` three
+`Echo Echo made`
+Echo `Echo a` `Echo b`
+Echo `nosuch`
+Echo `Echo open
+Echo ``
+Echo `  `
+Set v val
+Echo `Echo $v`
+Echo "a*`b"
+Echo `Echo "q r"`
+shprobe args `shprobe RC 10 ERR 205`
+shprobe cli
+shprobe args "`Echo one*ntwo`"
+Echo `Echo "one*ntwo*nthree"`
+CD RAM:
+Echo `CD`
+Echo '`Echo x`
+Echo $RC $Result2
+@case return codes and why
+@con FROM NIL:
+shprobe RC 5 ERR 205
+Echo $RC $Result2
+shprobe cli
+Why
+shprobe RC 10 ERR 0
+Why
+Echo $RC $Result2
+shprobe RC 20 ERR 218
+Why
+Why
+shprobe RC 9 ERR 9999
+Why
+shprobe RC 10 ERR 205
+Echo $RC $Result2
+shprobe cli
+shprobe RC -1 ERR 205
+Echo $RC $Result2
+shprobe RC -5 ERR 0
+shprobe RC 1000 ERR 0
+shprobe RC 0 ERR 205
+Why
+FailAt 5
+shprobe RC 5 ERR 0
+shprobe RC 4 ERR 0
+FailAt 30
+shprobe RC 20 ERR 205
+nosuch
+Echo $RC $Result2
+@case a long line
+@con FROM NIL:
+shprobe args 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+Echo ok
+Set l 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+shprobe args $l$l$l$l
+shprobe args $l$l$l$l$l$l
+Echo ok
+Echo $l$l$l$l$l$l$l$l$l$l$l$l$l$l$l$l$l$l$l$l
+Echo ok
+@case echo of the lines
+@con FROM NIL:
+Set echo on
+Echo one
+Set v 1
+Echo $v `Echo 2`
+; comment
+
+Set echo off
+Echo two
+Set Echo ON
+Echo three
+Set echo 1
+Echo four

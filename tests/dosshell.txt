@@ -1,0 +1,75 @@
+FailAt 99
+; commands of 3.1 that hand their line, their patterns and their dates to dos.library: tests/dostest.py, group "shell"
+Echo "one ""two"" *"three*"" NOLINE
+Echo TO T:a a b c
+Echo TO T:b x
+MakeDir T:d1 T:d2 T:d1/sub
+Copy T:a T:d1/File1.info
+Copy T:a T:d1/File2
+Copy T:b T:d2/sub1.info
+Copy T:#? T:d2 ALL QUIET
+List T: LFORMAT "%p%s" ALL P=#?.info
+List T: LFORMAT "%p%s" ALL P=~(#?.info)
+List T:d1/F(ile|x)? NOHEAD LFORMAT "%n"
+List T: DATES NOHEAD UPTO yesterday
+List S: SINCE 01-Jan-78 LFORMAT "%n %d" UPTO 02-Jan-90
+Date 24-Dec-92 12:34:56
+Date
+Date 31-Feb-92
+Why
+Echo TO T:c z
+List T:c LFORMAT "%n %d %t"
+Date monday
+Date
+Delete T:d2/#?.info QUIET
+List T: LFORMAT "%p%s" ALL
+Delete T:nothere
+Type
+Type FROM T:a TO
+Type T:a OPT H N
+Type T:a T:b NUMBER
+Copy
+Echo TO T:in "T:a NUMBER"
+Type ? <T:in
+Echo TO T:in2 "?"
+Type ? <T:in
+Search T:d1 ALL "a b"
+Join T:a T:b AS T:e
+Type T:e
+Rename T:e T:f
+Rename T:#?.none T:g
+Protect T:f -d ADD
+Protect T:f SUB d
+List T:f LFORMAT "%n %a"
+Filenote T:f "a note"
+List T:f LFORMAT "%n %c"
+Set x "a b=c"
+Get x
+SetEnv y 5
+GetEnv y
+Eval 5 + 7 * 2 LFORMAT "%x4 %n*n"
+Eval 0x1F OP / 4
+If a EQ b
+ Echo no
+Else
+ Echo yes
+EndIf
+If VAL 10 GT 9
+ Echo greater
+EndIf
+Sort T:a TO T:s COLSTART=x
+Sort T:a TO T:s NUMERIC
+Type T:s
+Wait 0 SECS
+Stack 30000
+Status COM=nothing
+Assign LIST LISTX
+Assign QQ: T:d1
+List QQ: LFORMAT "%n"
+Assign QQ: REMOVE
+Version dos.library 99
+Fault 103 205 218 999
+Makelink T:l T:f
+List T:l LFORMAT "%n"
+Avail CHIP FAST
+Echo "*Nended"

@@ -1,0 +1,20 @@
+; BEGIN dual boot: OpenKick, started from disk with SoftKick, starts Workbench 3.1 from DH0:OS3.1; every other Kickstart goes on below.
+; Put this block on top of S:Startup-Sequence (keep the original). SoftKick is asked, not exec's version: a machine with 3.1 in its ROM may load 3.2 from here.
+If EXISTS DH0:OS3.1/S/Startup-Sequence
+  FailAt 21
+  DH0:OpenKick/SoftKick >NIL: STATUS
+  If NOT WARN
+    DH0:OS3.1/C/Assign >NIL: SYS: DH0:OS3.1
+    DH0:OS3.1/C/Assign >NIL: C: DH0:OS3.1/C
+    DH0:OS3.1/C/Assign >NIL: S: DH0:OS3.1/S
+    DH0:OS3.1/C/Assign >NIL: L: DH0:OS3.1/L
+    DH0:OS3.1/C/Assign >NIL: LIBS: DH0:OS3.1/Libs
+    DH0:OS3.1/C/Assign >NIL: DEVS: DH0:OS3.1/Devs
+    DH0:OS3.1/C/Assign >NIL: FONTS: DH0:OS3.1/Fonts
+    DH0:OS3.1/C/Assign >NIL: ENVARC: DH0:OS3.1/Prefs/Env-Archive
+    DH0:OS3.1/C/Execute DH0:OS3.1/S/Startup-Sequence
+    EndCLI >NIL:
+  EndIf
+  FailAt 10
+EndIf
+; END dual boot

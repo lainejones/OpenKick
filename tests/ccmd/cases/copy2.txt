@@ -1,0 +1,115 @@
+@case attributes
+@con FROM NIL:
+MakeDir RAM:x3
+Assign W: RAM:x3
+CD W:
+Prompt "%R> "
+Echo one >a
+C:Protect a sprwd
+C:FileNote a "the note"
+C:SetDate a 1-Jan-90 1:00
+Copy a b
+C:List b LFORMAT "%n %a [%c] %d"
+Copy a c CLONE
+C:List c LFORMAT "%n %a [%c] %d"
+Copy a d DATES
+C:List d LFORMAT "%n %a [%c] %d"
+Copy a e COM
+C:List e LFORMAT "%n %a [%c] %d"
+Copy a f NOPRO
+C:List f LFORMAT "%n %a [%c] %d"
+Copy a g CLONE NOPRO
+C:List g LFORMAT "%n %a [%c] %d"
+MakeDir s
+Echo x >s/x
+C:Protect s rwe
+C:FileNote s "drawer note"
+C:SetDate s 1-Jan-90 1:00
+Copy s t ALL CLONE
+C:List W: DIRS LFORMAT "%n %a [%c] %d"
+Copy s u ALL
+C:List W: DIRS LFORMAT "%n %a [%c] %d"
+C:Protect b w SUB
+Echo one >arc
+C:Protect arc a ADD
+Copy arc arc2
+C:List arc2 LFORMAT "%n %a"
+Copy arc arc3 CLONE
+C:List arc3 LFORMAT "%n %a"
+C:Protect arc h ADD
+Copy arc arc4
+C:List arc4 LFORMAT "%n %a"
+Copy a b CLONE
+C:List b LFORMAT "%n %a [%c] %d"
+@case big files and buffers
+@con FROM NIL:
+MakeDir RAM:x4
+Assign W: RAM:x4
+CD W:
+Prompt "%R> "
+Copy C:Installer W:i
+C:List LFORMAT "%n %L %b"
+Copy C:Installer W:i2 BUF 1
+Copy C:Installer W:i3 BUF=100
+Copy C:Installer W:i4 BUFFER 0
+Copy C:Installer W:i5 BUF -1
+Copy C:Installer W:i6 BUF 99999
+C:List LFORMAT "%n %l"
+Copy W:i Test:icopy
+C:List Test:icopy LFORMAT "%n %l"
+Copy C:(Avail|Date|Lock) W: QUIET
+C:List LFORMAT "%n %l"
+Copy C:(Avail|Date|Lock) W:t
+Copy C:Avail C:Date TO W:t2
+Copy NIL: W:nil
+C:List W:nil LFORMAT "%n %l"
+Copy W:nil NIL:
+Copy W:i NIL:
+@case where to
+@con FROM NIL:
+MakeDir RAM:x6
+Assign W: RAM:x6
+CD W:
+Prompt "%R> "
+Echo one >a
+MakeDir s d
+Echo x >s/abc
+Copy z#? newd
+C:List W: ALL LFORMAT "%p%n"
+Copy TO d
+Copy s/#? TO d
+Copy s/abc TO d/
+Copy s d/ ALL
+Copy s/ e
+C:List W: ALL LFORMAT "%p%n"
+Copy s FROM a TO f ALL
+CD s
+Copy abc /
+Copy #? //
+C:List W: ALL LFORMAT "%p%n"
+@case errors
+@con FROM NIL:
+MakeDir RAM:x5
+Assign W: RAM:x5
+CD W:
+Prompt "%R> "
+Echo one >a
+Echo two >b
+Echo three >c
+MakeDir d
+Echo old >d/b
+C:Protect d/b
+Copy #? d
+C:List d LFORMAT "%n %l"
+Copy #? d ERR
+Copy #? d NOREQ
+MakeDir d/a2 e
+Echo x >a2
+Copy a2 d
+Echo x >e/d
+Copy e/d W:
+Copy d e ALL
+C:List W: ALL LFORMAT "%p%n %l"
+Copy a b c TO nil/x
+Copy nosuch:a W:
+Copy a nosuch:

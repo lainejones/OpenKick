@@ -1,0 +1,416 @@
+@case a script
+@file RAM:sc
+Echo one
+shprobe io cli
+Echo two
+@con FROM NIL:
+Execute RAM:sc
+Echo back
+shprobe cli
+@case if
+@file RAM:sc
+If EXISTS RAM:sc
+Echo yes1
+Else
+Echo no1
+EndIf
+If EXISTS RAM:nothere
+Echo no2
+Else
+Echo yes2
+EndIf
+If NOT EXISTS RAM:nothere
+Echo yes3
+EndIf
+If a EQ A
+Echo yes4
+EndIf
+If a EQ b
+Echo no5
+EndIf
+If 10 GT 9
+Echo text10gt9
+Else
+Echo textnot
+EndIf
+If 10 GT 9 VAL
+Echo yes6
+EndIf
+If 9 GE 9 VAL
+Echo yes7
+EndIf
+If NOT 10 GE 9 VAL
+Echo no8
+Else
+Echo yes8
+EndIf
+If "" EQ ""
+Echo yes9
+EndIf
+If b GT a
+Echo yes10
+EndIf
+If b GE b
+Echo yes11
+EndIf
+If a GT b
+Echo no12
+EndIf
+Echo end
+@con FROM NIL:
+Execute RAM:sc
+@case if, nested
+@file RAM:sc
+If EXISTS RAM:nothere
+Echo no
+If EXISTS RAM:sc
+Echo no
+Else
+Echo no
+EndIf
+Echo no
+Else
+Echo yes1
+If EXISTS RAM:sc
+Echo yes2
+  if not exists RAM:sc
+  Echo no
+  else ; comment
+  Echo yes3
+  endif
+Else
+Echo no
+EndIf
+Echo yes4
+EndIf
+Echo end
+@con FROM NIL:
+Execute RAM:sc
+@case if with return codes
+@file RAM:sc
+FailAt 30
+shprobe RC 5 ERR 0
+If WARN
+Echo warn5
+EndIf
+shprobe RC 10 ERR 0
+If WARN
+Echo warn10
+EndIf
+shprobe RC 10 ERR 0
+If ERROR
+Echo error10
+EndIf
+shprobe RC 10 ERR 0
+If FAIL
+Echo fail10
+Else
+Echo nofail10
+EndIf
+shprobe RC 20 ERR 0
+If FAIL
+Echo fail20
+EndIf
+shprobe RC 4 ERR 0
+If NOT WARN
+Echo nowarn4
+EndIf
+shprobe RC 5 ERR 0
+If WARN
+If WARN
+Echo still warn
+EndIf
+EndIf
+shprobe RC 5 ERR 0
+If ERROR
+Echo no
+Else
+Echo RC is $RC
+EndIf
+@con FROM NIL:
+Execute RAM:sc
+@case if, faults
+@file RAM:sc
+If EXISTS RAM:nothere
+Echo no
+@file RAM:s2
+Else
+Echo after else
+EndIf
+Echo end
+@file RAM:s3
+If
+Echo bare if
+EndIf
+Echo end
+@file RAM:s4
+If a EQ
+Echo x
+EndIf
+If a b
+Echo y
+EndIf
+Echo end
+@file RAM:s5
+If a EQ b
+Echo no
+Else x y
+Echo else with words
+EndIf x
+Else
+Echo no
+@con FROM NIL:
+Execute RAM:sc
+Echo $RC $Result2
+Execute RAM:s2
+Execute RAM:s3
+Execute RAM:s4
+Execute RAM:s5
+If EXISTS RAM:sc
+Echo typed yes
+If EXISTS RAM:nothere
+Echo typed no
+Else
+Echo x
+EndIf
+Skip foo
+Echo x
+Lab foo
+@case skip
+@file RAM:sc
+Skip one
+Echo no
+Lab two
+Echo two
+Skip end
+Lab one
+Echo one
+Skip two BACK
+Echo no
+Lab end
+Echo end
+@file RAM:s2
+Skip
+Echo no
+Lab
+Echo empty lab
+Skip nothere
+Echo no
+@file RAM:s3
+Skip a
+Echo no
+EndSkip
+Echo after endskip $RC
+Skip b
+Echo no
+LAB B
+Echo b
+Skip "c d"
+Echo no
+Lab "c d"
+Echo cd
+Skip e
+  Lab e ; comment
+Echo e
+Skip f
+Lab g
+Lab ff
+Echo no
+Lab f g
+Echo f
+@con FROM NIL:
+Execute RAM:sc
+Execute RAM:s2
+Echo $RC $Result2
+Execute RAM:s3
+@case quit
+@file RAM:sc
+Echo a
+Quit
+Echo no
+@file RAM:s2
+Echo b
+Quit 10
+Echo no
+@file RAM:s3
+Quit 5 205
+@file RAM:s4
+Quit x
+Echo here
+@con FROM NIL:
+Execute RAM:sc
+Echo $RC $Result2
+Execute RAM:s2
+Echo $RC $Result2
+Execute RAM:s3
+Echo $RC $Result2
+Execute RAM:s4
+Quit 3
+Echo $RC after quit
+@case failures in a script
+@file RAM:sc
+Echo a
+shprobe RC 9 ERR 0
+Echo b $RC
+shprobe RC 10 ERR 205
+Echo no
+@file RAM:s2
+FailAt 21
+shprobe RC 20 ERR 205
+Echo b $RC $Result2
+shprobe cli
+nosuchcommand
+Echo c $RC $Result2
+FailAt 10
+nosuchcommand
+Echo no
+@con FROM NIL:
+Execute RAM:sc
+Echo $RC $Result2
+FailAt
+Execute RAM:s2
+Echo $RC $Result2
+FailAt
+FailAt 25
+Execute RAM:s2
+FailAt
+@case scripts in scripts
+@file RAM:sc
+Echo a
+Execute RAM:s2
+Echo c
+@file RAM:s2
+Echo b
+shprobe cli
+@file RAM:s3
+.key x
+Echo <x> 1
+Execute RAM:s4 <x>
+Echo <x> 2
+@file RAM:s4
+.key y,z
+Echo <y> <z> 3
+@con FROM NIL:
+Execute RAM:sc
+Execute RAM:s3 arg
+Echo end
+@case dot commands
+@file RAM:sc
+.key name/a,to/k,sw/s
+.bra {
+.ket }
+.def to nowhere
+Echo "{name} {to} {sw} {sw$no} <angle>"
+Echo {$$} >NIL:
+.dot *
+*def name x
+@file RAM:s2
+.k a,b
+.dol #
+.def b "two words"
+; comment
+. comment
+Echo <a#none> <b>
+.
+@file RAM:s3
+Echo one
+.key x
+Echo plain <x>
+.bra {
+.ket }
+Echo {x}
+@con FROM NIL:
+Execute RAM:sc one
+Execute RAM:sc one TO two SW
+Execute RAM:sc
+Execute RAM:s2
+Execute RAM:s2 1 2
+Execute RAM:s3 z
+.key x
+.bra {
+.ket }
+.def x y
+. x
+@case script bit
+@file RAM:sb
+Echo script bit
+Echo second
+@file RAM:sk
+.key a
+Echo arg <a>
+@con FROM NIL:
+RAM:sb
+Protect RAM:sb +s
+Protect RAM:sk +s
+RAM:sb
+RAM:sk xx
+RAM:sk "x y"
+CD RAM:
+sb >RAM:o1
+Type RAM:o1
+sk
+Alias sbb sb
+sbb
+Protect RAM:sb -e
+sb
+Protect RAM:sb -s
+sb
+Echo $RC $Result2
+@case breaks
+@file RAM:sc
+Echo one
+shprobe sig
+Echo two
+Echo three
+@con FROM NIL:
+Echo a
+^C
+Echo b
+^D
+Echo c
+^D
+Execute RAM:sc
+shprobe sig
+^C
+shprobe sig
+^E
+shprobe sig
+@case break in a script that reads
+@file RAM:sc
+Echo one
+shprobe read 1
+Echo two
+@con FROM NIL:
+Execute RAM:sc
+^D
+x
+Echo a
+Execute RAM:sc
+^C
+x
+Echo b
+@case script, last line without an end
+@con FROM NIL:
+Echo "Echo a*nEcho b" NOLINE >RAM:sc
+Execute RAM:sc
+Echo c
+Execute RAM:nothere
+Echo $RC $Result2
+@case unknown things
+@con FROM NIL:
+nosuch
+nosuch with args
+RAM:nosuch
+nodev:nosuch
+Test:autorun
+"nosuch quoted"
+nosuch >RAM:o
+Echo $RC $Result2
+Why
+RAM:
+C:
+Echo:
+/nosuch
+!x
+-x
+#x

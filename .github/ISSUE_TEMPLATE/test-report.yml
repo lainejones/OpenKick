@@ -1,0 +1,44 @@
+name: Test report
+description: Something behaves differently from Kickstart 3.1, or it works on a machine nobody has tried
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: For a guru, all of its numbers or a photo.
+    validations:
+      required: true
+  - type: dropdown
+    id: same
+    attributes:
+      label: Does the same thing work with a 3.1 ROM?
+      options: ["Yes, it works with 3.1", "No, 3.1 does the same", "Not tried", "Nothing is wrong, it works"]
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Amiga, processor, memory, cards (or emulator and settings)
+    validations:
+      required: true
+  - type: dropdown
+    id: image
+    attributes:
+      label: Image
+      options: ["a500", "a2000", "a1200", "a4000", "cd32", "made with the ROM maker"]
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How was it started?
+      options: ["Emulator", "SoftKick", "KickSmash", "EPROM"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the test archive
+      placeholder: test1
+    validations:
+      required: true

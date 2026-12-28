@@ -1,0 +1,87 @@
+@case copy files
+@con FROM NIL:
+MakeDir RAM:x1
+Assign W: RAM:x1
+CD W:
+Prompt "%R> "
+Echo one >a
+Echo two >b
+MakeDir d
+Copy a c
+Type c
+Copy b c
+Type c
+Copy a d
+Copy a b d
+Copy a d/new
+C:List W: ALL LFORMAT "%p%n %l"
+Copy a TO nodir/x
+Echo $Result2
+C:List W: ALL LFORMAT "%p%n %l"
+Copy nothere d
+Echo $Result2
+Copy a nothere b d
+Copy a a
+Echo $Result2
+Type a
+Copy a b c
+Copy a b newdir
+C:List W: ALL LFORMAT "%p%n %l"
+Copy #? d
+C:List W: ALL LFORMAT "%p%n %l"
+Copy a d QUIET
+Copy z#? d
+Echo $Result2
+Copy a
+Copy
+Copy d/a
+Type a
+Copy "" d
+Copy a ""
+C:Protect c w SUB
+Copy a c
+C:Protect c d SUB
+Copy a c
+Echo $Result2
+C:Protect c r SUB
+Copy c e
+C:Protect c rwed
+Copy ?
+a b
+Copy a Test:nodir/x
+Copy a W:
+@case copy drawers
+@con FROM NIL:
+MakeDir RAM:x2
+Assign W: RAM:x2
+CD W:
+Prompt "%R> "
+MakeDir s s/t s/t/u s/empty
+Echo one >s/a
+Echo two >s/t/b
+Echo three >s/t/u/c
+Copy s d
+C:List W: ALL LFORMAT "%p%n %l"
+Copy s d2 ALL
+C:List W: ALL LFORMAT "%p%n %l"
+C:Delete d2 ALL QUIET
+Copy s s2 ALL QUIET
+C:List W: ALL LFORMAT "%p%n %l"
+C:Delete s2 ALL QUIET
+Copy s/#? d3
+C:Delete d3 ALL QUIET
+Copy s/#? d3 ALL
+C:List W: ALL LFORMAT "%p%n %l"
+Copy s d3 ALL
+C:Delete d3 ALL QUIET
+MakeDir d3
+Copy s/t d3 ALL
+C:List W: ALL LFORMAT "%p%n %l"
+Copy s s/t ALL
+C:List W: ALL LFORMAT "%p%n %l"
+Copy s/a s/t d4
+C:List W: ALL LFORMAT "%p%n %l"
+Copy s W: ALL
+C:List W: ALL LFORMAT "%p%n %l"
+Copy s s
+Copy s s ALL

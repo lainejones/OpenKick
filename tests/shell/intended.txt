@@ -1,0 +1,14 @@
+# Cases where our Shell is meant to differ from 3.1's: GROUP: case name = why. The list with explanations: docs/shell.md
+builtin1: cd = the name of a drawer in quotes works too
+builtin2: newshell = the number of the new process: 3.1's last ones have not ended yet
+line: a long line = lines to 1022 characters (3.1: 510), a longer one is an error and does not run into the next
+more1: back-ticks, more = the length of the arguments is right after *`
+more2: cd, more = the name of a drawer in quotes works too
+more4: names in variables = no stray characters after an alias with [] and a redirection, or one that ends with +
+more4: run: which redirection is whose = back-ticks in the middle of a word
+more4: longest names = command names to 254 characters (3.1: 102)
+more4: scripts with blanks in the name = they work (3.1 forgets the quotes)
+more5: echo on, what is shown = a line continued with + is shown when it is complete
+more5: limits = command names to 254 characters (3.1: 102)
+more5: long variables = Get shows all of a variable (3.1: 254 characters)
+more6: both ways = with our dos.library what a command prints goes to the file of <>; 3.1 loses it

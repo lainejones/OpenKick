@@ -1,0 +1,83 @@
+@file ver1
+some text $VER: hello 12.34 (1.2.93) more
+second $VER: other 1.2
+@file ver2
+no version here
+@file ver3
+$VER: just
+@file ver4
+$VER: name with blanks 3.4 (5.6.95)
+@file ver5
+$VER:tight 5.6
+@file ver6
+$VER: a 7.8.9 (x) and a comment
+@case version
+@con FROM NIL:
+Prompt "%R> "
+Version
+Version FULL
+Version ver1
+Version ver1 FULL
+Version ver2
+Echo $Result2
+Version ver3
+Version ver4
+Version ver4 FULL
+Version ver5
+Version ver6
+Version ver6 FULL
+Version nothere
+Echo $Result2
+Version dos.library
+Version dos.library FULL
+Version dos.library 40
+Version dos.library 41
+Version dos.library 40 3
+Version dos.library 40 4
+Version dos.library 39 99
+Version VERSION 40
+Version exec.library
+Version utility.library
+Version nosuch.library
+Echo $Result2
+Version asl.library
+Version asl.library FULL
+Version LIBS:asl.library
+Version LIBS:asl.library FILE
+Version asl.library FILE
+Version LIBS:asl.library FULL
+Version timer.device
+Version trackdisk.device
+Version trackdisk.device UNIT 0
+Version console.device
+Version nosuch.device
+Version ram-handler
+Version C:List
+Version C:List FULL
+Version C:List 37
+Version C:List 38
+Version C:List 37 5
+Version C:List 37 6
+Version List
+Version C:List FILE
+Version Workbench:
+Version RAM:
+Version topaz.font
+Version diamond.font
+Version battclock.resource
+Version FileSystem.resource
+Version C:List RES
+Version Echo
+Version Echo RES
+Version Type RES
+Version Echo INTERNAL
+Version shell
+Version ?
+dos.library
+Version nosuch:x
+Version SYS:Utilities/Clock
+Version SYS:System/Format FULL
+Version L:Port-Handler
+Version DF0:
+Version C:
+Version Test:

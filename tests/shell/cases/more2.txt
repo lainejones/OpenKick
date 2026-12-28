@@ -1,0 +1,317 @@
+@case skip without a name
+@file RAM:sc
+Skip
+Echo no
+Lab foo
+Echo at foo
+Lab
+Echo at empty
+@file RAM:s2
+Echo s2
+Skip foo
+Echo no
+"Lab" foo
+Echo no
+Lab "foo"
+Echo at foo
+@file RAM:s3
+Echo s3
+Skip x
+Skip x
+Echo lab x
+Lab xx;x
+Lab x;x
+Echo at x
+Skip nothere
+@file RAM:s4
+Echo s4
+FailAt 21
+Skip nothere
+Echo no
+@file RAM:s5
+Skip a
+EndSkip
+If WARN
+Echo five
+EndIf
+Skip "a b"
+Echo no
+lab a b
+Echo ab
+Skip a*nb
+lab a*nb
+Echo end
+Skip <NIL: end
+Echo no
+Lab end
+@con FROM NIL:
+Execute RAM:sc
+Execute RAM:s2
+Execute RAM:s3
+Execute RAM:s4
+Echo $RC $Result2
+Execute RAM:s5
+@case skip back, in a loop
+@file RAM:sc
+Set n 0
+Lab loop
+Set n `Eval $n + 1`
+Echo n is $n
+If $n EQ 3
+Skip out
+EndIf
+Skip loop BACK
+Echo no
+Lab out
+Echo out
+@con FROM NIL:
+Execute RAM:sc
+@case if in a skipped part, words like if
+@file RAM:sc
+If NOT EXISTS RAM:
+Iffy
+EndIfx
+  "If" x
+Else
+Echo yes
+EndIf
+If EXISTS RAM:
+Echo yes
+Elsewhere
+Else
+Echo no
+EndIf Echo x
+Echo end
+@file RAM:s2
+FailAt 30
+If a EQ a EQ b
+Echo multi
+EndIf
+If a b EQ c
+Echo x
+EndIf
+If "a b" EQ "A B"
+Echo quoted
+EndIf
+If ERROR WARN
+Echo both
+Else
+Echo neither
+EndIf
+If NOT NOT WARN
+Echo notnot
+EndIf
+If VAL 010 EQ 10
+Echo 010
+EndIf
+If VAL x EQ 0
+Echo x0
+EndIf
+If VAL -5 GT -6
+Echo negative
+EndIf
+If a GT B
+Echo agtb
+EndIf
+If B GT a
+Echo bgta
+EndIf
+If EXISTS nodev:x
+Echo nodev
+Else
+Echo nonodev
+EndIf
+If EXISTS RAM:#?
+Echo pattern
+Else
+Echo nopattern
+EndIf
+If "$RC" EQ 0
+Echo rc0
+EndIf
+If EXISTS RAM: WARN
+Echo or
+EndIf
+If VAL 5 EQ 5x
+Echo 5x
+EndIf
+If NOT a EQ b
+Echo ne
+EndIf
+If a EQ a GT b
+Echo two
+EndIf
+@file RAM:s3
+If a EQ a
+Echo one
+Else
+Echo no
+Else
+Echo no
+EndIf
+Echo end
+@con FROM NIL:
+Execute RAM:sc
+Execute RAM:s2
+Execute RAM:s3
+@case endcli in a script
+@file RAM:sc
+Echo a
+EndCLI
+Echo b
+@con FROM NIL:
+Execute RAM:sc
+Echo c
+@case endcli in system and run
+@file RAM:sc
+Echo a
+EndCLI
+Echo b
+@sys EndCLI
+@sys Execute RAM:sc
+@asys EndCLI
+@exec
+EndCLI
+Echo not
+@case breaks in a script
+@file RAM:sc
+Echo one
+shprobe sendD
+Echo two
+@file RAM:s2
+Echo one
+shprobe sendC
+Echo two
+@file RAM:s3
+.key a
+Echo one <a>
+Execute RAM:sc
+Echo three
+@con FROM NIL:
+Execute RAM:sc
+Echo $RC $Result2
+Execute RAM:s2
+Echo $RC $Result2
+Execute RAM:s3 x
+shprobe sendD
+Echo a
+shprobe sendC
+Echo b
+@sys Execute RAM:sc
+@asys Execute RAM:sc
+@case ask, what counts as an answer
+@con FROM NIL:
+Ask a
+ye
+yo
+Yes
+Ask a
+nope
+y x
+ y
+"y"
+n
+Ask "a "
+Y;x
+Ask a <NIL:
+Ask a >RAM:q
+y
+Type RAM:q
+@case variables of commands
+@con FROM NIL:
+Set a 1
+Set a
+Set
+Set a 1 2 3
+Get a
+Set a "x" "y"
+Get a
+Set a "x*ny"
+Get a
+Set
+Set a *"x
+Get a
+Alias b "x*ny"
+Alias
+Alias b
+Alias c "a" b
+Alias c
+Alias c d
+Alias d ; x
+Alias nothere
+Echo $RC
+Alias e "  x"
+Alias e
+SetEnv z "x*ny"
+GetEnv z
+Type ENV:z HEX
+UnSetEnv z
+UnSet c
+Alias c
+UnAlias a
+Get a
+Set longname_that_is_longer_than_the_column x
+Alias longname_that_is_longer_than_the_column x
+Set
+Alias
+Get a b
+@case echo writes
+@con FROM NIL:
+Echo "a*e[1mb"
+Echo "" ""
+Echo a "" b
+Echo a FIRST 2 LEN 1
+Echo a b c FIRST 2 LEN 3
+Echo a b c FIRST 2
+Echo a b c LEN 3
+Echo abc LEN 5
+Echo "x" >RAM:e NOLINE
+Echo "y" >>RAM:e
+Type RAM:e
+Echo a TO RAM:e >RAM:e2
+Type RAM:e
+Type RAM:e2
+@case cd, more
+@con FROM NIL:
+MakeDir RAM:c1 RAM:c1/c2 "RAM:with space"
+CD RAM:
+CD "with space"
+CD
+with space
+CD /
+"with space"
+CD
+CD RAM:
+c1/c2
+CD
+/
+CD
+///
+CD
+CD RAM:c1/c2
+CD ///
+CD
+CD /x
+CD
+CD C:
+CD
+CD LIBS:
+CD
+CD RAM:C1
+CD
+CD #?
+CD
+CD /~(c1|clip#?|t|env)
+CD
+CD NIL:
+CD CON:
+:
+CD
+CD RAM:c1
+:c1/c2
+CD
+CD FEED:
+@case shell ends while others run
+@con FROM NIL:
+Run >NIL: C:Wait 1
+EndCLI

@@ -1,0 +1,16 @@
+@case names and locks
+@con FROM NIL:
+Prompt "%R> "
+C:Date 24-Dec-92 12:34:56
+MakeLink DF1:l1 DF1:dir FORCE
+List DF1:
+List DF1: LFORMAT "%n %l"
+Delete DF1:l1 ALL
+List DF1: ALL
+Relabel DF1: NewName
+Info DF1:
+Lock DF1: ON
+Echo x >DF1:x
+Lock DF1: OFF
+Copy DF1:dir RAM:df1 ALL
+AddBuffers DF1: 20

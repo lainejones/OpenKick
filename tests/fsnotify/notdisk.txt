@@ -1,0 +1,79 @@
+== w
+== notdisk
+add "XYZ:size100" 1: -1/0 flags 1 at once 0
+add "XYZ:" 1: -1/0 flags 1 at once 0
+add "XYZ:Dir1/one" 1: -1/0 flags 1 at once 0
+add "TestDisk:size1" 1: -1/0 flags 1 at once 0
+add "XYZ:late" 1: -1/0 flags 1 at once 0
+add "XYZ:late/x" 1: -1/0 flags 1 at once 0
+add "XYZ:Empty" 1: -1/0 flags 1 at once 0
+- two handles
+first writes: yes/0 ->
+first closed: yes/0 -> XYZ:size100 XYZ:
+second closed: yes/0 ->
+first writes: yes/0 ->
+second closed: yes/0 ->
+first closed: yes/0 -> XYZ:size100 XYZ:
+shorter: yes/0 ->
+closed: yes/0 -> XYZ:size100 XYZ:
+longer: yes/0 ->
+closed: yes/0 -> XYZ:size100 XYZ:
+- a drawer that comes later
+makedir: yes/0 -> XYZ: XYZ:late
+unlock: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:late XYZ:late/x
+delete late/x: yes/0 -> XYZ:late XYZ:late/x
+delete late: yes/0 -> XYZ: XYZ:late
+delete Empty: yes/0 -> XYZ: XYZ:Empty
+Many -> Empty: yes/0 -> XYZ: XYZ:Empty
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Empty
+- the disk
+relabel: yes/0 ->
+relabel: yes/0 ->
+inhibit: yes/0 ->
+inhibit off: yes/0 ->
+later: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ:
+disk out: yes/0 ->
+disk in: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ:
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Dir1/one
+- another disk
+in: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 ->
+the first one again: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ:
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ: TestDisk:size1
+disk out: yes/0 ->
+remove "XYZ:size100" flags 1 count 0
+remove "XYZ:late/x" flags 1 count 0
+disk in: yes/0 ->
+remove "XYZ:size100" flags 1 count 0
+remove "XYZ:" flags 1 count 0
+remove "XYZ:Dir1/one" flags 1 count 0
+remove "TestDisk:size1" flags 1 count 0
+remove "XYZ:late" flags 1 count 0
+remove "XYZ:late/x" flags 1 count 0
+remove "XYZ:Empty" flags 1 count 0
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 ->

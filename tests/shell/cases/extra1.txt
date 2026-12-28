@@ -1,0 +1,139 @@
+@case without the variable nothing is new
+@con FROM NIL:
+Echo a && Echo b
+Echo a || Echo b
+Echo a ;; Echo b
+Echo a | Echo b
+@case chaining
+@con FROM NIL:
+Set shell chain
+Echo a && Echo b
+shprobe RC 5 ERR 0 && Echo no
+Echo $RC
+shprobe RC 5 ERR 0 || Echo yes
+Echo a || Echo no
+Echo a || Echo no && Echo yes
+shprobe RC 10 ERR 205 && Echo no || Echo yes
+Echo a ;; Echo b ;; Echo c
+nosuch ;; Echo b
+nosuch && Echo no
+Echo "a && b" *&& c&& Echo `Echo x && y` && Echo z
+Echo a ; comment && Echo no
+Echo a &&
+&& Echo a
+Echo a | b
+CD RAM: && CD && CD SYS:
+Echo >RAM:c1 one && Echo >>RAM:c1 two && Type RAM:c1
+Echo a &&+
+Echo b
+Alias two "Echo [] && Echo x"
+two 1
+Set v 1 && Echo $v
+Echo a && EndCLI && Echo no
+@case chaining in a script
+@file RAM:sc
+Echo a && Echo b
+shprobe RC 10 ERR 205 || Echo saved
+Echo a ;; Echo b
+shprobe RC 5 ERR 0 && Echo no
+Echo rc $RC
+Quit 3 ;; Echo no
+Echo never
+@file RAM:s2
+Echo start
+Echo a && shprobe RC 10 ERR 205 && Echo no
+Echo never
+@file RAM:s3
+shprobe RC 10 ERR 205 ;; Echo no
+Echo never
+@file RAM:s4
+Echo in script
+Set inner 1
+Quit 5
+@con FROM NIL:
+Execute RAM:sc
+Set shell "chain pipe errors"
+Execute RAM:sc
+Echo $RC
+Execute RAM:s2
+Execute RAM:s3
+Execute RAM:s4 && Echo no
+Execute RAM:s4 || Echo after
+Get inner
+Echo a && Execute RAM:s4
+Get inner
+@case pipes
+@file RAM:fruit
+pear
+apple
+fig
+@file RAM:sc
+Echo from script
+Echo second
+@con FROM NIL:
+Set shell pipe
+Type RAM:fruit | shprobe read 2
+Type RAM:fruit | Sort [] *
+Type RAM:fruit | Sort [] RAM:sorted
+Type RAM:sorted
+Type RAM:fruit | Search [] p | Sort [] *
+Echo a | Echo b
+Echo a >RAM:p1 | Type []
+Type RAM:p1
+Echo a | Echo >RAM:p2 [] "[]"
+Type RAM:p2
+nosuch | Echo no
+Echo a | nosuch
+Execute RAM:sc | Sort [] *
+Set | Search [] shell
+Echo a && Echo b
+Echo a |b
+Echo (a|b)
+List T:pipe#? NOHEAD
+Run >RAM:p3 Echo a | Type []
+C:Wait 1
+Type RAM:p3
+Get shell
+@case messages
+@file RAM:sc
+; one
+Echo fine
+If EXISTS RAM:
+Echo yes
+EndIf
+nosuch thing
+@file RAM:s2
+.key a
+Echo <a>
+shprobe RC 20 ERR 205
+@con FROM NIL:
+Ehco a
+Diir
+Tyep x
+Assing
+nosuch
+xy
+RAM:Diir
+Echo >RAM:no/x a
+Echo <RAM:nothere a
+Copy C:Wait RAM:w
+Protect RAM:w -e
+RAM:w
+Execute RAM:sc
+Set shell errors
+Execute RAM:sc
+Execute RAM:s2 b
+@case the global variable is for typed lines
+@file RAM:sc
+Echo a && Echo b
+nosuch
+@con FROM NIL:
+SetEnv shell "chain errors"
+Echo a && Echo b
+Execute RAM:sc
+Set shell none
+Echo a && Echo b
+Unset shell
+Echo a && Echo b
+UnsetEnv shell
+Echo a && Echo b

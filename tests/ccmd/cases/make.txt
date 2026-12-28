@@ -1,0 +1,226 @@
+@case makedir
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w1 ALL QUIET
+C:MakeDir RAM:w1
+C:Assign W: RAM:w1
+Prompt "%R> "
+MakeDir W:m1
+MakeDir W:m1
+Echo $Result2
+MakeDir W:m2 W:m3 W:m1 W:m4
+Echo $Result2
+C:List W:m#? LFORMAT "%n %a %l"
+MakeDir W:nodir/x
+Echo $Result2
+MakeDir
+Echo $Result2
+MakeDir ""
+MakeDir W:
+MakeDir nosuch:x
+MakeDir "W:with blank"
+MakeDir W:trail/
+MakeDir ?
+W:q1 W:q2
+C:List W: LFORMAT "%n %a"
+Echo x >W:file
+MakeDir W:file
+MakeDir W:file/x
+@case filenote
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w2 ALL QUIET
+C:MakeDir RAM:w2
+C:Assign W: RAM:w2
+Prompt "%R> "
+Echo x >W:f1
+Echo x >W:f2
+MakeDir W:d
+Echo x >W:d/f3
+FileNote W:f1 "a note"
+C:List W:f1 LFORMAT "%n [%c]"
+FileNote W:f#? COMMENT hello
+C:List W:f#? LFORMAT "%n [%c]"
+FileNote W:f1
+C:List W:f#? LFORMAT "%n [%c]"
+FileNote W:nothere x
+Echo $Result2
+FileNote W:z#? x
+Echo $Result2
+FileNote W:d x
+C:List W: LFORMAT "%n [%c]"
+FileNote W:d y ALL
+C:List W: ALL LFORMAT "%n [%c]"
+FileNote W:d#? z ALL QUIET
+C:List W: ALL LFORMAT "%n [%c]"
+FileNote W:f#? q QUIET
+FileNote
+FileNote W:f1 "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
+C:List W:f1 LFORMAT "%n [%c]"
+FileNote W:f1 "1234567890123456789012345678901234567890123456789012345678901234567890123456789"
+C:List W:f1 LFORMAT "%n [%c]"
+FileNote W: volnote
+FileNote W: volnote ALL
+C:List W: ALL LFORMAT "%n [%c]"
+CD W:
+FileNote f1 inhere
+FileNote #? inall
+FileNote d/#? deep
+FileNote "" x
+@case one file and ALL
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w3 ALL QUIET
+C:MakeDir RAM:w3
+C:Assign W: RAM:w3
+Prompt "%R> "
+Echo x >W:f1
+FileNote W:f1 x ALL
+Protect W:f1 r ALL
+SetDate W:f1 1-Jan-90 ALL
+FileNote W:F1 x ALL
+MakeDir W:d W:d/e W:d/e/f
+Echo x >W:d/e/f/g
+FileNote W:d ALL
+Protect W:d#?/e#? rwed ALL
+Protect W:d/#?/f#? rwed ALL
+FileNote W:d/e/#? x
+FileNote W:(d|f1) x ALL
+Protect W:d/e rwed
+Protect W:~(f1) rwed
+@case protect
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w4 ALL QUIET
+C:MakeDir RAM:w4
+C:Assign W: RAM:w4
+Prompt "%R> "
+Echo x >W:f1
+Echo x >W:f2
+MakeDir W:d
+Echo x >W:d/f3
+Protect W:f1 rwe
+C:List W: ALL LFORMAT "%n %a"
+Protect W:f1 +s
+Protect W:f1 -r
+C:List W: ALL LFORMAT "%n %a"
+Protect W:f1 p ADD
+Protect W:f1 w SUB
+C:List W: ALL LFORMAT "%n %a"
+Protect W:f1
+C:List W: ALL LFORMAT "%n %a"
+Protect W:f#? hsparwed
+C:List W: ALL LFORMAT "%n %a"
+Protect W:f1 =rw
+Protect W:f1 "+ r"
+Protect W:f1 xyz
+Protect W:f1 rx
+Protect W:f1 r ADD SUB
+Protect W:f1 r+w
+Protect W:f1 r-w
+Protect W:f1 "+"
+C:List W: ALL LFORMAT "%n %a"
+Protect W:d r ALL
+C:List W: ALL LFORMAT "%n %a"
+Protect W:d#? rwed ALL QUIET
+C:List W: ALL LFORMAT "%n %a"
+Protect W:nothere r
+Echo $Result2
+Protect W:z#? r
+Echo $Result2
+Protect W: r
+Protect
+Protect W:f1 r+w
+Protect W:f1 -rwed
+C:List W: ALL LFORMAT "%n %a"
+Protect W:f1 +rw ADD
+Protect W:f1 +RW SUB
+C:List W: ALL LFORMAT "%n %a"
+@case rename
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w5 ALL QUIET
+C:MakeDir RAM:w5
+C:Assign W: RAM:w5
+Prompt "%R> "
+Echo x >W:f1
+Echo x >W:f2
+Echo x >W:f3
+MakeDir W:d
+Rename W:f1 W:g1
+Rename W:f1 W:g1
+Echo $Result2
+Rename W:g1 W:f2
+Echo $Result2
+Rename W:g1 W:d
+C:List W: ALL LFORMAT "%p%n"
+Rename W:f2 W:f3 TO W:d
+Rename W:d/#? W:
+C:List W: ALL LFORMAT "%p%n"
+Rename W:f#? TO W:d
+C:List W: ALL LFORMAT "%p%n"
+Rename W:d/f#? TO W:nothere
+Rename W:d/f#? W: QUIET
+Rename W:f2 W:f3 TO W:nothere
+Rename W:nothere AS W:x
+Rename W:z#? W:d
+Echo $Result2
+Rename FROM W:f2 AS W:F2
+C:List W: ALL LFORMAT "%p%n"
+Rename W:F2 TO=W:F9
+Rename W:F9
+Rename
+Rename W:F9 Test:x
+Echo $Result2
+Rename W: W:x
+Rename W:d W:e
+CD W:
+Rename F9 F8
+MakeDir mm
+Rename mm MM
+C:List W: DIRS LFORMAT "%n"
+Rename mm
+Rename F8 F8
+Rename F8 g1 mm QUIET
+C:List W: ALL LFORMAT "%p%n"
+Rename mm/#? ""
+Rename F8 e
+Rename e/F8 ""
+C:List W: ALL LFORMAT "%p%n"
+MakeDir k
+Rename e k
+Rename k k/e/k
+Echo $Result2
+C:List W: ALL LFORMAT "%p%n"
+@case makelink
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w6 ALL QUIET
+C:MakeDir RAM:w6
+C:Assign W: RAM:w6
+Prompt "%R> "
+Echo x >W:f1
+MakeDir W:d
+MakeLink W:l1 W:f1
+C:List W: ALL LFORMAT "%n %l %a"
+MakeLink W:l1 W:f1
+MakeLink W:l2 W:f1 HARD
+MakeLink W:l3 W:d
+Echo $Result2
+MakeLink W:l3 W:d HARD FORCE
+MakeLink W:l4 W:nothere
+Echo $Result2
+MakeLink W:l5 Test:shellcmp
+Echo $Result2
+MakeLink W:l6
+MakeLink
+Type W:l1
+MakeLink W:d/l7 W: FORCE
+MakeLink W:l8 W:d
+MakeLink W:nodir/x W:f1

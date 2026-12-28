@@ -1,0 +1,65 @@
+@file lk
+FailAt 99
+MakeDir RAM:lk RAM:lk/d
+Echo "b*na*nc" >RAM:lk/a
+Copy RAM:lk/a RAM:lk/b
+Copy RAM:lk RAM:lk2 ALL QUIET CLONE
+Copy RAM:nothere RAM:lk
+AddBuffers DF0:
+Avail
+Break 99
+ChangeTaskPri 0
+Date
+Dir RAM:lk ALL
+Dir RAM:lk/#?
+Eval 1 + 2
+Eval 7 / 2 TO RAM:lk/e
+Filenote RAM:lk/#? note
+Info
+Join RAM:lk/a RAM:lk/b AS RAM:lk/c
+List RAM:lk ALL
+List RAM:lk/#? LFORMAT "%f%n %a"
+List RAM:nothere
+Lock RAM: ON
+MakeLink RAM:lk/l RAM:lk/a
+Protect RAM:lk ALL rwed
+Relabel RAM: "Ram Disk"
+Rename RAM:lk/c RAM:lk/f
+Rename RAM:lk/f RAM:lk/d
+Rename RAM:lk/x RAM:lk/y
+Search RAM:lk a ALL
+Search RAM:lk "?" ALL PATTERN
+SetClock SAVE
+SetDate RAM:lk 1-Jan-90 ALL
+Sort RAM:lk/a RAM:lk/b
+Status FULL
+Type RAM:lk/a NUMBER
+Type RAM:lk/a HEX
+Version dos.library FULL
+Version C:List FULL
+Version nothere
+Version Echo
+Version DF0:
+Wait 0
+Which Copy ALL
+Assign LK: RAM:lk
+Assign LK: RAM:lk/d ADD
+Assign LK: RAM:lk/d REMOVE
+Assign
+Assign LK: EXISTS
+Assign LK:
+Delete RAM:lk RAM:lk2 ALL
+Delete RAM:lk
+@case memory used up by rounds
+@con FROM NIL:
+Prompt "%R> "
+FailAt 99
+Execute lk >NIL:
+Avail FLUSH TOTAL >Test:l0
+Execute lk >NIL:
+Avail FLUSH TOTAL >Test:l0
+Avail FLUSH TOTAL >Test:l1
+Execute lk >NIL:
+Execute lk >NIL:
+Execute lk >NIL:
+Avail FLUSH TOTAL >Test:l2

@@ -1,0 +1,129 @@
+@case ask
+@con FROM NIL:
+Ask "question?"
+y
+Echo $RC
+Ask "question?"
+n
+Echo $RC
+Ask "question?"
+
+Echo $RC
+Ask "question?"
+maybe
+yes
+Echo $RC
+Ask question
+NO
+Ask a b
+Ask
+Y
+Ask "eof?"
+^\
+Echo $RC $Result2
+@case path
+@con FROM NIL:
+Path
+Path RAM: ADD
+Path
+MakeDir RAM:pp
+Path RAM:pp
+Path
+Path SHOW
+Path RAM: REMOVE
+Path
+Path nodev: ADD
+Path RAM:nothere ADD
+Echo $RC $Result2
+Path RESET
+Path
+Path RAM: RAM:pp
+Path RAM:
+Path
+Path QUIET
+Path RAM:pp REMOVE
+Path
+Path Test:autorun ADD
+Path RAM:nothere REMOVE
+Path RESET RAM:pp
+Path
+@case path is used
+@con FROM NIL:
+Copy Test:shprobe RAM:pq
+pq args
+MakeDir RAM:pp
+Copy RAM:pq RAM:pp/pr
+Path RAM:pp ADD
+pr proc cli
+RAM:pp/pr proc cli
+CD RAM:pp
+pr proc cli
+Delete RAM:pq RAM:pp ALL
+CD RAM:
+Delete RAM:pp
+Echo $RC
+@case resident
+@con FROM NIL:
+Resident
+Resident shprobe Test:shprobe
+Resident sp Test:shprobe
+Resident
+Resident sp Test:shprobe PURE
+sp all
+Resident sp
+Resident sp Test:shprobe
+Resident sp Test:shprobe REPLACE PURE
+Resident sp Test:shprobe ADD PURE
+Resident
+Resident sp REMOVE
+Resident sp REMOVE
+Resident sp REMOVE
+Resident nothere REMOVE
+Resident Test:shprobe PURE ADD
+Resident Test:nothere PURE
+Resident C:Type PURE
+Type Test:autorun
+Resident Type REMOVE
+Resident SYSTEM
+Echo end
+@case resident and the built-in ones
+@con FROM NIL:
+Resident Why REMOVE
+Resident
+Why
+Resident Why REPLACE
+Why
+Resident Why Test:shprobe PURE REPLACE
+Why args
+Resident Why REMOVE
+Why args
+Resident Why REPLACE
+Why
+Resident Why ADD
+Resident Echo SYSTEM
+Resident shell REMOVE
+Resident CLI
+Resident a b c
+Resident x Test:shprobe SYSTEM
+Resident x REMOVE
+x args
+Resident SYSTEM
+@case newshell
+@con FROM NIL:
+NewShell FEED: FROM NIL:
+Echo inner
+shprobe cli io proc
+EndCLI
+Echo outer
+shprobe cli
+NewShell nodev:x
+Echo $RC $Result2
+NewCLI WINDOW FEED: FROM NIL:
+Echo inner
+EndShell
+Echo outer
+NewShell a b c d
+@case endcli with something after it
+@con FROM NIL:
+EndCLI >NIL:
+Echo x

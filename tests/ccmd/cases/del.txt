@@ -1,0 +1,72 @@
+@case delete
+@con FROM NIL:
+MakeDir RAM:x1
+Assign W: RAM:x1
+CD W:
+Prompt "%R> "
+Echo x >a
+Echo x >b
+Echo x >c
+Delete a
+Delete a
+Echo $Result2
+Delete b c
+Delete nothere b
+MakeDir d d/e d/e/f
+Echo x >d/g
+Echo x >d/e/h
+Delete d
+Echo $Result2
+Delete d ALL
+C:List W: ALL LFORMAT "%p%n"
+MakeDir d d/e
+Echo x >d/g
+Echo x >d/e/h
+C:Protect d/e/h d SUB
+C:Protect d/g d SUB
+Delete d ALL
+Echo $Result2
+C:List W: ALL LFORMAT "%p%n"
+Delete d ALL FORCE
+C:List W: ALL LFORMAT "%p%n"
+Echo x >a
+Echo x >b
+Delete #? QUIET
+Delete #?
+Echo $Result2
+Delete #? QUIET
+Echo x >a
+C:Protect a d SUB
+Delete a
+Echo $Result2
+Delete a QUIET
+Delete a FORCE
+Delete
+Delete RAM:
+Delete W:
+Echo x >a1
+Echo x >a2
+Echo x >b1
+MakeDir a3
+Delete a#? b#?
+MakeDir k
+Echo x >k/l
+Delete #?
+Delete #? ALL
+Delete nothere QUIET
+Echo $Result2
+Delete Test:nothere
+Delete ""
+MakeDir m
+CD m
+Delete W:m
+Echo $Result2
+CD W:
+Delete m
+Delete ?
+nothere ALL
+MakeDir z1 z2
+Echo x >z1/q
+Delete z1 z2
+Delete z1 z2 ALL QUIET
+Delete z1/q/r

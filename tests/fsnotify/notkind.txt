@@ -1,0 +1,51 @@
+== w
+== notkind
+- kinds of request
+add "XYZ:size1" 11: -1/0 flags 11 at once 1
+remove "XYZ:size1" flags 11 count 0
+add "XYZ:nothing" 11: -1/0 flags 11 at once 0
+remove "XYZ:nothing" flags 11 count 0
+add "XYZ:size1" 12: -1/0 flags 12 at once 0
+signal 1
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 ->
+signal 1
+remove "XYZ:size1" flags 12 count 0
+add "XYZ:size1" 0: -1/0 flags 0 at once 0
+remove "XYZ:size1" flags 0 count 0
+add "XYZ:size1" 3: -1/0 flags 3 at once 0
+remove "XYZ:size1" flags 3 count 0
+add "XYZ:size1" 1: -1/0 flags 1 at once 0
+  written, count 1 flags 1
+  written, count 2 flags 1
+  written, count 3 flags 1
+  message: class 40000000 code 1234 request 1 length 38 reply port another type 5
+  answered, count 2 flags 1
+  message: class 40000000 code 1234 request 1 length 38 reply port another type 5
+  answered, count 1 flags 1
+  message: class 40000000 code 1234 request 1 length 38 reply port another type 5
+  answered, count 0 flags 1
+  no message
+  again, count 1
+remove "XYZ:size1" flags 1 count 1
+  left over
+  count 1
+add "XYZ:size1" 9: -1/0 flags 9 at once 0
+  written, count 1 flags 9
+  written, count 1 flags 80000009
+  written, count 1 flags 80000009
+  message: class 40000000 code 1234 request 1 length 38 reply port another type 5
+  answered, count 1 flags 9
+  message: class 40000000 code 1234 request 1 length 38 reply port another type 5
+  answered, count 0 flags 9
+  no message
+  again, count 1
+remove "XYZ:size1" flags 9 count 1
+  left over
+  count 1
+add "XYZ:size1" 1: -1/0 flags 1 at once 0
+remove "XYZ:size1" flags 1 count 0
+add "XYZ:size1" 1: 0/218 flags 1 at once 0
+disk in: no/218 ->
+remove, never added: 0 err 205

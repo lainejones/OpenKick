@@ -1,0 +1,77 @@
+@case run
+@con FROM NIL:
+Run >NIL: Echo a
+C:Wait 1
+Run Echo b
+C:Wait 1
+Run >RAM:r1 Echo c
+C:Wait 1
+Type RAM:r1
+Run Echo d >RAM:r2
+C:Wait 1
+Type RAM:r2
+Run
+C:Wait 1
+Run nosuch
+C:Wait 1
+Run >NIL: shprobe all
+C:Wait 1
+Run shprobe all
+C:Wait 1
+@case run, several lines
+@con FROM NIL:
+Run Echo a +
+Echo b +
+Echo c
+C:Wait 1
+Run >NIL: Echo a + 
+Echo b
+C:Wait 1
+Echo end
+@case run, quiet and output
+@con FROM NIL:
+Run QUIET Echo a
+C:Wait 1
+Run <NIL: >NIL: shprobe io cli >RAM:r3
+C:Wait 1
+Type RAM:r3
+Run <NIL: shprobe io read 1 >RAM:r3
+C:Wait 1
+Type RAM:r3
+Run >RAM:r4 shprobe io cli
+C:Wait 1
+Type RAM:r4
+Set a 1
+Alias al Echo from alias
+Run >RAM:r5 al $a
+C:Wait 1
+Type RAM:r5
+@case run a script
+@file RAM:sc
+Echo in script
+Test:shprobe io cli
+If WARN
+Echo no
+EndIf
+Echo done
+@con FROM NIL:
+Run Execute RAM:sc
+C:Wait 1
+Run >RAM:r6 Execute RAM:sc
+C:Wait 1
+Type RAM:r6
+Echo end
+@case run: failures
+@con FROM NIL:
+Run shprobe RC 10 ERR 205
+C:Wait 1
+Run shprobe RC 20 ERR 0
+C:Wait 1
+Run >nodev:x Echo a
+Run "Echo a
+C:Wait 1
+Run Echo "a ; b" ; c
+C:Wait 1
+Run `Echo Echo x`
+C:Wait 1
+Echo $RC $Result2

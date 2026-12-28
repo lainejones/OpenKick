@@ -1,0 +1,211 @@
+@case templates
+@con FROM NIL:
+Alias ?
+
+Ask ?
+"x"
+n
+CD ?
+
+Echo ?
+x
+Else ?
+
+EndIf ?
+
+EndSkip ?
+
+FailAt ?
+
+Fault ?
+
+Get ?
+
+GetEnv ?
+
+If ?
+
+Lab ?
+
+Path ?
+
+Prompt ?
+
+Resident ?
+
+Run ?
+
+Set ?
+
+SetEnv ?
+
+Skip ?
+
+Stack ?
+
+UnAlias ?
+
+UnSet ?
+
+UnSetEnv ?
+
+Why ?
+
+Echo end
+@case templates that end the shell
+@con FROM NIL:
+Quit ?
+
+Echo still here
+EndCLI ?
+
+@case newshell template
+@file RAM:in
+Echo inner
+EndCLI
+@con FROM NIL:
+NewShell ?
+FEED: FROM RAM:in
+C:Wait 1
+@case echo
+@con FROM NIL:
+Echo
+Echo a b c
+Echo "a" "b"
+Echo a noline
+Echo a NOLINE
+Echo abcdef FIRST 3
+Echo abcdef FIRST 3 LEN 2
+Echo abcdef LEN 2
+Echo abcdef LEN 0
+Echo abcdef FIRST 0
+Echo abcdef FIRST 9
+Echo abcdef FIRST 1 LEN 99
+Echo abc def LEN 5
+Echo a TO RAM:e1
+Type RAM:e1
+Echo a TO nodev:x
+Echo $RC $Result2
+Echo a FIRST x
+Echo TO
+Echo a b TO RAM:e1 NOLINE
+Type RAM:e1
+
+Echo abcdef FIRST -1
+Echo abcdef LEN -1
+Echo a FIRST
+@case cd
+@con FROM NIL:
+CD
+CD RAM:
+CD
+shprobe proc cli
+CD nothere
+Echo $RC $Result2
+MakeDir RAM:d1 RAM:d1/d2
+CD d1
+CD
+CD d2
+CD
+CD /
+CD
+CD //
+CD
+CD :
+CD
+CD RAM:d1/d2
+CD ""
+CD
+CD Test:
+CD
+CD Test:autorun
+Echo $RC $Result2
+RAM:
+CD
+d1
+CD
+/
+CD
+RAM:d1/d2
+CD
+//
+CD
+Test:
+CD
+RAM:d1 x
+CD
+"RAM:d1"
+CD
+RAM:nothere
+CD RAM:d#?
+CD
+CD RAM:x#?
+MakeDir RAM:d3
+CD RAM:d#?
+CD
+CD RAM:d1 RAM:d3
+CD nodev:
+nodev:
+Test:autorun
+@case prompt
+@con FROM NIL:
+Prompt "a> "
+Prompt b>
+Prompt "%N> "
+Prompt "%n> "
+Prompt "%S|"
+CD RAM:
+Prompt "%R|"
+shprobe RC 3 ERR 0
+Prompt "%%|"
+Prompt "%x|"
+Prompt "%|"
+Prompt "%N.%S.%R|"
+Prompt "*e[1m%S*e[0m|"
+Prompt two words
+Prompt ""
+Prompt
+Set v 1
+Prompt "$v|"
+Set v 2
+shprobe cli
+Prompt "*$v|"
+Prompt "`Echo x`|"
+Prompt "*`Echo x*`|"
+Echo done
+@case failat, stack, fault
+@con FROM NIL:
+FailAt
+FailAt 20
+FailAt
+FailAt x
+FailAt -1
+FailAt
+FailAt 0
+Echo a
+FailAt 10
+FailAt 5 6
+Stack
+Stack 8000
+Stack
+shprobe cli proc
+Stack 100
+Stack
+Stack x
+Stack -1
+Stack
+Stack 1601
+Stack
+Stack 0
+Stack
+Stack 4000
+Fault 205
+Fault 205 210
+Fault 0
+Fault 1
+Fault 9999
+Fault -1
+Fault x
+Fault
+Fault 103 104 105 114 115 116 117 118 119 120 121
+Fault 202 203 204 205 206 207 208 209 210 211 212 213 214 215 216 218 219 220 221 222 223 224 225 226 232 233 234 235 236 240 241 242 243 303 304 305

@@ -1,0 +1,137 @@
+== w
+== notify
+add "XYZ:size100" 1: -1/0 flags 1 at once 0
+add "XYZ:" 1: -1/0 flags 1 at once 0
+add "XYZ:Dir1" 1: -1/0 flags 1 at once 0
+add "XYZ:Dir1/one" 1: -1/0 flags 1 at once 0
+add "XYZ:notthere" 1: -1/0 flags 1 at once 0
+add "XYZ:Dir1/Sub" 1: -1/0 flags 1 at once 0
+add "XYZ:hard1" 1: -1/0 flags 1 at once 0
+add "xyz:SIZE100" 1: -1/0 flags 1 at once 0
+add "XYZ:nodir/x" 1: -1/0 flags 1 at once 0
+add "TestDisk:Dir1/" 1: -1/0 flags 1 at once 0
+add "XYZ:Dir1/new" 1: -1/0 flags 1 at once 0
+add "XYZ:soft1" 1: -1/0 flags 1 at once 0
+add "size100" 1: -1/0 flags 1 at once 0
+add "XYZ:harddir" 1: -1/0 flags 1 at once 0
+- read
+  old: yes/0 ->
+  close: yes/0 ->
+lock: yes/0 ->
+unlock: yes/0 ->
+- new file
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ: XYZ:notthere
+- again
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ: XYZ:notthere
+- empty
+  new: yes/0 ->
+  close: yes/0 -> XYZ: XYZ:notthere
+- update, write
+  update: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+- update, nothing
+  update: yes/0 ->
+  close: yes/0 ->
+- update, write 0
+  update: yes/0 ->
+  write: no/0 ->
+  close: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+- old, write
+  old: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+- another file
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:
+- in a drawer
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Dir1 XYZ:Dir1/one TestDisk:Dir1/
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Dir1 TestDisk:Dir1/ XYZ:Dir1/new
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Dir1 TestDisk:Dir1/
+- deeper
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Dir1/Sub XYZ:harddir
+- through links
+  update: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+  update: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Dir1/Sub XYZ:harddir
+- size
+shorter: yes/0 ->
+same: yes/0 ->
+second writes: yes/0 ->
+first closed: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+second closed: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+flush: yes/0 ->
+- attributes
+protect: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+protect: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+comment: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+date: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+owner: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+owner: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+comment on a drawer: yes/0 -> XYZ: XYZ:Dir1 TestDisk:Dir1/
+protect in a drawer: yes/0 -> XYZ:Dir1 XYZ:Dir1/one TestDisk:Dir1/
+comment on nothing: no/205 ->
+- names
+size100 -> other: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+  update: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ: XYZ:hard1
+other -> size100: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+size100 -> Size100: yes/0 -> XYZ:size100 XYZ: XYZ:hard1 xyz:SIZE100 size100
+Dir1/new -> moved: yes/0 -> XYZ: XYZ:Dir1 TestDisk:Dir1/ XYZ:Dir1/new
+moved -> Dir1/new: yes/0 -> XYZ: XYZ:Dir1 TestDisk:Dir1/ XYZ:Dir1/new
+Dir1 -> Dir9: yes/0 -> XYZ: XYZ:Dir1 XYZ:Dir1/one XYZ:Dir1/Sub TestDisk:Dir1/ XYZ:Dir1/new
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:harddir
+Dir9 -> Dir1: yes/0 -> XYZ: XYZ:Dir1 XYZ:Dir1/one XYZ:Dir1/Sub TestDisk:Dir1/ XYZ:Dir1/new
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:Dir1 XYZ:Dir1/one TestDisk:Dir1/
+- drawers
+makedir nodir: yes/0 -> XYZ:
+unlock: yes/0 ->
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:nodir/x
+delete nodir/x: yes/0 -> XYZ:nodir/x
+delete nodir: yes/0 -> XYZ:
+makedir Dir1/D: yes/0 -> XYZ:Dir1 TestDisk:Dir1/
+unlock: yes/0 ->
+makedir, exists: no/203 ->
+- links
+hard link: yes/0 -> XYZ:Dir1 TestDisk:Dir1/
+soft link: yes/0 -> XYZ:Dir1 TestDisk:Dir1/
+delete hard link: yes/0 -> XYZ:Dir1 TestDisk:Dir1/
+delete soft link: yes/0 -> XYZ:Dir1 TestDisk:Dir1/
+- delete
+notthere: yes/0 -> XYZ: XYZ:notthere
+again: no/205 ->
+Dir1/new: yes/0 -> XYZ:Dir1 TestDisk:Dir1/ XYZ:Dir1/new
+hard1: yes/0 -> XYZ: XYZ:hard1
+size100, has a link: yes/0 -> XYZ:size100 XYZ: xyz:SIZE100 size100
+  new: yes/0 ->
+  write: yes/0 ->
+  close: yes/0 -> XYZ:size100 XYZ: xyz:SIZE100 size100

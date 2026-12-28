@@ -1,0 +1,71 @@
+@case list again
+@con FROM NIL:
+MakeDir RAM:x1
+Assign W: RAM:x1
+CD W:
+Prompt "%R> "
+C:Date 24-Dec-92 12:34:56
+List
+List W:
+List ALL
+C:Copy C:Installer big QUIET
+List
+C:Copy C:List 5k QUIET
+Echo x >a.b.c
+Echo x >.x
+Echo x >x.
+MakeDir dd dd/ee dd/ff dd/ee/gg k.d
+Echo x >dd/ee/1
+C:SetDate a.b.c 24-Dec-92 0:00
+C:SetDate 5k 24-Dec-92 23:59
+List #? ALL
+List dd/#?
+List dd/#? ALL
+List FILES ALL
+List DIRS ALL
+List FILES DIRS ALL
+List NOHEAD ALL
+List UPTO 24-Dec-92
+List SINCE 24-Dec-92
+List UPTO 23-Dec-92
+List SINCE today
+List SINCE tomorrow
+List LFORMAT "%m|%e|"
+List LFORMAT "%-10.3n|%10.3n|%.2n|%5l|%-5b|" DATES
+List LFORMAT "%s %n %s"
+List LFORMAT "%s%n%s%s"
+List LFORMAT "%d %t" DATES
+List LFORMAT "%d" NODATES
+List LFORMAT "%n" QUICK FILES
+List LFORMAT "%n" NOHEAD DIRS
+List dd/#? LFORMAT "%f|%p|%n"
+List dd LFORMAT "%f|%p|%n" ALL FILES
+List dd ALL LFORMAT "%f%n"
+List dd/ LFORMAT "%p%n"
+List dd/ee/1 LFORMAT "%p%n"
+List dd QUICK ALL
+List dd/ee dd/ff
+List P=~(#?.#?)
+List dd P=#?
+List P=[
+List SUB . FILES
+List a#? k#?
+List QUICK DATES dd
+List KEYS QUICK
+Echo x >123456789012345678901234567890
+C:SetDate 123456789012345678901234567890 24-Dec-92 1:00
+List QUICK DATES 1#?
+List BLOCK big
+List #?/ee
+List dd/ee/#? P=1
+Dir dd/ee
+Dir dd/#? FILES
+Dir ALL
+Dir RAM:x1/dd/ee ALL
+Echo x >abc
+List a#? ALL
+List d#? ALL
+List d#? QUICK ALL
+List dd SUB nosuch
+List dd ALL SUB nosuch
+List a#? P=#?c

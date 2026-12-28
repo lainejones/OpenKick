@@ -1,0 +1,80 @@
+@case newshell, no startup file: prompt, end of file
+@con FROM NIL:
+Echo hello
+shprobe all
+@case newshell with Shell-Startup of its own
+@file RAM:st
+Prompt "%N.%S> "
+Alias foo "Echo [] bar"
+Echo from startup
+shprobe io cli
+@con FROM RAM:st
+Echo hello
+foo x
+EndCLI
+Echo not reached
+@case newshell, startup file missing
+@con FROM RAM:nothere
+Echo hello
+EndShell
+@case newshell default startup
+@con
+Echo hello
+shprobe aliases
+@case execute, lines from the input
+@exec
+Echo one
+shprobe all
+Echo two
+@case execute, a string
+@execstr Echo string
+@case execute, a string with a probe
+@execstr Test:shprobe all
+@case execute, string and input
+@exec Echo string
+Echo one
+Echo two
+@case system
+@sys Echo hello
+@case system, two lines
+@sys Test:shprobe all
+@case system, return code
+@sys Test:shprobe RC 7 ERR 205
+@case system, return code 20
+@sys Test:shprobe RC 20 ERR 210
+@case system, empty
+@sys
+Echo a
+Echo b
+@case system, unknown command
+@sys nosuchthing at all
+@case system, a program that reads
+@sys Test:shprobe read 2
+line one
+line two
+line three
+@case boot shell
+@boot Test:shprobe all
+@case boot shell, return code
+@boot Test:shprobe RC 7 ERR 205
+@case asynchronous
+@asys Test:shprobe all
+@case asynchronous, a script
+@file RAM:sc
+Echo in script
+Test:shprobe io cli
+@asys Execute RAM:sc
+@case system, a script
+@sys Execute RAM:sc
+@case system, a script that fails
+@file RAM:sc
+Echo in script
+Test:shprobe RC 10 ERR 205
+Echo not reached
+@sys Execute RAM:sc
+@case system, a script that ends with quit
+@file RAM:sc
+Echo in script
+Quit 13
+Echo not reached
+@sys Execute RAM:sc

@@ -1,0 +1,70 @@
+@case alias
+@con FROM NIL:
+Alias
+Alias e Echo
+Alias
+Alias e
+e one
+e "one two"
+Alias b "Echo a [] c"
+b x
+b x y
+b
+Alias two "Echo [] and []"
+two x
+Alias e2 e
+e2 chain
+Alias echo "Echo loop"
+Echo x
+echo x
+UnAlias echo
+Echo x
+Alias none
+Alias ""
+Alias x ""
+x
+x y
+Alias quoted "Echo *"in quotes*""
+quoted
+quoted z
+E upper
+"e" quoted name
+e>RAM:a1 text
+Type RAM:a1
+Alias r "Echo >RAM:a2"
+r text
+Type RAM:a2
+UnAlias e
+e one
+UnAlias nothere
+UnAlias
+UnAlias b two
+b x
+Alias v "Echo $v"
+Alias v
+Set v 5
+v
+Alias s "Echo a ; b"
+s c
+Alias long "shprobe args"
+long 1 2  3
+shprobe aliases
+@case alias to a command that is missing
+@con FROM NIL:
+Alias q nosuchcommand x
+q
+q y
+@case alias in new shells
+@file RAM:in
+e inner
+Echo $v
+UnAlias e
+Alias
+EndCLI
+@con FROM NIL:
+Alias e Echo
+Set v 1
+NewShell FEED: FROM RAM:in
+C:Wait 1
+Alias
+e outer

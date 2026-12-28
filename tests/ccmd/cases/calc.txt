@@ -1,0 +1,198 @@
+@case eval
+@con FROM NIL:
+Prompt "%R> "
+Eval 1 + 2
+Eval 1+2
+Eval "1 + 2 * 3"
+Eval 2*3+4
+Eval 2+3*4
+Eval (2+3)*4
+Eval 10 / 3
+Eval 10 mod 3
+Eval 10 % 3
+Eval -5
+Eval -5 + 3
+Eval 5 - -3
+Eval -7 / 2
+Eval -7 mod 2
+Eval 0x10
+Eval #x10
+Eval 010
+Eval #10
+Eval #o17
+Eval 'a
+Eval 'a + 1
+Eval 1 lsh 4
+Eval 256 rsh 4
+Eval -1 rsh 1
+Eval 5 & 3
+Eval 5 | 3
+Eval 5 xor 3
+Eval 5 eqv 3
+Eval ~ 5
+Eval ~5
+Eval 1 / 0
+Eval 1 mod 0
+Eval
+Eval x
+Eval 1 +
+Eval + 1
+Eval 1 2
+Eval 1 foo 2
+Eval 1 + 2 LFORMAT "%n"
+Eval 1 + 2 LFORMAT "%n*n"
+Eval 255 LFORMAT "%x %o %c %n*n"
+Eval 255 LFORMAT "%x8 %x2 %o4 %o*n"
+Eval 65 LFORMAT "[%c]*n"
+Eval 65 LFORMAT "%z %% %x1 %x9 %xa*n"
+Eval -1 LFORMAT "%x8 %n %o8*n"
+Eval 2147483647 + 1
+Eval 4294967295
+Eval 65536 * 65536
+Eval 1 + 2 TO RAM:ev
+Type RAM:ev
+Eval 1 + 2 3 + 4
+Eval 1 + 2 + 3 + 4
+Eval 10 - 3 - 2
+Eval 100 / 10 / 2
+Eval (1+2
+Eval 1+2)
+Eval ((3))
+Eval 1 AND 3
+Eval 1 or 2
+Eval 7 & 3 | 8
+Eval 2 * -3
+Eval 2--3
+Eval "~(1+2)"
+Eval 3 << 2
+Eval 3 > 2
+Eval ?
+4 * 5
+Eval 1 + 2 TO RAM:nodir/x
+Eval 0xff
+Eval 0XFF
+Eval 0xfg
+Eval 09
+Eval 10 MOD 4
+Eval 1 LSH 3
+Eval 5 and 4
+Eval "5 + 4" * 2
+Eval -(3)
+Eval 3 lsh 33
+Eval 12a
+@file num
+10
+9
+100
+ 7
+x5
+5x
+-3
+
+9
+@file words
+pear
+Apple
+fig
+
+apple
+Zoo
+banana split
+_x
+FIG
+2 pears
+10 pears
+@file cols
+aaa3
+bbb1
+ccc2
+d
+aaa1
+@file noend
+b
+a
+@case sort
+@con FROM NIL:
+Prompt "%R> "
+Sort words RAM:s
+Type RAM:s
+Sort words RAM:s CASE
+Type RAM:s
+Sort num RAM:s
+Type RAM:s
+Sort num RAM:s NUMERIC
+Type RAM:s
+Sort cols RAM:s COLSTART 4
+Type RAM:s
+Sort cols RAM:s COLSTART 0
+Type RAM:s
+Sort cols RAM:s COLSTART 99
+Type RAM:s
+Sort words
+Sort
+Sort nothere RAM:s
+Echo $Result2
+Sort words RAM:nodir/s
+Echo $Result2
+Sort words RAM:s2 COLSTART x
+C:Copy words RAM:w9
+Sort RAM:w9 RAM:w9
+Type RAM:w9
+Echo "b*na" NOLINE >RAM:n
+Sort RAM:n RAM:s
+C:Type RAM:s HEX
+Echo "" NOLINE >RAM:n
+Sort RAM:n RAM:s
+C:List RAM:s LFORMAT "%n %l"
+Sort RAM: RAM:s
+Sort ?
+words *
+@case search
+@con FROM NIL:
+MakeDir RAM:x9
+Assign W: RAM:x9
+CD W:
+Prompt "%R> "
+Echo "one apple*ntwo pears*nApple three*n*nlast apple" >a
+Echo "nothing here" >b
+MakeDir d d/e
+Echo "an apple in d" >d/c
+Echo "deep apple" >d/e/f
+Search a apple
+Search a APPLE NONUM
+Search a nosuch
+Search #? apple
+Search d apple
+Search d apple ALL
+Search W: apple ALL
+Search W: apple ALL NONUM
+Search W: apple ALL QUIET
+Echo $RC
+Search W: apple ALL QUICK
+Search #? b FILE
+Search W: c ALL FILE
+Search a "#?p#?e" PATTERN
+Search a "#?apple" PATTERN
+Search nothere x
+Echo $Result2
+Search z#? x
+Echo $Result2
+Search apple
+Search
+Search a ""
+Search a b d apple
+Search a FROM b apple
+Search a "one apple"
+Search W: #? ALL FILE
+Search W: "?" ALL FILE PATTERN
+Search ?
+a pears
+Search a apple QUICK
+Search a p NONUM QUIET
+Echo x >abc
+Search #? b FILE
+Search W: bc FILE ALL
+Search W: "b?" FILE ALL
+Search abc x QUIET NONUM QUICK
+Search SEARCH apple
+Search ALL SEARCH deep

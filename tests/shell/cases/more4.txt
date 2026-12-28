@@ -1,0 +1,336 @@
+@case names in variables
+@con FROM NIL:
+Set w "Echo hi"
+$w x
+Set c e
+Alias e Echo
+$c x
+e $c
+Set n shprobe
+$n args
+"$n" args
+Set d RAM:
+$d
+CD
+Alias a1 "$n args"
+a1 z
+Alias a2 "$c"
+a2 z
+Alias a3 "*"Echo*" three"
+a3
+Alias a4 "  Echo four"
+a4
+Alias a5 "; x"
+a5
+Alias a6 "Echo [] >RAM:a6 []"
+a6 x
+Type RAM:a6
+Alias a7 "Echo a"
+a7;x
+a7=b
+a7 >RAM:a7
+Type RAM:a7
+Alias a8 "shprobe args [][]b[c]"
+a8  1  2  
+a8
+Alias a9 "Echo +"
+a9
+@case run: which redirection is whose
+@file RAM:in
+Echo from the file
+shprobe args
+@con FROM NIL:
+Copy Test:shprobe RAM:Run
+RAM:Run args a >RAM:x b
+Type RAM:x
+Alias r Run
+r >NIL: shprobe args a >RAM:x b
+C:Wait 1
+Type RAM:x
+Set a 1
+Run >NIL: shprobe args *$a $a "x ; y" ; z >RAM:x
+C:Wait 1
+Run >NIL: shprobe >RAM:x args *$a $a "x ; y" ; z
+C:Wait 1
+Type RAM:x
+Run  >NIL:  shprobe >RAM:x args
+C:Wait 1
+Type RAM:x
+Run <RAM:in >NIL: shprobe >RAM:x args read 1
+C:Wait 1
+Type RAM:x
+Run >RAM:y >RAM:x shprobe args
+C:Wait 1
+Type RAM:x
+Type RAM:y
+Run >NIL: shprobe >RAM:x args `Echo x *`Echo y*``
+C:Wait 1
+Type RAM:x
+Run >NIL: Echo >RAM:x a +
+Echo >>RAM:x b +
+shprobe >>RAM:x io cli
+C:Wait 1
+Type RAM:x
+Run >NIL: shprobe RC 20 ERR 5 +
+Echo >RAM:z c
+C:Wait 1
+Type RAM:z
+Run >NIL: FailAt 30 +
+shprobe RC 20 ERR 5 +
+Echo >RAM:z d
+C:Wait 1
+Type RAM:z
+Run >NIL: Quit 5 +
+Echo >RAM:z2 d
+C:Wait 1
+Type RAM:z2
+@case redirection, last questions
+@file RAM:in
+i1
+@con FROM NIL:
+shprobe args >RAM:x	b
+Type "RAM:x	b"
+Type RAM:x
+shprobe args *"a >RAM:x b*"
+Type RAM:x
+shprobe args *"a ; b*"
+shprobe args "a*" >RAM:x b"
+shprobe args "a" ">" b
+shprobe args >"RAM:q r" b
+Type "RAM:q r"
+shprobe args >"RAM:q*"s" b
+List RAM:q#? LFORMAT "%n"
+shprobe args >"RAM:x
+shprobe args > 
+shprobe args > ; x
+shprobe args >;x
+shprobe args >> b
+shprobe args <
+shprobe args >=RAM:x b
+Set dq "RAM:q r"
+shprobe args >$dq b
+Type "RAM:q r"
+List RAM:q#? LFORMAT "%n"
+shprobe args >"$dq" b
+Type "RAM:q r"
+shprobe args >>RAM:not/there b
+Echo $RC $Result2
+@case what a back-tick command is
+@con FROM NIL:
+shprobe args [`List T: LFORMAT "%n %l"`]
+shprobe args [`shprobe read 1`]
+shprobe args [`Ask x`]
+Set e "`Echo a*nb`"
+Get e
+FailAt 5
+shprobe args [`shprobe RC 5 ERR 1`]
+FailAt 30
+shprobe args [`shprobe RC 20 ERR 1`]
+Echo $RC $Result2
+shprobe args [`nosuch`]
+Echo $RC $Result2
+FailAt 10
+shprobe args [`Quit 9`]
+shprobe args [`EndCLI`]
+shprobe args [`Echo 1`
+shprobe args `Echo 1`
+`Echo shprobe args` x
+shprobe `Echo args` x
+shprobe args [`;`]
+@case return codes of the built-in commands
+@con FROM NIL:
+Stack x
+Echo $RC $Result2
+Quit x
+Echo $RC $Result2
+Quit 7
+Echo $RC $Result2
+Quit
+Echo $RC $Result2
+Fault 205
+Echo $RC $Result2
+CD RAM:x#?
+Echo $RC $Result2
+MakeDir RAM:e1 RAM:e2
+CD RAM:e#?
+Echo $RC $Result2
+CD RAM:e(
+Echo $RC $Result2
+Get
+Echo $RC $Result2
+Get a b
+Echo $RC $Result2
+Set a 5
+Echo $RC $Result2
+Get a
+Echo $RC $Result2
+Alias nothere
+Echo $RC $Result2
+Unset a b
+Echo $RC $Result2
+Echo a TO RAM:no/x
+Echo $RC $Result2
+Echo a FIRST x
+Echo $RC $Result2
+Resident Test:shprobe
+Echo $RC $Result2
+Resident a b c d
+Echo $RC $Result2
+Resident shell REMOVE
+Echo $RC $Result2
+Prompt a b
+Echo $RC $Result2
+Path a b c RESET REMOVE
+Echo $RC $Result2
+Path SHOW x
+Echo $RC $Result2
+Why x
+Echo $RC $Result2
+EndIf x y
+Echo $RC $Result2
+NewShell a b c
+Echo $RC $Result2
+NewCLI nodev:
+Echo $RC $Result2
+Fault 1 2 3 4 5 6 7 8 9 10 11 12
+shprobe RC 0 ERR 205
+Echo $RC $Result2
+shprobe RC 6 ERR 0
+Echo $RC $Result2
+nothere/
+Echo $RC $Result2
+RAM:nothere/x
+Echo $RC $Result2
+Run a "b
+Echo $RC $Result2
+Run >RAM:no/x a
+Echo $RC $Result2
+Echo a
+Echo $RC $Result2
+Ask x
+y
+Echo $RC $Result2
+EndSkip
+Echo $RC $Result2
+@case if: which operator wins
+@file RAM:sc
+FailAt 30
+If a EQ b GT a GE a
+Echo one
+EndIf
+If b EQ c GE a
+Echo two
+EndIf
+If b GT c GE a
+Echo three
+EndIf
+If EXISTS RAM: b EQ c
+Echo four
+EndIf
+If a
+Echo five
+EndIf
+If VAL 5
+Echo six
+EndIf
+If NOT
+Echo seven
+EndIf
+shprobe RC 5 ERR 0
+If WARN a EQ b
+Echo eight
+EndIf
+shprobe RC 5 ERR 0
+If EXISTS RAM:nothere
+Echo no
+EndIf
+Echo $RC $Result2
+shprobe RC 5 ERR 0
+If a EQ a
+Echo $RC $Result2
+Else
+Echo no
+EndIf
+If a EQ b
+Else
+Echo $RC $Result2
+EndIf
+If a EQ
+Echo nine $RC $Result2
+EndIf
+If EXISTS "RAM:"
+Echo ten
+EndIf
+If "a*"b" EQ "A*"B"
+Echo eleven
+EndIf
+If VAL 5 EQ 05
+Echo twelve
+EndIf
+If VAL 5 GT x
+Echo thirteen
+EndIf
+If abc GT abcd
+Echo no
+Else
+Echo fourteen
+EndIf
+@con FROM NIL:
+Execute RAM:sc
+@case longest names
+@con FROM NIL:
+Set n234567890123456789012345678901 a
+Set n2345678901234567890123456789012 b
+Set n23456789012345678901234567890123 c
+Alias n234567890123456789012345678901 a
+Alias n2345678901234567890123456789012 b
+Set n2345678 a
+Set
+UnSet n23456789012345678901234567890123
+Get n234567890123456789012345678901
+Get n23456789012345678901234567890123
+n234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 x
+Echo $n234567890123456789012345678901
+Prompt "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+shprobe cli
+Prompt
+@case fail level after a break and after an end
+@file RAM:sc
+FailAt 20
+shprobe sendD
+@file RAM:s2
+FailAt 20
+Quit 0
+@con FROM NIL:
+Execute RAM:sc
+FailAt
+FailAt 30
+Execute RAM:s2
+FailAt
+@case internal commands with a path
+@con FROM NIL:
+C:Echo x
+C:Echo $RC
+RAM:Echo x
+C:nosuch
+SYS:Echo x
+c:echo y
+"C:Echo" z
+Run C:Echo z
+C:Wait 1
+@case scripts with blanks in the name
+@file RAM:s b
+.key a
+Echo arg <a>
+@con FROM NIL:
+Protect "RAM:s b" +s
+"RAM:s b" x
+CD RAM:
+"s b" y
+"s b"
+Resident Execute REMOVE
+"s b" z
+Assign C: RAM:
+"s b" z
+Echo $RC $Result2
+SYS:C/Assign C: SYS:C

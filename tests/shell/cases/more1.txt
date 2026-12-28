@@ -1,0 +1,276 @@
+@case where a command name ends
+@con FROM NIL:
+Set v 1
+shprobe;args
+shprobe"args"
+shprobe`Echo x`
+shprobe$v
+shprobe	args
+shprobe<NIL: args
+shprobe=args
+shprobe args;b
+shprobe args ;b
+shprobe args$v;b
+sh"probe" args
+"shpr*"obe" x
+"shprobe*n" x
+SHPROBE cli
+@case comments and variables
+@con FROM NIL:
+Set s ";x"
+shprobe args $s b
+shprobe args "$s" b
+Set t "a ; b"
+shprobe args $t c
+shprobe args `Echo "a ; b"` c
+Set q "*""
+shprobe args $q ; x
+shprobe args a*;b
+shprobe args "a*"" ; x
+shprobe args "a**" ; x
+shprobe args 'x' ; x
+@case redirection, the text that stays
+@file RAM:in
+i1
+@con FROM NIL:
+shprobe  >NIL:   args   a
+shprobe   args  a  >RAM:x  b  c  
+Type RAM:x
+shprobe args a	>RAM:x	b
+Type RAM:x
+shprobe args >"RAM:x"b
+Type RAM:x
+shprobe args >"RAM:x" b
+Type RAM:x
+shprobe args  <  RAM:in   b
+shprobe args >RAM:x;b
+Type RAM:x
+shprobe args >RAM:x
+Type RAM:x
+shprobe args "<" x
+shprobe args <RAM:in <RAM:in x
+shprobe args >RAM:x <RAM:in y
+Type RAM:x
+shprobe args <RAM:in >>RAM:x y
+Type RAM:x
+shprobe args >>>RAM:x y
+shprobe args a>>RAM:x y
+Set f RAM:v
+shprobe args >$f b
+Type RAM:v
+shprobe args >`Echo RAM:w` b
+Type RAM:w
+shprobe args "a" >RAM:x "b"
+Type RAM:x
+shprobe args a" >RAM:x "b
+shprobe args >*
+shprobe args < > x
+shprobe args >"" x
+shprobe args >RAM: x
+@case variables, odd ones
+@con FROM NIL:
+Set a_b 1
+Set a.b 2
+Set a-b 3
+Set ab 4
+Set 1 one
+shprobe args $a_b $a.b $a-b $ab $1
+shprobe args ${a_b} ${a.b} ${a-b} ${1}
+shprobe args $ab$a_b$x$ab
+shprobe args \$ab /$ab /$ab/
+shprobe args $${ab}
+shprobe args {$ab}
+shprobe args ${}
+shprobe args ${ab }
+shprobe args ${ ab}
+shprobe args *$ab **$ab
+shprobe args "*$ab" "**$ab"
+Set e ""
+shprobe args x${e}y$e
+Set n "a*nb"
+shprobe args $n
+Set r "$ab"
+shprobe args $r
+Set s "*$ab"
+shprobe args $s
+Set b "`Echo x`"
+shprobe args $b
+Set c "*`Echo x*`"
+shprobe args $c
+Set ab
+Set
+Set 
+Set ab ""
+shprobe vars
+@case back-ticks, more
+@con FROM NIL:
+shprobe args [`nosuch`]
+Echo $RC $Result2
+shprobe args [`shprobe RC 5 ERR 205`]
+Echo $RC $Result2
+shprobe args [`shprobe lines`]
+shprobe args [`shprobe text`]
+shprobe args [`shprobe io cli`]
+shprobe args [`shprobe proc`]
+shprobe args [`shprobe vars`]
+Set lo 1
+Alias al Echo from alias
+shprobe args [`Echo $lo`] [`Echo x`]
+shprobe args [`al`]
+shprobe args [`Echo *"x*"`]
+shprobe args "[`Echo *"x*"`]"
+shprobe args "[`Echo "x"`]"
+shprobe args '`Echo x`
+shprobe args *`Echo x*`
+shprobe args [`Echo a;b`]
+shprobe args [`Echo a]
+shprobe args [`Set lo 2`] $lo
+Echo $lo
+shprobe args [`Echo a >RAM:x`]
+Type RAM:x
+shprobe args [`>RAM:x`]
+shprobe args [`Echo ">RAM:x2"`]
+shprobe args `Echo ">RAM:x2"` x
+Echo "`Date >NIL:`" a
+Echo a `Echo b` >RAM:x `Echo c`
+Type RAM:x
+CD RAM:
+shprobe args [`CD`]
+shprobe args [`CD C:`]
+CD
+@case the plus sign
+@con FROM NIL:
+shprobe args a++
+b
+shprobe args "a+"
+shprobe args a +;c
+b
+shprobe args a + ;c
+shprobe args a ;c +
+shprobe args + b
++
+b
++
+Echo x +
+
+Echo y
+Echo z +
+@case what the next command sees after an error
+@con FROM NIL:
+shprobe RC 5 ERR 205
+Echo x
+shprobe cli
+shprobe RC 5 ERR 205
+Lab
+shprobe cli
+shprobe RC 5 ERR 205
+
+shprobe cli
+shprobe RC 5 ERR 205
+Why
+Echo $RC $Result2
+Why
+Lab
+Echo $RC $Result2
+Why
+nosuch
+Why
+CD nothere
+Why
+Echo $RC
+shprobe RC 3 ERR 7
+Set
+shprobe RC 5 ERR 0
+Resident nothere REMOVE
+Echo $RC $Result2
+Get nothere
+Echo $RC $Result2
+UnSet nothere
+Echo $RC $Result2
+FailAt x
+Echo $RC $Result2
+Stack 5
+Echo $RC $Result2
+Alias a b c d
+Echo $RC $Result2
+Prompt a b
+Prompt
+Echo $RC $Result2
+Echo a >RAM:no/x
+Echo $RC $Result2
+Echo "a
+Echo $RC $Result2
+Why
+"unclosed
+Echo $RC $Result2
+shprobe RC -1 ERR 0
+Echo $RC $Result2
+shprobe RC -1 ERR 103
+Echo $RC $Result2
+Test:autorun
+Echo $RC $Result2
+FailAt -1
+Echo $RC $Result2
+If a
+Echo $RC $Result2
+Else
+Echo $RC $Result2
+Skip
+Echo $RC $Result2
+EndSkip
+Echo $RC $Result2
+Path RAM:nothere
+Echo $RC $Result2
+CD a b
+Echo $RC $Result2
+Ask
+Echo $RC $Result2
+Fault x
+Echo $RC $Result2
+GetEnv nothere
+Echo $RC $Result2
+SetEnv no/no/no x
+Echo $RC $Result2
+UnSetEnv nothere
+Echo $RC $Result2
+UnAlias nothere
+Echo $RC $Result2
+Set "" x
+Echo $RC $Result2
+Path a b c QUIET
+Echo $RC $Result2
+@case which command: files and drawers in the way
+@con FROM NIL:
+MakeDir RAM:Type RAM:onlydir
+Echo x >RAM:List
+Echo Echo script >RAM:Sort
+Protect RAM:Sort +s
+CD RAM:
+Type Test:autorun
+List LFORMAT "%n" onlydir
+Sort ?
+onlydir
+CD
+CD Test:
+onlydir
+CD
+type
+CD
+Type:
+ram:type
+CD
+C:Type Test:autorun
+c/type
+CD SYS:
+c/type Test:autorun
+C
+CD
+CD :
+Echo RAM:onlydir
+RAM:onlydir ; comment
+CD
+RAM: ; c
+CD
+RAM:onlydir >RAM:zz
+CD
+Type RAM:zz

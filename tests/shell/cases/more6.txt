@@ -1,0 +1,66 @@
+@case both ways
+@file RAM:in
+file one
+file two
+@con FROM NIL:
+shprobe <>RAM:in io read 2
+Type RAM:in
+shprobe io <>NIL: read 1
+shprobe args io <>* read 1
+shprobe args <> RAM:in io
+shprobe args <>RAM:in >RAM:x io
+Type RAM:x
+shprobe args >RAM:x <>RAM:in io
+shprobe args <>RAM:in <RAM:x io
+shprobe args <>RAM:in <NIL: >NIL: io
+Echo <>RAM:in new
+Type RAM:in
+shprobe args <>
+shprobe args <>;x
+shprobe args <>> RAM:in x
+shprobe args <<RAM:in x
+@case echo in other shells
+@file RAM:sc
+Echo in script
+@con FROM NIL:
+Set echo on
+Echo `Echo a`
+Run >NIL: Echo b
+C:Wait 1
+Execute RAM:sc
+@sys Set echo on +
+@sys Echo x
+@exec
+Set echo on
+Echo y
+@case what is looked for first
+@con FROM NIL:
+nosuch >RAM:made
+Type RAM:made
+nosuch >RAM:no/x
+MakeDir RAM:p RAM:p/sub
+Copy Test:shprobe RAM:p/sub/deep
+Path RAM:p
+sub/deep args
+CD RAM:p
+sub/deep args
+Protect RAM:p/sub/deep -e
+sub/deep args
+Protect RAM:p/sub/deep -r
+sub/deep args
+sub/ x
+Stack 100000
+Stack
+Stack 1000000
+Stack
+Stack 4000000
+Stack
+@case echo is not for shells inside
+@con FROM NIL:
+Set echo on
+Set echo2 on
+C:Wait 1
+Echo `Set`
+Run >RAM:y Set
+C:Wait 1
+Type RAM:y

@@ -1,0 +1,10 @@
+@case setclock
+@con FROM NIL:
+Prompt "%R> "
+SetClock ?
+^\
+SetClock
+SetClock LOAD
+SetClock LOAD SAVE
+SetClock x
+SetClock SAVE

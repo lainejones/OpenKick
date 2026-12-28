@@ -1,0 +1,15 @@
+@case disks of all kinds
+@con FROM NIL:
+Prompt "%R> "
+Run >NIL: Test:fakevol
+C:Wait 1
+Info
+Info FV5:
+Info K1000:
+Info FV17:
+Info FV2
+Info Half
+Assign VOLS
+C:Status COM Test:fakevol >RAM:fv
+Break `Type RAM:fv`
+C:Wait 1

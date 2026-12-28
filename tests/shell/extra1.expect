@@ -1,0 +1,228 @@
+
+==== without the variable nothing is new
+New Shell process 4
+\0f4> «Echo a && Echo b»
+a && Echo b
+\0f4> «Echo a || Echo b»
+a || Echo b
+\0f4> «Echo a ;; Echo b»
+a
+\0f4> «Echo a | Echo b»
+a | Echo b
+\0f4> «EOF»
+Process 4 ending
+==== chaining
+New Shell process 4
+\0f4> «Set shell chain»
+\0f4> «Echo a && Echo b»
+a
+b
+\0f4> «shprobe RC 5 ERR 0 && Echo no»
+\0f4> «Echo $RC»
+5
+\0f4> «shprobe RC 5 ERR 0 || Echo yes»
+yes
+\0f4> «Echo a || Echo no»
+a
+\0f4> «Echo a || Echo no && Echo yes»
+a
+yes
+\0f4> «shprobe RC 10 ERR 205 && Echo no || Echo yes»
+yes
+\0f4> «Echo a ;; Echo b ;; Echo c»
+a
+b
+c
+\0f4> «nosuch ;; Echo b»
+nosuch: Unknown command
+b
+\0f4> «nosuch && Echo no»
+nosuch: Unknown command
+\0f4> «Echo "a && b" *&& c&& Echo `Echo x && y` && Echo z»
+x y: Unknown command y failed returncode 10
+\0f4> «Echo a ; comment && Echo no»
+a
+\0f4> «Echo a &&»
+a &&
+\0f4> «&& Echo a»
+&&: Unknown command
+\0f4> «Echo a | b»
+a | b
+\0f4> «CD RAM: && CD && CD SYS:»
+Ram Disk:
+\0f4> «Echo >RAM:c1 one && Echo >>RAM:c1 two && Type RAM:c1»
+one
+two
+\0f4> «Echo a &&+»
+«Echo b»
+a
+b
+\0f4> «Alias two "Echo [] && Echo x"»
+\0f4> «two 1»
+1 && Echo x
+\0f4> «Set v 1 && Echo $v»
+1
+\0f4> «Echo a && EndCLI && Echo no»
+a
+Process 4 ending
+==== chaining in a script
+New Shell process 4
+\0f4> «Execute RAM:sc»
+a && Echo b
+shprobe failed returncode 10
+\0f4> «Set shell "chain pipe errors"»
+\0f4> «Execute RAM:sc»
+a
+b
+saved
+a
+b
+rc 5
+\0f4> «Echo $RC»
+3
+\0f4> «Execute RAM:s2»
+start
+a
+shprobe failed returncode 10
+-> line 2: Echo a && shprobe RC 10 ERR 205 && Echo no
+\0f4> «Execute RAM:s3»
+shprobe failed returncode 10
+-> line 1: shprobe RC 10 ERR 205 ;; Echo no
+\0f4> «Execute RAM:s4 && Echo no»
+in script
+\0f4> «Execute RAM:s4 || Echo after»
+in script
+after
+\0f4> «Get inner»
+object not found
+\0f4> «Echo a && Execute RAM:s4»
+a
+in script
+\0f4> «Get inner»
+1
+\0f4> «EOF»
+Process 4 ending
+==== pipes
+New Shell process 4
+\0f4> «Set shell pipe»
+\0f4> «Type RAM:fruit | shprobe read 2»
+read 'read 2\0A'
+read 'pear\0A'
+\0f4> «Type RAM:fruit | Sort [] *»
+apple
+fig
+pear
+\0f4> «Type RAM:fruit | Sort [] RAM:sorted»
+\0f4> «Type RAM:sorted»
+apple
+fig
+pear
+\0f4> «Type RAM:fruit | Search [] p | Sort [] *»
+     1 pear
+     2 apple
+\0f4> «Echo a | Echo b»
+b
+\0f4> «Echo a >RAM:p1 | Type []»
+\0f4> «Type RAM:p1»
+a
+\0f4> «Echo a | Echo >RAM:p2 [] "[]"»
+\0f4> «Type RAM:p2»
+T:pipe4a []
+\0f4> «nosuch | Echo no»
+nosuch: Unknown command
+\0f4> «Echo a | nosuch»
+nosuch: Unknown command
+\0f4> «Execute RAM:sc | Sort [] *»
+from script
+second
+\0f4> «Set | Search [] shell»
+     4 shell             pipe
+\0f4> «Echo a && Echo b»
+a && Echo b
+\0f4> «Echo a |b»
+a |b
+\0f4> «Echo (a|b)»
+(a|b)
+\0f4> «List T:pipe#? NOHEAD»
+\0f4> «Run >RAM:p3 Echo a | Type []»
+\0f4> «C:Wait 1»
+a
+\0f4> «Type RAM:p3»
+[CLI 3]
+\0f4> «Get shell»
+pipe
+\0f4> «EOF»
+Process 4 ending
+==== messages
+New Shell process 4
+\0f4> «Ehco a»
+Ehco: Unknown command
+-> did you mean Echo?
+\0f4> «Diir»
+Diir: Unknown command
+-> did you mean Dir?
+\0f4> «Tyep x»
+Tyep: Unknown command
+-> did you mean Type?
+\0f4> «Assing»
+Assing: Unknown command
+-> did you mean Assign?
+\0f4> «nosuch»
+nosuch: Unknown command
+\0f4> «xy»
+xy: Unknown command
+\0f4> «RAM:Diir»
+RAM:Diir: Unknown command
+\0f4> «Echo >RAM:no/x a»
+Echo: unable to open redirection file
+-> RAM:no/x: object not found
+\0f4> «Echo <RAM:nothere a»
+Echo: unable to open redirection file
+-> RAM:nothere: object not found
+\0f4> «Copy C:Wait RAM:w»
+\0f4> «Protect RAM:w -e»
+\0f4> «RAM:w»
+RAM:w: file is not executable
+-> its E bit is off
+\0f4> «Execute RAM:sc»
+fine
+yes
+nosuch: Unknown command
+nosuch failed returncode 10
+\0f4> «Set shell errors»
+\0f4> «Execute RAM:sc»
+fine
+yes
+nosuch: Unknown command
+nosuch failed returncode 10
+-> line 6: nosuch thing
+\0f4> «Execute RAM:s2 b»
+b
+shprobe failed returncode 20
+-> in: shprobe RC 20 ERR 205
+\0f4> «EOF»
+Process 4 ending
+==== the global variable is for typed lines
+New Shell process 4
+\0f4> «SetEnv shell "chain errors"»
+\0f4> «Echo a && Echo b»
+a
+b
+\0f4> «Execute RAM:sc»
+a && Echo b
+nosuch: Unknown command
+nosuch failed returncode 10
+-> line 2: nosuch
+\0f4> «Set shell none»
+\0f4> «Echo a && Echo b»
+a && Echo b
+\0f4> «Unset shell»
+\0f4> «Echo a && Echo b»
+a
+b
+\0f4> «UnsetEnv shell»
+\0f4> «Echo a && Echo b»
+a && Echo b
+\0f4> «EOF»
+Process 4 ending
+end of the test

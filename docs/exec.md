@@ -1,0 +1,94 @@
+# exec.library
+
+`src/exec`, in every image. Written from the RKRMs, the NDK's include files and autodocs, and from watching 3.1's exec from outside: calls with chosen
+arguments and what they leave in memory (`tests/execapi.c`). No code of 3.1 was taken over.
+
+| File | |
+|---|---|
+| `entry.S` | the ROM's first bytes, reset, processor type, exception vectors, interrupts, task switch, caches, lists, `CopyMem` |
+| `fast.S` | what everything goes through all the time: memory, signals, messages, semaphores that are free, `OpenLibrary` |
+| `exec.c` | the rest |
+
+17 KB. The build uses `-fno-delete-null-pointer-checks` (gcc makes a trap of reading address 0 otherwise) and `-fno-ivopts`.
+
+## The start
+
+1. The ROM's sum. Wrong: a coloured screen, and once more.
+2. A ROM at $F00000 that starts with $1111 (accelerators) goes first and comes back through a5.
+3. Is there an ExecBase from before the reset that is right (ChkBase, ChkSum)? Then its memory, captures and KickTags count again.
+4. Processor and FPU. A 68060's FPU stays off until `ok060.library` switches it on, as with 3.1.
+5. Chip RAM and the memory behind it, ExecBase, its functions, the residents.
+6. After the first `InitCode()`, a task is what goes on.
+
+`SoftKick` knows two places in here by their words: the ten of the restart (`again`) and the ten that call the ROM at $F00000, and the four writes to ITT0 to DTT1. They must stay.
+`ok060.library` relies on what `Switch()` leaves on the stack: PC, SR, d0 to a6, 66 bytes. That must stay, too.
+
+## The first starts on real machines
+
+Fine in every emulator, and at first no start on real machines. What only those have:
+
+1. An accelerator's ROM at $F00000 (a TF4060's) uses d5, where the ROM's sum was. The sum is looked at before that ROM is called now.
+2. $E00000 was read to see whether there is an extended ROM: a bus error. `x_peek()` takes it as a no.
+3. Gary's timeout register, $DE0000: expansion.library sets it to "bus error" after the search for memory, as 3.1 does, and that outlives a reset. The next search for Zorro III boards ended there. Exec sets it back first of all.
+
+4. A start after 3.2.3 without a power cycle: the vectors 48 to 63 (FPU, MMU) were still those of its exec, `ok060.library` kept them as "the ones before" and handed a program's divide by zero to the middle of our
+   ROM. Exec sets 2 to 63 now, not 2 to 47. `tests/vecs.c` shows them.
+
+5. ExecBase, the interrupt stack and the lists were asked for as `MEMF_LOCAL`: chip RAM wherever the fast RAM is on a Zorro board (A2000, CD32 with a TF330, many A1200s). Everything worked, but an interrupt
+   on the CD32 was served after 39 us at best instead of 22, 173 at most, and SLIP at 115200 lost bytes: uploads were cut off. The best memory there is now, as with 3.1: 21 us, at most 71.
+6. `ReadGayle()` took what floats on an A2000's bus for a Gayle, and `CC0:` was there. Only $D0 (A600) and $D1 (A1200) count now: a real A2000 and the CD32 with a TF330 give a steady $DF, and no register there keeps what is written (`tests/gayle.c`).
+
+7. A machine whose own ROM is 1 MB: under SoftKick its upper half at $E00000 is still that of the other Kickstart, 3.2.3 for example, with `workbench.library` 47.42. The higher version won, as in 3.1, and that one ran in place of ours. A module at $E00000
+   is added now, but takes the place of none of ours (`tests/extrom.py`). The CD32's extended ROM has no name in common with ours.
+
+Found with an exec built with `-DBUSDUMP`: in place of an alert it writes the registers, the stack and ExecBase to COLOR00, one byte after the other with its number, and a Pi on the accelerator's JTAG port reads them from
+the processor's bus (`tests/busdump.py`).
+
+## Other than 3.1
+
+| | 3.1 | here |
+|---|---|---|
+| lib_Sum | adds up differently | right for `SumLibrary()`, another number |
+| tc_TDNestCnt of a waiting task | 0 | -1 |
+| `Procure()`: shared, then two exclusive bids of one task | grants both at once, nest 3 | one after the other |
+| `CreatePool()` puddles | 40 bytes more than asked for | 32 more |
+| node types of `AddLibrary()` and the like | | not touched, as in 3.1 |
+| `AllocMem()` pieces from the end (`MEMF_REVERSE`) | | the same |
+| `ObtainQuickVector()` | 0 | 0 |
+
+In no include file, but in use: a port whose `mp_Flags` are 3 has a function in `mp_SigTask`. `PutMsg()` and `ReplyMsg()` call it at once, interrupts off, a1 = the port. The CD32's
+`cdfs.library` hangs without it.
+
+A pool keeps its last empty puddle, like 3.1's: giving it back each time made `AllocPooled()` ten times as slow.
+
+## Alerts
+
+Text, places, colours and the frame that comes and goes every 64 frames are 3.1's. One that is not fatal goes away after 560 frames. After a fatal one the machine resets and shows it then.
+
+## Speed
+
+`tests/execspeed.c`, `python tests/execspeed.py 3.1.rom OURS.rom CPU...`, Copperline, us:
+
+| | 68030 3.1 | ours | 68000 3.1 | ours |
+|---|---|---|---|---|
+| AllocMem 100 and FreeMem | 68 | 83 | 442 | 542 |
+| AllocMem 4096 cleared and FreeMem | 593 | 518 | 3441 | 3271 |
+| AllocPooled and FreePooled | 39 | 40 | 240 | 241 |
+| two task switches | 126 | 137 | 658 | 693 |
+| ObtainSemaphore and ReleaseSemaphore | 14 | 15 | 86 | 96 |
+| PutMsg and GetMsg | 27 | 17 | 164 | 135 |
+| OpenLibrary and CloseLibrary | 70 | 93 | 394 | 527 |
+| CopyMem 4000 | 685 | 666 | 3167 | 2953 |
+| CopyMem 4000 from an odd address | 2144 | 666 | 13729 | 14018 |
+
+## Tests
+
+All in Copperline unless it says otherwise.
+
+- `python tests/execcmp.py 3.1.rom OURS.rom CPU...`: 526 lines in seven groups, 68000, 68020, 68030, 68040: only the differences above.
+- `tests/execstate.py`: ExecBase, lists and memory after the start.
+- `tests/boottest.py` for all machines; `tests/cd32test.py`; `tests/kickmem.py`: a KickTag survives the reset in Zorro II, Zorro III, motherboard and chip RAM.
+- `tests/devspeed.c` found what the comparisons had missed: `AllocMem()` refused sizes that are a multiple of 65,536, because only the lower half was tested for 0. `tests/execapi.c` asks for such sizes now.
+- `tests/softtest.py` and `tests/softmodels.py`: SoftKick with these images, 68030, 68040 and 68060.
+- `out/sptest any`, 68030 and 68040: FPU registers of four tasks at once, as with 3.1. `out/irqlat t`: interrupts are off 3 us longer than with 3.1 (68030).
+- Not yet: real machines.

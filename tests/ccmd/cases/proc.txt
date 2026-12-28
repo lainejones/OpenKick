@@ -1,0 +1,92 @@
+@case break
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w8 ALL QUIET
+C:MakeDir RAM:w8
+C:Assign W: RAM:w8
+Prompt "%R> "
+Break 99
+Echo $Result2
+Break
+Break 0
+Break x
+Run >NIL: C:Wait 50
+C:Status
+Break 1 E
+@case changetaskpri
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w9 ALL QUIET
+C:MakeDir RAM:w9
+C:Assign W: RAM:w9
+Prompt "%R> "
+ChangeTaskPri 1
+ChangeTaskPri 0
+ChangeTaskPri 200
+ChangeTaskPri -200
+ChangeTaskPri 128
+ChangeTaskPri 127
+ChangeTaskPri 0
+ChangeTaskPri -128
+ChangeTaskPri -129
+ChangeTaskPri 0
+ChangeTaskPri 1 PROCESS 99
+Echo $Result2
+ChangeTaskPri
+ChangeTaskPri x
+ChangeTaskPri 0 1
+ChangeTaskPri 0 PROCESS 0
+ChangeTaskPri 0 PROCESS 1
+@case status
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w10 ALL QUIET
+C:MakeDir RAM:w10
+C:Assign W: RAM:w10
+Prompt "%R> "
+Status
+Status 1
+Status 1 FULL
+Status 1 TCB
+Status FULL
+Status TCB
+Status ALL
+Status CLI
+Status 99
+Echo $Result2
+Status 0
+Status COMMAND nosuch
+Echo $Result2
+Status COMMAND Status
+Status COMMAND ConClip
+Status COMMAND C:ConClip
+Status COMMAND C:Con#?
+Status COMMAND=Status FULL
+Status 2 COMMAND C:ConClip
+Status COM=status
+Status 1 COMMAND nosuch
+Status x
+@case avail
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w11 ALL QUIET
+C:MakeDir RAM:w11
+C:Assign W: RAM:w11
+Prompt "%R> "
+Avail CHIP TOTAL
+Avail FAST TOTAL
+Avail TOTAL TOTAL
+Avail CHIP FAST
+Avail TOTAL FAST
+Avail TOTAL CHIP
+Avail TOTAL CHIP FAST
+Avail FLUSH CHIP TOTAL
+Avail x
+Avail
+Avail TOTAL
+Avail CHIP
+Avail FLUSH

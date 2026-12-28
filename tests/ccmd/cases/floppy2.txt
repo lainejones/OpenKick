@@ -1,0 +1,13 @@
+@case a full floppy
+@con FROM NIL:
+Prompt "%R> "
+C:Date 24-Dec-92 12:34:56
+Copy C:Installer DF1:big
+Echo $Result2
+C:List DF1:b#?
+Delete DF1:big
+Copy C:Ed DF1:big
+List DF1: KEYS
+List DF1: BLOCK
+Info DF1:
+Info DF1:

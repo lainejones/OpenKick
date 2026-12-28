@@ -1,0 +1,442 @@
+================================================================================
+                            AmiPart - Feature List
+================================================================================
+
+AmiPart is a GadTools-based RDB (Rigid Disk Block) partition editor for
+AmigaOS 2.x and later (Kickstart 2.04+), with a full command-line and
+scripting interface.  One executable, no libraries beyond the ROM, 68000
+and up.  The same source also builds as a native Linux tool that works on
+disk image files and raw disks.
+
+
+--------------------------------------------------------------------------------
+ TARGET SELECTION
+--------------------------------------------------------------------------------
+ * Work on a physical device (exec block-device unit) or on a disk image file.
+ * Image files are treated as 512-byte-block disks (16 heads x 63 sectors).
+ * Device selector filters out ~100 known non-storage drivers, with a
+   "Show All / Filter" toggle.
+ * Unit probe reports vendor, product and disk size, plus the driver version.
+
+
+--------------------------------------------------------------------------------
+ RDB INITIALISATION
+--------------------------------------------------------------------------------
+ * Initialise a fresh RDB with auto-detected geometry.
+ * If an RDB already exists, the geometry (cylinder count) can be updated while
+   keeping existing partition data (NEWGEO).
+ * PC partition table (MBR) detection on block 0, with an option to erase it.
+ * Option to initialise a combined MBR+RDB disk: writes an empty MBR at block 0
+   and places the RDB at block 1 (the Amiga driver scans blocks 0-15 for "RDSK"
+   so it still finds it).  Intended for shared disks used by PiStorm, Vampire,
+   bridgeboards, or other PC-compatible hardware alongside an Amiga.
+
+
+--------------------------------------------------------------------------------
+ MBR PARTITIONS
+--------------------------------------------------------------------------------
+ * Add up to 4 MBR (PC-style) partitions on a combined MBR+RDB disk.
+ * Supported types: FAT32, FAT32 LBA, FAT16, Linux, Linux Swap, Emu68 (0x76,
+   a "virtual drive" with an RDB of its own).  An entry of any other type keeps
+   its type when it is edited.
+ * Works on a PC disk without an RDB too (Add MBR Partition, ADDMBR).  GPT disks
+   and disks with a damaged RDB are refused.
+ * Each slot is labelled MBR1..MBR4; the type appears in the filesystem column.
+ * The boot-active flag is shown as '*' in the boot-priority column.
+ * MBR partitions are shown in the partition list and disk map (hatched bars)
+   alongside the RDB partitions.
+ * Overlap checking prevents MBR partitions from clashing with each other, with
+   the RDB reserved area, or with any RDB partition.
+ * Add a PC partition straight from the normal Add dialog: on a disk with a
+   PC partition table the FileSystem list also offers FAT32 (PC), FAT16 (PC),
+   Linux (PC) and Linux Swap (PC).  Such a partition is entered in BOTH
+   tables (see "One partition in both tables" below), so the Amiga side
+   knows the space is taken; it is written with Write like any other
+   partition, is named MBR<n> instead of an Amiga device name, is never
+   formatted, and is only mounted by the Amiga when a filesystem for it is
+   present.
+ * Edit or delete an MBR partition via the Edit / Delete buttons.
+ * Resize a PC partition by dragging the right edge of its bar in the map,
+   or by changing its cylinders in Edit.  Only the table entry changes: a
+   requester warns that the data inside WILL BE LOST before block 0 is
+   written.
+ * Zero-out an MBR partition the same way as an RDB partition.
+ * MBR writes are immediate (no separate "Write" step); the CLI and
+   scripts ask Y/N first (FORCE answers yes).
+ * Old PC partition table left behind on a disk that was re-partitioned
+   for the Amiga (so a PC or other tools still show "FAT32"): detected
+   when the disk is opened, the entries that share blocks with an Amiga
+   partition or with the RDB are listed, and can be removed in one step.
+   INFO on the CLI flags them too.
+ * One partition in both tables, kept in sync: an Amiga partition can be
+   listed in the PC partition table (MBR) as well, on the same blocks - so
+   a FAT partition is found by the PC through the MBR and mounted by the
+   Amiga through the RDB.  GUI: Advanced > List in PC Table (MBR) on the
+   selected partition; CLI: MBRSHARE / MBRUNSHARE, or ADDPART ... MBRSHARE;
+   scripts: the same words.
+   - The MBR entry is written together with the RDB and follows the
+     partition from then on: resize, move, grow, shrink and delete change
+     both tables in the same Write.  Taking it out of the PC table leaves
+     the Amiga partition alone.
+   - Such a partition is one row in the list (marked +MBR; a FAT or Linux
+     one shows its PC type, a hatched bar and MBR in the Boot column), not two, and
+     its own MBR entry is never "a PC partition in the way" of it.
+   - A disk prepared this way by another tool is recognised when it is
+     opened (same blocks in both tables) and kept in sync as well; INFO
+     shows the entry as SHARED WITH <drive>.
+   - The MBR type is chosen from the DosType (FAT: FAT16 up to 2 GB, FAT32
+     LBA above; anything else: Linux) or given (MBRTYPE / TYPE).  A FAT or
+     NTFS type on an Amiga-only filesystem (DOS, PFS, SFS...) is refused,
+     and such an entry found on a disk still counts as a leftover: a PC
+     would take the partition for its own.
+   - Refused before anything is written, with the reason: no MBR beside
+     the RDB, all four entries in use, a partition reaching past 2 TB, a
+     real PC partition on some of its blocks.
+   - A disk on which nothing is shared never has its block 0 touched by
+     a table write.
+ * Amiga partitions and the RDB's own blocks are kept off PC partitions
+   everywhere: Add, Edit, Move, map drags, ADDPART and GROW skip or stop
+   at them.
+ * Zero on a PC partition clears exactly its blocks (PC partitions are
+   usually not cylinder aligned) and refuses block 0, the RDB and any
+   Amiga partition.
+ * No formatting: use OS tools (Windows, Linux, or other Amiga PFS/FFS helpers)
+   to format the new partition.
+
+
+--------------------------------------------------------------------------------
+ FILESYSTEMS
+--------------------------------------------------------------------------------
+ * Add a filesystem driver to the RDB.
+   pfs3aio 3.1 (19.2) is built into AmiPart and is the default in the Add
+   dialog; a handler file picked from disk is used instead, whatever its
+   version.  (pfs3aio: this product includes software developed by Michiel
+   Pelt - licence in support/pfs3aio/LICENSE.)
+ * DosType may be entered as ASCII (e.g. DOS3, PFS\3) or as a 0x / $ hex value.
+ * AmiPart will try to guess the DosType from the handler file name.
+ * Filesystem driver version word and stack size are configurable.
+
+
+--------------------------------------------------------------------------------
+ PARTITIONS
+--------------------------------------------------------------------------------
+ * Add a partition with the "Add" button, or by click-and-dragging in an empty
+   area of the partition map.
+ * Add / Edit dialog: Start and End cylinder are editable, with the 512-byte
+   blocks they cover shown next to them and Size (MB) kept in step.  Moving
+   the start of an existing partition asks first (its data becomes
+   unreadable; Move keeps it).  Max. name length for PFS3: the value a new
+   partition is formatted with (FNSIZE= on the CLI), and on a mounted PFS3
+   volume its current value, which can be raised.
+ * Zoomable partition map, so small partitions next to large ones on big
+   disks (SD/CF cards) stay selectable and resizable: "-" / "+" buttons (or
+   the + and - keys, or the mouse wheel over the map, zooming around the
+   pointer), "Fit" (or 0) for the whole disk, and "Selected" to zoom onto
+   the selected partition.  The scroller under the map pans; picking a
+   partition in the list pans it into view.  Drags work at any zoom level
+   and get finer as you zoom in.
+ * Screens with 4 colours or fewer show the map in the Workbench's own
+   pens (all partitions in the fill colour), and map labels always pick a
+   readable pen.
+ * Quick-format a newly added partition immediately (Volume name + "Do not
+   format" option in the Add dialog; VOLNAME= on the CLI / in scripts).
+   CLI and scripts default to AmiPart's INTERNAL formatter (nativefmt.c): it
+   writes the empty volume itself, so it also works on image files, on the
+   Linux build and without the filesystem handler being resident; on the
+   Amiga with a real device the volume is then mounted - no reboot needed.
+   Internal coverage: FFS/OFS DOS\0..DOS\7 (any block size), PFS3 PFS\x /
+   PDS\x (pfs3aio 19.2 layout, 512-byte blocks) and SFS\0 / SFS\2
+   (SmartFilesystem 1.279 layout) - each verified byte-for-byte against the
+   real handler formatting the same partition (test/fmttest.py).  Other
+   dostypes fall back to the OS formatter.
+   SAFE (CLI switch / script keyword) or the "OS format (real handler)"
+   checkbox in the GUI Add dialog forces the OS formatter: the partition is
+   temp-mounted and formatted by its real filesystem handler, then left
+   mounted.  Real devices on the Amiga only.
+ * PFS3 partitions are tuned right after the quick-format: the maximum
+   filename length is raised to 107, and optionally a deldir (hidden
+   deleted-file history, up to 32 blocks / 992 files) is enabled - same as
+   running the PFS3 setfnsize/setdeldir utilities, but built in ("PFS3
+   deldir" checkbox in the Add dialog; DELDIR=<1-32> on the CLI / in
+   scripts).
+ * When the filesystem is not resident (e.g. formatting a PFS3 partition on a
+   system that booted without pfs3), the handler is loaded from the disk's own
+   RDB (the FSHD/LSEG code added with ADDFS - exactly what the ROM does at
+   boot) or from the FSHD's handler path (e.g. L:pfs3aio), and registered in
+   FileSystem.resource for the rest of the session.
+ * Recommends a block size based on the partition size and filesystem
+   (PFS3: always 512).
+ * Symbolic cylinder values: LOW=START / NEXT, HIGH=END / +<size>.
+ * Most flags are available even if the device does not technically support
+   them (Bootable, Automount, DirectSCSI, SyncSCSI, ...).
+ * Advanced attributes: block size, buffer memory type, reserved blocks,
+   interleave, max transfer, mask, number of buffers.
+ * Boot priority and Last Disk / Last LUN boot-control flags.
+ * Move a partition's data to a new location on disk.
+ * Deleting a partition unmounts its device after the write (if not in use), so
+   no reboot is needed.  Also DELPART on the CLI / in scripts.
+
+ GROW
+ * Grow of FFS, PFS and SFS partitions is supported.  (EXPERIMENTAL)
+ * FFS grow unmounts the volume first, grows it, then remounts with the new
+   size - no reboot needed (unless the volume is in use, then it falls back to
+   the grow-then-reboot path).  PFS and SFS grow still require a reboot.
+ * SHRINK (EXPERIMENTAL): all three GROW filesystems supported -
+   FFS/OFS, PFS3 and SFS.  Shrinks a partition and its filesystem in
+   one step.
+   GUI: drag a partition's end edge left in the map, or enter a smaller
+   size in the Edit dialog - the real shrink flow takes over (allocation
+   scan, confirmation, filesystem surgery, RDB written immediately).
+   If the requested size is below the data floor, a requester states the
+   minimum size and offers to shrink to that minimum instead.  Partitions
+   with other filesystems keep the old destructive-resize warning.  CLI:
+   SHRINK=<drive> SIZE=<size|-amount|MIN> (target size, or relative
+   with a leading '-'); script: SHRINK <drive> <size|-amount|MIN>
+   [NOUNMOUNT].  Refuses unless every allocated block in the removed range
+   is movable metadata (root/bitmap blocks - relocated automatically); the
+   root moves to the new computed centre position, direct children are
+   re-parented, and bm_flag=0 makes FFS revalidate on the next mount.
+   Because of that revalidation, mount the volume once between two
+   consecutive FFS shrinks.
+   PFS3 shrink is lighter (all metadata sits at the partition start):
+   disksize/blocksfree updated, out-of-range bitmap bits sealed, roving
+   pointer clamped; requires a reboot like PFS3 grow.  Caveat: undeleting
+   a file that was deleted BEFORE the shrink may fail (its blocks may lie
+   beyond the new end) - an error, never corruption.
+   SFS shrink: new end root written at the new size, bitmap truncated,
+   free-block cache recounted; the start-root write is the atomic commit.
+   Volumes whose bitmap was relocated high by a strategy-B grow are
+   refused.  Reboot required like SFS grow.
+ * Copy a partition onto another partition - same disk or a different disk,
+   even one with DIFFERENT heads/sectors geometry.  CLI: PARTCLONE=<src>
+   TO=<dst> [TODEV=<device>].  GUI: Advanced > "Copy Partition to Another
+   Disk..." picks a destination disk and a destination partition to
+   overwrite, or "[ Create a new partition ]".  The destination keeps its
+   own geometry and location; the source's blocks are dropped in and the
+   filesystem type adopted (SFS root offsets fixed up, PFS3 size flag
+   cleared).  All three filesystems clone into any large-enough partition
+   on any geometry: PFS3 self-describes its size; FFS/OFS is grown to fill
+   the destination; SFS mounts only when its stored block count EXACTLY
+   equals the partition's DosEnvec-derived count, so an SFS clone trims the
+   destination partition to the smallest whole-cylinder span that holds the
+   source and grows the SFS by that sub-cylinder remainder to the exact
+   count (small enough to add no bitmap blocks).  The volume is
+   renamed "CL-<old>" so it does not clash with the source's label, and
+   when the destination disk has no driver for the cloned filesystem the
+   driver is copied from the source RDB (GUI asks first, CLI automatic)
+   so the clone mounts without that filesystem being resident.
+ * Dump a partition to a self-describing file and restore it (CLI PARTOUT/
+   PARTIN, script PARTOUT/PARTIN, GUI Advanced > Dump/Restore Partition).
+   The file carries a header with the full DosEnvec, so a restore recreates
+   a partition whose filesystem lines up; SFS absolute offsets are fixed up
+   for the destination's location.  Restore overwrites an existing partition
+   at least as large as the dump (larger leaves the filesystem source-sized;
+   GROW it afterward).  This doubles as a cross-disk clone: dump on one disk,
+   restore on another.  Never touches FAT/foreign data - Amiga partitions
+   only.
+ * SHRINKINFO <drive> (CLI + script) reports how far a partition COULD
+   shrink: scans the filesystem's own allocation bitmap (read-only, never
+   writes) and prints the highest used block, the minimum size in cylinders
+   and the reclaimable space.  Movable metadata (FFS root/bitmap blocks,
+   SFS end root + bitmap) is excluded from the floor, since a future SHRINK
+   would relocate it.  Works on FFS/OFS, SFS and PFS3.
+
+
+--------------------------------------------------------------------------------
+ BACKUP / RESTORE / VERIFY
+--------------------------------------------------------------------------------
+ * Backup and restore of the RDB block.
+ * Extended backup and restore of all RDB blocks, including filesystem drivers.
+ * Verify an RDB against saved blocks (single block and extended).
+ * RDB integrity check: checksums, partition overlaps, filesystem headers and
+   block-chain consistency.
+ * Disk size checks: MBR partitions can't end past the end of the disk, an
+   MBR entry that already does is shown (marked PAST END OF DISK) instead of
+   hiding the whole table, and opening a disk / the integrity check warn
+   when the RDB or a partition reaches past the device's end - e.g. an
+   Emu68 0x76 unit made larger than the SD card.
+
+
+--------------------------------------------------------------------------------
+ IMAGING
+--------------------------------------------------------------------------------
+ * Dump a disk to an image file.
+ * Write an image file back to a disk (an image larger than the disk is
+   refused before anything is written).
+ * Copy a whole disk block for block onto another disk (GUI Advanced >
+   Copy Whole Disk, CLI COPYDISK), with an optional grow of the last
+   partition on a larger target.
+ * Create a new, empty image of a chosen size (CREATE SIZE=<n>K/M/G), sparse on
+   filesystems that support it.
+ * Large files (>2 GB) require a host filesystem that can handle them; the
+   dos.library Seek limit otherwise caps image files at ~2 GB.
+ * Export an AmigaDOS MountList from the selected drive's RDB (GUI menu
+   "Export MountList...", CLI MOUNTLIST=<path>, script MOUNTLIST FILE=<path>).
+   One entry per partition with the full DosEnvVec; a FileSystem line is
+   emitted when the RDB carries a matching handler path.  Read-only.
+ * Zero out a partition: overwrite every data block with zeros without
+   touching the RDB.  Makes disk images far more compressible (zeroed blocks
+   shrink well with zip/lha).  Available in the GUI (Advanced > Zero
+   Partition...), CLI (ZEROPART NAME=<drive>), and scripts (ZEROPART NAME=).
+ * Undo All Changes (project menu, Amiga-Z): discards every unsaved edit and
+   reloads the RDB and MBR from disk - the opposite of Write.
+ * Clear RDB and MBR: zero the RDB scan area (and all RDB metadata blocks),
+   the MBR and any GPT headers so a disk reads as blank everywhere.  GUI
+   (Advanced > Clear RDB and MBR...), CLI (CLEARRDB), scripts (CLEARRDB).
+
+
+--------------------------------------------------------------------------------
+ HEALTH / DIAGNOSTICS
+--------------------------------------------------------------------------------
+ * SMART status read support (ATA SMART via SCSI ATA PASS-THROUGH).
+   Always through the device driver, never the controller's registers.
+   Needs a driver with pass-through (lide.device and others); Commodore's
+   scsi.device has none.  When SMART cannot be read the screen shows the
+   driver's answer.
+ * ATA IDENTIFY: model, firmware, serial number and capacity of the drive.
+ * Bad-block scan with per-sector error reporting (GUI and CLI BADBLOCKS);
+   the findings can be stored in the RDB's bad-block list.
+ * Rescue scan (CLI RESCUE [DEEP]): finds surviving RDB blocks and
+   FFS/OFS, PFS3 and SFS volumes on a disk whose partition table is lost
+   or damaged, and prints a proposed partition table.  Ignores disk
+   images stored as files and leftovers of older layouts.  Read-only;
+   RESCUE WRITE rebuilds the table from the findings (new RDB, or missing
+   entries added to the existing one, surviving filesystem drivers
+   included) after a Y/N question - partition data is never touched.
+   Script: RESCUE [DEEP] [REPORT] merges into the in-memory RDB; WRITE
+   commits it.
+   GUI: Advanced > Rescue Lost Partitions... (Scan / Deep Scan with a
+   cancellable progress window, then a report window with
+   "Load into AmiPart" / Cancel - loading only changes the table in
+   memory, it is written only by the normal Write).
+ * Debug tools: view RDB block, raw block scan, hex dump, raw disk read,
+   FFS root-block inspection (post-resize validation).
+
+
+--------------------------------------------------------------------------------
+ COMMAND LINE & SCRIPTING
+--------------------------------------------------------------------------------
+ * Full command-line operation in addition to the GUI.
+ * Script files with comments (# or ;) and blank lines.
+ * Script commands: OPEN / CREATE / CLOSE, INIT NEW [MBR] / NEWGEO, ADDPART,
+   DELPART, ADDMBR, DELMBR, ADDFS, GROW, SHRINK, SHRINKINFO, ZEROPART,
+   PARTOUT / PARTIN, PARTCLONE, BACKUP / RESTORE, BACKUPEXT / RESTOREEXT,
+   WRITE, INFO, CHECKRDB, VERIFYRDB / VERIFYEXT, IMAGEOUT / IMAGEIN,
+   MOUNTLIST, CLEARRDB, RESCUE, REBOOT.
+ * Scripts are checked strictly: an unknown or misspelled word, a keyword
+   given twice or an over-long line stops the script with the line number
+   instead of being ignored.  Values with spaces go in double quotes
+   (VOLNAME="My Disk").
+ * Return codes for use in AmigaDOS scripts: 0 done, 5 a Y/N question was
+   declined (nothing changed), 10 / 20 error.
+ * Safety nets shared by GUI, CLI and scripts: a damaged (truncated) RDB
+   chain is reported and writes are refused until acknowledged; RESTOREEXT
+   checks that the backup belongs to the disk (geometry + product string);
+   whole-disk overwrites (COPYDISK, IMAGEIN) refuse a target with mounted
+   partitions unless forced; copies report zero-filled unreadable blocks.
+   - INIT NEW MBR: empty MBR at block 0, RDB at block 1 (both written by
+     WRITE, like every other INIT).
+   - ADDMBR TYPE=<t> START=<cyl> END=<cyl|+size> [ACTIVE]: adds an MBR
+     partition (types: FAT32 FAT32LBA FAT16 LINUX LINUXSWAP EMU68).  Writes
+     immediately; no WRITE needed.  +size notation (e.g. END=+8G) converts
+     a byte-size to an end cylinder relative to START.
+   - DELMBR NAME=<MBR1..MBR4>: clears an MBR slot and writes immediately.
+   - MBRSHARE NAME=<drive> [TYPE=<t>] / MBRUNSHARE NAME=<drive>: list an
+     Amiga partition in the MBR as well, or take it out; written by WRITE.
+     ADDPART ... MBRSHARE does it for a new partition.
+ * CLI commands: INIT=NEWMBR, ADDMBR, DELMBR, MBRSHARE, MBRUNSHARE.
+   - INIT=NEWMBR DEV=<dev>:<unit>: same as script INIT NEW MBR.
+   - ADDMBR MBRTYPE=<t> STARTCYL=<cyl> ENDCYL=<cyl|+size> [ACTIVE]: adds
+     an MBR partition (the disk must have an MBR; an RDB is not needed).
+   - DELMBR NAME=<MBR1..MBR4>: removes an MBR partition.
+   - MBRSHARE NAME=<drive> [MBRTYPE=<t>] / MBRUNSHARE NAME=<drive>: as in
+     scripts, written at once.  ADDPART ... MBRSHARE for a new partition.
+ * INFO (CLI and script) now includes MBR partition table when present.
+ * ADDPART VOLNAME=<label> (CLI and script) quick-formats the new partition
+   with the internal formatter (FFS/OFS, PFS3, SFS); SAFE forces the OS
+   formatter (Amiga + real device only).
+   DELDIR=<1-32> additionally enables a PFS3 deldir of that many blocks.
+ * DRYRUN mode runs a whole script without writing anything, checking
+   every line against the table as it would be at that point.
+ * FORCE option suppresses confirmation prompts for unattended runs.
+
+
+--------------------------------------------------------------------------------
+ SAFETY
+--------------------------------------------------------------------------------
+ * Nothing is written into a partition under a running filesystem: resize,
+   move, clone, restore, zero and format first find every mounted DOS
+   device on the blocks concerned (by device, unit and block range, not by
+   name) and take it offline, or refuse when it is in use.
+ * A new partition table is checked before it is written (overlaps,
+   partitions beyond the end of the disk, RDB blocks reaching into a
+   partition): a table that fails is refused and nothing is written.
+   GROW and SHRINK run that check before touching the filesystem.
+ * The resize engines (FFS/OFS, PFS3, SFS) either complete or leave the
+   volume as it was: changes before the commit point are undone on a write
+   error, and volumes with damaged metadata are refused, not resized.
+ * Restores are validated before the first write: an RDB backup must be a
+   checksum-valid RDB header and goes back to the block the disk's table
+   lives in; a truncated partition dump or an oversized image is refused.
+ * INIT, Clear RDB, Copy Whole Disk and image restore refuse a disk with
+   mounted partitions unless told to continue.
+ * Device access is through the device driver only - AmiPart never touches
+   controller hardware directly.
+
+
+--------------------------------------------------------------------------------
+ COMPATIBILITY
+--------------------------------------------------------------------------------
+ * Runs on Kickstart 2.04 (V37) and later, on any 68k CPU.  asl.library
+   is optional (file requesters).
+ * Tables written by HDToolBox and other partitioning tools are kept as
+   they are: fields AmiPart has no setting for (drive parameters,
+   filesystem header fields, extra DosEnvec entries) are written back
+   unchanged.
+ * Partitions with 1024-byte or larger blocks (as newer OS tools create on
+   large disks) and RDBs that do not start at block 0 are handled
+   throughout: overlap checks, resize, clone and backup work on real
+   device blocks.
+ * Disks larger than 4 GB (TD64 / NSD / SCSI-direct, chosen per driver),
+   with a fallback for drivers that reject 64-bit writes.
+ * Tables that carry drive-init code, or a damaged block chain, are
+   reported at open and are only written after an explicit acknowledge.
+ * Known network and other non-disk device drivers are hidden from the
+   device list.
+
+
+--------------------------------------------------------------------------------
+ LINUX
+--------------------------------------------------------------------------------
+ * Native command-line build (amipart): the complete CLI and script
+   engine on disk image files and raw disks - partition, format (FFS/OFS,
+   PFS3, SFS with the internal formatter), resize, clone, rescue, backup.
+ * Experimental GUI build (amipart-gui): the Amiga GUI itself in an SDL2
+   window.
+ * Backups and images are interchangeable between the Amiga and Linux
+   versions.
+
+
+--------------------------------------------------------------------------------
+ LOCALIZATION
+--------------------------------------------------------------------------------
+ * Full locale.library catalog support: the entire GUI, CLI and script
+   interface (~1700 strings) can be translated.
+ * Translatable strings live in catalogs/AmiPart.cd (CatComp/FlexCat format);
+   see catalogs/README.txt for the translator workflow.
+ * Catalogs are searched in LOCALE:Catalogs/<lang>/ and PROGDIR:Catalogs/<lang>/.
+ * Graceful fallback: locale.library exists only on AmigaOS 2.1 (V38)+.  On
+   Kickstart 2.04 (V37) AmiPart runs unchanged with built-in English - no
+   catalog is loaded and nothing fails, so full 2.x compatibility is kept.
+
+
+--------------------------------------------------------------------------------
+ MISCELLANEOUS
+--------------------------------------------------------------------------------
+ * Write-back verification: blocks are read back after writing to detect errors.
+ * Workbench launch and tooltype support, in addition to CLI launch.
+ * Table edits are made in memory and reach the disk only on an explicit
+   Write; Undo All Changes drops them.  Operations that must write at
+   once (resize, move, clone, restore, MBR changes) say so and ask first.
+
+================================================================================

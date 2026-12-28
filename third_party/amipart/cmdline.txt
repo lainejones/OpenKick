@@ -1,0 +1,1102 @@
+AmiPart CLI Reference
+======================
+
+USAGE
+  AmiPart                        Open GUI (device selector window)
+  AmiPart <device>               Open GUI on that driver's unit list
+  AmiPart <device>:<unit>        Open GUI in the partition editor for that unit
+  AmiPart <command> [options]    Run CLI command, no GUI opened
+
+  Examples:  AmiPart a314scsi.device      AmiPart scsi.device:0
+  (DEV=<device>[:<unit>] with no command does the same.)
+
+The same binary is used for both modes.  No arguments = GUI.
+Arguments = CLI (only dos.library is opened; Intuition/GadTools not needed).
+
+Output can be redirected:  AmiPart LISTDEV >ram:devs.txt
+
+RETURN CODES
+  0   RETURN_OK    Command completed successfully
+  5   RETURN_WARN  Usage error (bad or missing argument combination)
+ 10   RETURN_ERROR Runtime error (device open failed, ReadArgs error, etc.)
+ 20   RETURN_FAIL  Fatal error (dos.library could not be opened)
+
+
+COMMANDS
+--------
+
+LISTDEV [UNITS]
+  List all block device drivers found on this system.
+
+  No options: instant scan — walks AmigaDOS DosList and exec DeviceList,
+  no I/O performed.  Shows driver name and version if loaded.
+
+  UNITS: also probe each driver for responding units.  This opens each
+  device in turn (slow — can take several seconds per driver).  Shows
+  the same unit info as the GUI's unit-selection window:
+  unit number, vendor/product string, and disk size.
+
+  Examples:
+    AmiPart LISTDEV
+    AmiPart LISTDEV UNITS
+
+  Sample output (LISTDEV):
+    Block devices: 3
+
+    uae.device               v37.0
+    scsi.device              v37.15
+    ide.device
+
+  Sample output (LISTDEV UNITS):
+    Block devices: 3
+
+    uae.device               v37.0
+      Probing units for uae.device...
+      Unit 0   WDC WD5000AAKS   500 GB (476 MB)
+
+    scsi.device              v37.15
+      Probing units for scsi.device...
+      (no units found)
+
+    ide.device
+      Probing units for ide.device...
+      Unit 0   SAMSUNG SV1604N   160 GB (152 MB)
+
+
+DEV <device>:<unit>
+  Specify the target device and unit for a command.
+  Must be combined with a command (e.g. INIT).
+  Format: device name followed by colon and unit number.
+
+  Example:  AmiPart DEV uaehf.device:3 INIT NEW
+
+IMAGE <path>
+  Use an image file as the target instead of an exec.device unit.
+  The file is treated as a 512-byte-block disk; geometry is derived
+  as 16 heads x 63 sectors with cylinders = filesize / (512*16*63).
+  Most commands that accept DEV also accept IMAGE.
+
+  Image files are limited to ~2 GB by AmigaOS dos.library Seek().
+
+  Example:  AmiPart IMAGE test.hdf INFO
+            AmiPart IMAGE test.hdf INIT NEW
+
+CREATE SIZE=<n>[K|M|G]
+  Create a new image file of the given size, then open it.
+  An existing file at that path is erased without a question.
+  Must be combined with IMAGE=<path>.  Uses SetFileSize() — sparse on
+  filesystems that support it (SFS, PFS), pre-allocated on FFS.
+
+  CREATE may stand alone (just create the file) or be combined with
+  INIT NEW etc. on the same line to also write a fresh RDB.
+
+  Example:  AmiPart IMAGE fresh.hdf CREATE SIZE=100M
+            AmiPart IMAGE fresh.hdf CREATE SIZE=100M INIT NEW
+
+IMAGEOUT <path>
+  Dump the open target (DEV or IMAGE) to a new image file at <path>.
+  Every block of the target from block 0 onward is copied byte-for-byte.
+  Existing file at <path> is overwritten.
+
+  Output is purely sequential (no Seek), so files larger than 2 GB are
+  fine PROVIDED the destination filesystem supports them (SFS, PFS3,
+  FFS-NSD, FFS post-OS3.5).  Older FFS will fail with a write error
+  near the 2 GB mark.  A warning is printed up front for sources >2 GB.
+
+  Progress prints every 5% (or every 50 MB when total is unknown).
+  Press Ctrl+C to cancel; the partial output file is left on disk.
+
+  Example:  AmiPart DEV uaehf.device:0 IMAGEOUT=ram:disk.hdf
+            AmiPart IMAGE fresh.hdf IMAGEOUT=ram:fresh.copy
+
+IMAGEIN <path>
+  Restore an image file at <path> back onto the open target.
+  The image is read sequentially until EOF (no Seek), so files larger
+  than 2 GB are fine if the SOURCE filesystem supports them.
+  The image must be a whole number of device blocks and must fit the
+  target: an image that is larger is refused before anything is written
+  (the file size is checked first; the copy itself checks again).
+  DESTRUCTIVE: prompts for Y/N confirmation unless FORCE is given.
+  Press Ctrl+C to cancel; the destination is left in a partial state.
+
+  Example:  AmiPart DEV uaehf.device:0 IMAGEIN=ram:disk.hdf FORCE
+
+COPYDISK TODEV=<device>:<unit>
+  Copy the open target block-for-block onto a second disk - no
+  intermediate image file needed.  The destination must have the same
+  block size and be at least as large as the source; its RDB, MBR,
+  partitions and data are completely overwritten.  Unreadable source
+  blocks are zero-filled rather than aborting (same as IMAGEOUT).
+  DESTRUCTIVE: prompts twice for Y/N confirmation unless FORCE is
+  given.  Reboot before mounting the destination.
+
+  Example:  AmiPart DEV scsi.device:0 COPYDISK TODEV=scsi.device:2
+
+MOUNTLIST <path>
+  Write an AmigaDOS MountList text file at <path> describing every
+  partition in the open target's RDB (one entry per partition, with the
+  full DosEnvVec: Surfaces, BlocksPerTrack, LowCyl/HighCyl, DosType,
+  Mask, MaxTransfer, BootPri, ...).  Read-only - the disk is not changed.
+  Where the RDB carries a matching filesystem handler path, a FileSystem
+  line is added so C:Mount can load it.  Existing file is overwritten.
+
+  Example:  AmiPart DEV scsi.device:0 MOUNTLIST=ram:MountList
+
+INIT NEW
+  Create a fresh RDB on the specified device, auto-detecting geometry
+  from TD_GETGEOMETRY.  Writes immediately (no separate WRITE step
+  needed for this command).
+
+  If an existing RDB is found, a Y/N question is shown before
+  overwriting.  FORCE auto-answers Y to all questions.
+
+  INIT NEW and INIT NEWMBR replace the whole table, so they refuse a disk
+  that has mounted partitions (their filesystems would carry on with the
+  old layout) unless FORCE is given - the same rule as CLEARRDB.  Reboot
+  without those partitions mounted, or use FORCE and reboot right after.
+
+  Example:  AmiPart DEV uaehf.device:3 INIT NEW
+            AmiPart DEV uaehf.device:3 INIT NEW FORCE
+
+INIT NEWGEO
+  Update the RDB cylinder count to match the actual disk size.
+  Use after replacing a disk with a larger one (clone + expand).
+  Keeps existing heads/sectors from the RDB; only the cylinder
+  count and hi_cyl are updated.  If the disk is the same size or
+  smaller, reports "no update needed" and exits cleanly.
+
+  A Y/N question is shown before writing.  FORCE auto-answers Y.
+
+  Example:  AmiPart DEV uaehf.device:3 INIT NEWGEO
+            AmiPart DEV uaehf.device:3 INIT NEWGEO FORCE
+
+FORCE
+  Global switch.  Auto-answers Y to all Y/N safety questions.
+  Useful for scripting or when you are certain of the operation.
+
+CONFIRMATIONS AND RETURN CODES
+  Every command that changes the disk asks a Y/N question first (some
+  ask two).  Each question reads one whole line: only a line that starts
+  with Y or y means yes.  Anything else, an empty line or the end of the
+  input means NO.  Answers may come from a pipe or a file, one line per
+  question.
+
+  A question answered NO: the command does nothing more, and AmiPart
+  returns 5 (WARN) - not 0 - so a calling script can tell that nothing
+  was done (IF WARN).  Commands after it on the same command line are
+  not run.  This is the same for every command; with COPYDISK also for
+  the last, optional question (extend the copied RDB to the larger
+  disk): the copy is done by then, the RDB is not extended, return 5.
+  Return codes: 0 = done, 5 = declined / done with a warning,
+  10 or more = error.  FORCE answers Y to every question.
+
+  Inside a SCRIPT file an answer NO stops the script and AmiPart returns
+  10 (see CONFIRMATIONS under SCRIPT COMMANDS).
+
+INFO
+  Read and display the RDB, partition table, and filesystem drivers.
+  Read-only — does not modify the disk.
+
+  Example:  AmiPart DEV uaehf.device:3 INFO
+
+SMART
+  Read ATA SMART attribute data from the drive via SCSI ATA
+  PASS-THROUGH (12).  Displays all active attributes:
+
+    ID  Attribute                 Cur Wst Raw
+    --- ------------------------- --- --- ----------
+      1 Read Error Rate           100 100          0
+      9 Power-On Hours            100  97       1234
+    194 Temperature (C)            35   0         35
+    197 Current Pending Sectors   200 200          0
+
+  Cur = current normalised value (1-253, higher is usually better).
+  Wst = worst recorded value.
+  Raw = vendor raw counter (interpretation varies by attribute).
+  PRE-FAIL tag is shown when the attribute is flagged as pre-failure
+  type (as opposed to advisory).
+
+  Requires an ATA drive accessible via HD_SCSICMD.  USB and
+  pure-SCSI targets typically will not respond.
+
+  Example:  AmiPart DEV uaehf.device:0 SMART
+            AmiPart DEV uaehf.device:0 SMART >ram:smart.txt
+
+BADBLOCKS
+  Read every block of the target and report blocks that fail to read.
+  READ-ONLY - never writes anything.  Each bad block is printed as it
+  is found (so a redirected log is useful even if the scan is
+  interrupted), with progress every 5%.  Ctrl+C cancels.  Returns WARN
+  when bad blocks were found, OK when the surface is clean - so a
+  script can test the result.  CLI form of the GUI's Health menu
+  "Bad Block Scan" (writing a BADB chain to the RDB stays GUI-only).
+
+  Example:  AmiPart DEV scsi.device:0 BADBLOCKS >ram:scan.log
+
+RESCUE [DEEP] [WRITE] [FORCE]
+  Scan the target for the remains of a lost or damaged partition table
+  and print a proposed table.  READ-ONLY unless WRITE is given.
+
+  Two kinds of evidence are collected:
+    * RDB blocks (RDSK, PART, FSHD, LSEG) with a valid checksum, wherever
+      they sit.  The chain pointers are ignored, so PART blocks are still
+      found when the RDSK block is gone or the chain is broken.  A PART
+      block restores a partition completely (name, flags, DosEnvec).
+    * Filesystem signatures: FFS/OFS root blocks, PFS3 rootblocks and SFS
+      root blocks.  Each gives the start and size of its partition, which
+      is enough to rebuild an entry when the whole RDB area was wiped
+      (PC "initialise disk", a stray dd, ...).
+
+  The report lists the RDB blocks, the filesystems (volume name, size,
+  confidence) and the proposed table with the geometry it is based on:
+  taken from the RDSK or a PART block when one survived, otherwise derived
+  from the partition positions.
+
+  What a filesystem-only find cannot give back: the drive name, boot
+  priority and bootable flag, buffers, Mask and MaxTransfer, the
+  filesystem driver stored in the RDB, and for PFS3 the exact DosType
+  (PFS\3 is assumed).  FFS does not store its size; it is settled by the
+  following partition, the end of the disk or the cylinder size.
+
+  Disk images stored as files (ADF/HDF) look like partitions.  A find
+  that starts inside another find is treated as such an image, or as a
+  leftover of an older layout, and is left out of the table.
+
+  The scan jumps over the inside of every partition it has positively
+  identified, so it is usually much shorter than a full read.  DEEP reads
+  every block instead: slower, use it when the normal scan misses
+  something.  Progress every 5%, Ctrl+C cancels (the partial result is
+  still printed, return code WARN).  Needs 512-byte device sectors.
+
+  WRITE rebuilds the partition table from the findings and writes it
+  after a Y/N question (FORCE answers Y).  Only the RDB area is written;
+  partition data is never touched, nothing is formatted.
+    * No readable RDB: a new one is created with the proposed geometry.
+    * Readable RDB: it is kept, and only what it lacks is added (a
+      deleted partition, the entries behind a broken chain).  An intact
+      disk gets "Nothing to add" and is not written at all.
+    * Partitions from a PART block come back with all their settings.
+      Partitions from a filesystem alone get the next free DHn name and
+      the ADDPART defaults, not bootable - correct them afterwards.
+    * Filesystem drivers whose FSHD block and code survived are put
+      back.  For any other non-FFS partition the report says which
+      driver is missing; add it with ADDFS.
+    * Left out, with the reason printed: finds that overlap an existing
+      partition, do not fit the cylinder size, or have an unknown DosType
+      (FFS with its boot block lost) - for those the ADDPART cylinders
+      are printed so they can be added by hand.
+  A cancelled scan never writes.  Run RESCUE without WRITE first and read
+  the report.
+
+  Examples:  AmiPart DEV scsi.device:0 RESCUE >ram:rescue.log
+             AmiPart DEV scsi.device:0 RESCUE WRITE
+             amipart DEV=/dev/sdb RESCUE          (Linux build, card reader)
+             amipart IMAGE=card.img RESCUE DEEP
+
+BACKUP <file>
+  Read the RDSK block and save it as a raw 512-byte backup file.
+  Safe — read-only operation.
+
+  Example:  AmiPart DEV uaehf.device:3 BACKUP ram:rdb.bak
+
+RESTORE <file>
+  Restore a single-block backup (a BACKUP file).  The file must be an
+  RDB header: an RDSK block with a valid checksum.  It is written to the
+  block where the disk's RDB header is now (block 0, or block 1 or 2 on
+  a disk with a PC partition table) - the questions and the progress
+  line show that block.  On a disk without an RDB header it goes to the
+  block the saved header names (rdb_RDBBlocksLo, 0-15), but never onto a
+  PC partition table (MBR) at block 0.  Any other file is refused, also
+  with FORCE.
+  Two Y/N questions are asked before writing (FORCE auto-answers both).
+
+  Example:  AmiPart DEV uaehf.device:3 RESTORE ram:rdb.bak
+            AmiPart DEV uaehf.device:3 RESTORE ram:rdb.bak FORCE
+
+BACKUPEXT <file>
+  Save all RDB blocks (RDSK through rdb_HighRDSKBlock) to an
+  extended backup file (ERDB format — same as the GUI).
+  Includes all PART, FSHD and LSEG blocks.  Read-only.
+
+  Example:  AmiPart DEV uaehf.device:3 BACKUPEXT ram:rdb_ext.bak
+
+RESTOREEXT <file>
+  Restore an extended backup (ERDB format).  Validates magic,
+  version and block-size before writing.  The first saved block must be
+  an RDB header (RDSK, valid checksum), the block the file says it
+  starts at must be one of blocks 0-15 (it is the block the header was
+  found at when the backup was made), and all saved blocks must lie
+  inside the area that RDB reserves for itself (before its first partition
+  cylinder) and on the disk; a file that fails this is refused, also
+  with FORCE.  Two Y/N questions (FORCE auto-answers both).
+
+  Example:  AmiPart DEV uaehf.device:3 RESTOREEXT ram:rdb_ext.bak
+            AmiPart DEV uaehf.device:3 RESTOREEXT ram:rdb_ext.bak FORCE
+
+ADDPART NAME=<n> LOW=<cyl|START|NEXT|size> HIGH=<cyl|END|+size>
+         [TYPE=<dostype>] [BOOTPRI=<n>] [BOOTABLE] [ENFORCESIZE]
+         [BLOCKSIZE=<n>] [VOLNAME=<label>] [DELDIR=<blocks>]
+         [FNSIZE=<n>] [SAFE] [MBRSHARE]
+  Add a partition to the existing RDB, then ask Y/N before writing.
+  FORCE skips the write question.  See SCRIPT COMMANDS for full
+  description of LOW/HIGH/TYPE/BLOCKSIZE syntax.
+  If HIGH would run into an existing partition, it is clamped to fill
+  the gap up to that partition.  ENFORCESIZE disables clamping: the
+  requested size must fit or the command fails.
+
+  Examples:
+    AmiPart DEV uaehf.device:3 ADDPART NAME=DH0 LOW=START HIGH=+100M TYPE=PFS3 BOOTABLE
+    AmiPart DEV uaehf.device:3 ADDPART NAME=DH1 LOW=START HIGH=END   TYPE=PFS3 FORCE
+
+ADDFS TYPE=<dostype> [FILE=<path>] [VERSION=<hex>] [STACKSIZE=<n>]
+  Add a filesystem driver entry to the existing RDB - or replace the
+  entry of the same TYPE that is already there - then ask Y/N before
+  writing.  FORCE skips the write question.  FILE must be an AmigaDOS
+  load file; see ADDFS under SCRIPT COMMANDS for the details.
+
+  Examples:
+    AmiPart DEV uaehf.device:3 ADDFS TYPE=PFS3 FILE=L:pfs3aio
+    AmiPart DEV uaehf.device:3 ADDFS TYPE=PFS3 FILE=L:pfs3aio FORCE
+
+GROW <drive> <size[KMG]|END>
+  Extend a partition and grow its filesystem (FFS/SFS/PFS) to match, in
+  one step, then ask Y/N before committing.  FORCE skips the question.
+  <size> is the amount to ADD (e.g. 100M); if it exceeds the free space
+  after the partition it is clamped to the maximum.  END (or MAX) uses all
+  the free space.  The RDB is written immediately (CLI, script and GUI alike);
+  FFS remounts live, SFS/PFS need a reboot.  Before the filesystem is
+  touched the new partition table is checked the way the write would check
+  it (overlaps, usable range, room for the RDB blocks); a table that would
+  be refused stops GROW and SHRINK with nothing changed.  Should the RDB
+  write still fail after the filesystem was resized (a device error), the
+  exact recovery is printed - do not use the disk before following it.
+  Sizes count the partition's own block size: a partition set up with
+  1024-byte blocks (DE_SIZEBLOCK, as the OS 3.2 tools do on large disks)
+  grows by the amount asked for.  See SCRIPT COMMANDS for the full
+  description.
+
+  NOUNMOUNT grows the volume in place instead of unmounting it first.  Use
+  this for the boot partition (or any volume with open files), which cannot
+  be unmounted.  The grow still runs with the handler inhibited, but the
+  volume is then left locked and a REBOOT is mandatory before it is usable -
+  do not access it before rebooting.
+
+  Mounted volumes are found by the blocks they occupy on this device and
+  unit, not by name.  GROW and SHRINK stop with nothing changed (return
+  code ERROR) when
+  - the partition's volume is in use and NOUNMOUNT was not given;
+  - a volume is still mounted on the cylinders a GROW would take over (a
+    partition that was deleted or shrunk without a reboot) and is in use;
+  - the volume is mounted under another name than the partition has in the
+    RDB and is in use (NOUNMOUNT cannot lock it then);
+  - another disk has a mounted device of the same name (the resize would
+    lock that one): give the partition another name first.
+
+  Examples:
+    AmiPart DEV uaehf.device:3 GROW DH1 100M
+    AmiPart DEV uaehf.device:3 GROW DH1 END FORCE
+    AmiPart DEV scsi.device:0 GROW DH0 END NOUNMOUNT  ; boot partition
+
+SHRINKINFO=<drive>
+  Report how far the named partition could shrink.  READ-ONLY - scans the
+  filesystem's own allocation bitmap and prints the highest used block,
+  the minimum size in cylinders (with the matching HighCyl) and the
+  reclaimable space.  Movable filesystem metadata (FFS root/bitmap blocks,
+  SFS end root and bitmap) is excluded from the floor - a future SHRINK
+  would relocate it.  Works on FFS/OFS, SFS and PFS3 partitions.
+  Note: FFS keeps its root block at the partition centre, so a well-filled
+  FFS partition rarely shrinks below ~half; PFS3 packs metadata at the
+  start, so its floor is set purely by the highest data block.
+
+  Examples:
+    AmiPart DEV uaehf.device:3 SHRINKINFO=DH1
+    AmiPart IMAGE=disk.hdf SHRINKINFO=DH0
+
+SHRINK=<drive> SIZE=<size[KMG]|-amount|MIN>  [NOUNMOUNT] [FORCE]
+  EXPERIMENTAL - works on FFS/OFS, PFS3 and SFS (same set as GROW).  Shrink a
+  partition and its filesystem in one step: the removed range is verified
+  free first (same scan as SHRINKINFO; any data block there = clean
+  refusal), then the filesystem is edited for the new size and the RDB
+  is written.  SIZE is the TARGET size ("SIZE=30M" makes the partition
+  ~30 MB, rounded up to whole cylinders); a leading '-' makes it
+  relative ("SIZE=-30M" shrinks BY 30 MB); SIZE=MIN shrinks as far as
+  possible.  Anything below the scan floor is clamped to the floor.
+  The freed cylinders appear after the partition - ready for ADDPART.
+  FFS: root relocates to the new computed centre, bitmap chain truncated,
+  direct children re-parented; remounts live.  bm_flag is set to 0, so
+  FFS revalidates on the next mount - mount once before shrinking the
+  same FFS partition again.
+  PFS3: disksize/blocksfree updated, out-of-range bitmap bits sealed,
+  roving pointer clamped; reboot required (like PFS3 GROW).  Undeleting
+  files deleted BEFORE the shrink may fail - error, never corruption.
+  SFS: new end root at the new size, bitmap truncated, free-block cache
+  recounted; start-root write is the atomic commit; reboot required.
+  Bitmaps relocated high by an earlier strategy-B grow are refused.
+  NOUNMOUNT works like GROW's: shrink in place, volume locked, reboot
+  mandatory.
+
+  Examples:
+    AmiPart DEV scsi.device:3 SHRINK=DH4 SIZE=40M     ; make DH4 40 MB
+    AmiPart DEV scsi.device:3 SHRINK=DH4 SIZE=-20M    ; shrink DH4 by 20 MB
+    AmiPart DEV scsi.device:3 SHRINK=DH4 SIZE=MIN FORCE
+
+ZEROPART NAME=<drive>
+  Overwrite every block of the named partition with zeros.  Does not change
+  the RDB or partition table — only the partition's data blocks are written.
+  Useful before imaging a disk: zeroed blocks compress far better than
+  stale filesystem data, so the resulting image file will be much smaller.
+
+  FORCE skips the Y/N confirmation prompt.
+  No WRITE is needed; changes take effect immediately.
+
+  Examples:
+    AmiPart DEV scsi.device:0 ZEROPART NAME=DH1
+    AmiPart DEV scsi.device:0 ZEROPART NAME=DH1 FORCE
+
+CLEARRDB
+  Zero the partition-table area so the disk looks completely blank: the
+  16-block RDB scan area (plus every RDB metadata block the current RDB
+  references), the PC MBR in block 0 and, when a GPT is present, its
+  primary and backup headers.  Partition DATA is not touched, but nothing
+  can find it afterwards.  Use before handing a disk to Init RDB or a PC.
+
+  Runs BEFORE INIT/ADDPART/RESTORE when combined on one line, so
+  "CLEARRDB INIT NEW ADDPART ..." blanks the disk and then builds the new
+  table.  Refuses a disk with mounted partitions unless FORCE is given.
+  On a FAT superfloppy card (no partition table) the FATs and root
+  directory sit inside the zeroed area, so its files ARE lost - a warning
+  says so.
+
+  FORCE skips the Y/N confirmation prompt (and the mounted-partition
+  refusal).  No WRITE is needed; reboot before using the disk again.
+
+  Examples:
+    AmiPart DEV scsi.device:3 CLEARRDB
+    AmiPart DEV scsi.device:3 CLEARRDB INIT NEW ADDPART NAME=DH0 LOW=2 HIGH=END FORCE
+    AmiPart DEV scsi.device:3 CLEARRDB FORCE
+
+DELPART NAME=<drive>
+  Remove the named partition from the RDB and write the table.  The data
+  blocks are not touched.  Asks Y/N first (FORCE skips it); the partition's
+  DOS device is unmounted afterwards when it is not in use.  When it is in
+  use it stays mounted with the old layout: the table is written, a message
+  says so, and the return code is WARN (5) - reboot before the disk is
+  used again.
+
+  Example:  AmiPart DEV scsi.device:0 DELPART NAME=DH2 FORCE
+
+PARTOUT=<drive> FILE=<path>
+  Dump one partition (with a self-describing header carrying its full
+  DosEnvec) to a file.  Read-only.  Unreadable blocks are written as zeros
+  and reported; the return code is then WARN (5).
+
+PARTIN=<path> NAME=<drive>
+  Restore a PARTOUT dump (complete: a truncated file is refused
+  before anything is written) onto the named EXISTING partition, which must be at
+  least as large; the destination adopts the dump's geometry.  SFS absolute
+  offsets are fixed up.  DESTRUCTIVE: asks Y/N unless FORCE.
+
+  Example:  AmiPart DEV scsi.device:0 PARTOUT=DH1 FILE=ram:dh1.part
+            AmiPart DEV scsi.device:2 PARTIN=ram:dh1.part NAME=BK1 FORCE
+
+PARTCLONE=<src> TO=<dst> [TODEV=<device>:<unit>]
+  Copy partition <src> into the existing partition <dst> - same disk, or a
+  second disk via TODEV=.  Larger destinations grow the FFS/SFS copy to
+  fill; the filesystem driver is copied to the destination RDB when it is
+  missing there.  Writes the destination RDB itself.
+  Whatever is mounted on the destination's blocks is unmounted first; if it
+  is in use nothing is written.  A mounted source is unmounted for the copy
+  and mounted again afterwards; a source that is in use (the boot
+  partition) is refused - boot from another disk to clone it.  TODEV=
+  naming the source disk itself is a same-disk clone.
+
+CHECK
+  RDB integrity check: block checksums, partition overlaps (in device
+  blocks, each partition with its own heads / sectors / block size, so
+  partitions that count other cylinders than the RDB compare correctly),
+  RDB blocks that reach into the first partition, FSHD/LSEG chains.
+  Returns WARN when problems were found.
+
+VERIFY <file> / VERIFYEXT <file>
+  Compare the RDB on disk with a BACKUP / BACKUPEXT file.  Read-only.
+
+MBRSHARE NAME=<drive> [MBRTYPE=<t>]
+MBRUNSHARE NAME=<drive>
+  List an Amiga partition in the PC partition table (MBR) as well, on the
+  same blocks, or take it out again - see MBRSHARE under the script
+  commands.  Both tables are written at once, after a Y/N question (FORCE
+  answers Y).  ADDPART ... MBRSHARE does it for a new partition.  From
+  then on every command that changes the partition (GROW, SHRINK,
+  DELPART...) keeps the MBR entry in step.
+
+ADDMBR MBRTYPE=<t> STARTCYL=<cyl> ENDCYL=<cyl|+size> [ACTIVE]
+DELMBR NAME=<MBR1..MBR4>
+  Add or remove a PC partition on a combined MBR+RDB disk (INIT=NEWMBR
+  first) or on a plain PC disk that has an MBR but no RDB; the cylinders
+  are then the device's own, as INFO shows them.  Types: FAT32 FAT32LBA
+  FAT16 LINUX LINUXSWAP EMU68.  EMU68 (or 0x76) is a "virtual drive":
+  Emu68 and some disk drivers treat it as a whole Amiga disk, which gets
+  an RDB of its own.  Block 0 is written at once, after a Y/N question
+  (FORCE answers Y).  ADDMBR refuses a GPT disk, and a disk whose RDB is
+  damaged.
+  PC partitions and Amiga partitions never share blocks: ADDPART skips PC
+  partitions for LOW=START / LOW=NEXT, stops HIGH before the next one (an
+  error with ENFORCESIZE) and refuses a LOW that lies on one; GROW stops
+  before the next PC partition; the RDB is not written when its own blocks
+  would reach into a PC partition (one that starts inside the reserved
+  area, e.g. at block 63 or 2048).
+
+NOWARNING
+  Accepted and ignored.  It used to skip a warning requester at startup
+  that no longer exists; old scripts and icons keep working.
+
+LOWCHIP
+  Open the GUI windows as SIMPLE_REFRESH instead of SMART_REFRESH.  By
+  default Intuition keeps a backing copy of every open AmiPart window so
+  it is repainted when a dialog on top of it closes or is moved; that
+  costs chip RAM (roughly window width x height x screen depth / 8 bytes
+  per window).  Use LOWCHIP on a 512 KB chip machine if windows fail to
+  open; uncovered areas are then only repainted after the dialog closes.
+  (The WB icon takes a LOWCHIP tooltype instead.)
+
+DAMAGED RDB CHAINS
+  If the RDB's partition or filesystem chain is cut short by an unreadable
+  or corrupt block, every command prints a WARNING naming the block, and
+  any command that writes the RDB REFUSES - the entries behind the bad
+  block are not in memory and would be dropped.  Take a BACKUPEXT, repair
+  or restore, or add FORCE to write anyway.
+
+  The same WARNING / refusal / FORCE applies to an RDB that carries
+  drive-init code (rdb_DriveInit): AmiPart cannot keep it, and a write
+  removes it from the table.
+
+TABLES FROM OTHER TOOLS
+  Everything in an existing table that AmiPart has no setting for is
+  written back as it was read: host id, interleave, park / precomp /
+  reduced-write cylinder, step rate, auto-park, reserved fields, longer
+  DosEnvec tables, and the task fields and GlobalVec of a filesystem
+  entry.  Only a table created by INIT gets AmiPart's own defaults.
+
+  An RDSK whose block size field (rdb_BlockBytes) is not 512 is read as
+  a table of 512-byte blocks all the same.  A WARNING names the value
+  found, and the next write of the table puts 512 into that field.
+
+  If a bad-block list in the RDB lies where a table with more entries
+  needs room, the write goes ahead and a WARNING says that the list is no
+  longer in the RDB (run the GUI's Bad Block Scan again to record it).
+
+DISKS LARGER THAN 2 TB
+  Block numbers are 32 bits (4294967295 blocks of 512 bytes = 2 TB).
+  Commands that have to cover the whole disk refuse a larger one instead
+  of working on its first 2 TB and calling that the disk: IMAGEOUT,
+  COPYDISK, BADBLOCKS (and the GUI's Bad Block Scan) and RESCUE.
+  MOVE, GROW and SHRINK refuse a partition that reaches past block
+  4294967295.  CLEARRDB still clears the start of such a disk, but cannot
+  reach a backup GPT at its end and says so.
+
+SCRIPT <file> [DRYRUN] [FORCE]
+  Read and execute commands from a text file, one per line.
+  Comments start with # or ; where a word would start (also behind a
+  command).  Blank lines are ignored.
+  Commands accumulate changes in memory; only WRITE commits to disk.
+
+  Double quotes work as on the command line: what is between them
+  belongs to one word, spaces, # and ; included, and the quotes are
+  removed.  VOLNAME="My Disk" gives the label My Disk; NAME="DH3" is the
+  same as NAME=DH3.  Inside quotes *" stands for a quote character and
+  ** for a star.  A quote that is not closed is an error.
+
+  Every word on a line must belong to its command.  An unknown or
+  misspelled word ("INIT NEW MRB"), a KEY= given twice, a line longer
+  than 255 characters (not counting a comment at its end) or with more
+  than 16 words is an error: the script stops at that line (the line
+  number is printed) before the command runs, exactly as the command
+  line rejects an unknown argument.
+
+  DRYRUN: parse and validate, print what would happen, no writes and
+          no Y/N questions.  DRYRUN belongs to SCRIPT only: on a command
+          line without SCRIPT it is an error and nothing is run (it
+          would otherwise be ignored and the command run for real).
+  FORCE:  suppress all warnings (same as global FORCE flag).
+
+  Example script (ram:setup.txt):
+    # Initialise uaehf.device unit 0
+    OPEN uaehf.device 0
+    INIT NEW
+    ADDPART NAME=DH0 LOW=2 HIGH=511 TYPE=DOS3 BOOTPRI=0
+    ADDPART NAME=DH1 LOW=512 HIGH=1023 TYPE=PDS3
+    ADDFS TYPE=PDS3 FILE=L:pfs3aio
+    WRITE
+
+  Run with:  AmiPart SCRIPT ram:setup.txt
+         or: AmiPart SCRIPT ram:setup.txt DRYRUN
+         or: AmiPart SCRIPT ram:setup.txt FORCE
+
+  See EXAMPLES section at the bottom of this file for a complete
+  disk-preparation script using PFS3.
+
+
+SCRIPT COMMANDS
+---------------
+These commands are only valid inside a script file.
+
+OPEN <device> <unit>
+  Open a block device for subsequent commands.
+  Example:  OPEN uaehf.device 3
+
+OPEN FILE <path>
+  Open an image file as the block device for subsequent commands.
+  The file is treated as a 512-byte-block disk (16 heads x 63 sectors).
+  Image files are limited to ~2 GB by AmigaOS Seek().
+  Example:  OPEN FILE work:images/test.hdf
+
+CREATE FILE <path> SIZE=<n>[K|M|G]
+  Create a new image file of the given size and open it.
+  Existing file with the same name is overwritten.
+  With DRYRUN an existing file is left as it is and used for the rest of
+  the dry run; a file that does not exist yet is still created.
+  Subsequent commands (INIT NEW, ADDPART, ...) operate on the new file.
+  Example:  CREATE FILE work:images/fresh.hdf SIZE=100M
+
+IMAGEOUT FILE=<path>
+  Dump the currently-open target to a new image file at <path>.
+  Block-for-block copy from block 0 to end of target.
+  Sequential write — files >2 GB work if destination filesystem supports
+  it (SFS, PFS3, FFS-NSD, FFS post-OS3.5).
+  Honours DRYRUN (no file is created).
+  Example:  IMAGEOUT FILE=ram:disk.hdf
+
+IMAGEIN FILE=<path>
+  Restore an image file at <path> back onto the currently-open target.
+  Streamed read until EOF — files >2 GB work if the source filesystem
+  supports it.  The image must be block-aligned and must fit: a larger
+  image is an error before anything is written (also in DRYRUN).
+  DESTRUCTIVE: prompts Y/N (auto-yes if script run with FORCE).
+  Re-reads the RDB after the restore so subsequent INFO is accurate.
+  Honours DRYRUN.
+  Example:  IMAGEIN FILE=ram:disk.hdf
+
+MOUNTLIST FILE=<path>
+  Write an AmigaDOS MountList text file describing every partition in the
+  currently-open RDB (full DosEnvVec per partition; FileSystem line added
+  when the RDB carries a matching handler path).  Read-only.
+  Honours DRYRUN (no file is created).
+  Example:  MOUNTLIST FILE=ram:MountList
+
+INFO
+  Read and display the RDB and partition table.  Read-only.
+
+INIT NEW
+  Create a fresh RDB on the opened device, auto-detecting geometry.
+  Overwrites any existing RDB (warns unless FORCE is set), and warns when
+  the disk has PC partitions (MBR or GPT) or a FAT filesystem.  Refuses a disk
+  with mounted partitions unless FORCE is set, like CLEARRDB (also with
+  MBR).
+
+INIT NEW MBR
+  Like INIT NEW, but for a combined MBR+RDB disk: an empty PC partition
+  table goes to block 0 and the RDB to block 1.  Nothing is written until
+  WRITE.  ADDMBR may follow straight away; its entries are written by the
+  same WRITE.  (Command line: INIT=NEWMBR.)
+
+INIT NEWGEO
+  Update the RDB cylinder count to match the actual disk size.
+  Keeps existing heads/sectors; only cylinder count and hi_cyl change.
+  No-op if disk is the same size or smaller.
+
+DELPART NAME=<drive>
+  Remove a partition from the table in memory (committed by WRITE).
+
+MBRSHARE NAME=<drive> [TYPE=<t>]
+MBRUNSHARE NAME=<drive>
+  One partition in both tables.  MBRSHARE lists an Amiga partition in the
+  PC partition table (MBR) as well, on exactly its blocks, so a PC finds
+  it there while the Amiga mounts it through the RDB - meant for a
+  filesystem both can read (FAT).  The entry goes to disk with WRITE and
+  follows the partition from then on: GROW, SHRINK, a later resize or
+  move, and DELPART change both tables together.  MBRUNSHARE takes the
+  entry out again and leaves the Amiga partition alone; so does DELMBR on
+  that entry.  ADDPART ... MBRSHARE does it for a new partition.
+  Without TYPE the MBR type follows the DosType (FAT: FAT16 up to 2 GB,
+  FAT32LBA above; anything else: LINUX).  A FAT type on an Amiga-only
+  filesystem (DOS, PFS, SFS...) is refused.  Also refused, before anything
+  is written: a disk without an MBR beside the RDB (INIT NEW MBR makes
+  one), all four entries in use, a partition past 2 TB.
+  A disk that already has the same blocks in both tables (made by another
+  tool) is recognised when opened and kept in step in the same way.
+
+ADDMBR TYPE=<t> START=<cyl> END=<cyl|+size> [ACTIVE]
+DELMBR NAME=<MBR1..MBR4>
+  Add or remove a PC partition on an MBR+RDB disk, or on a PC disk with an
+  MBR and no RDB.  Types: FAT32 FAT32LBA FAT16 LINUX LINUXSWAP EMU68 (see
+  ADDMBR on the command line).  On a disk that already has its MBR these write
+  block 0 at once, after a Y/N question (FORCE answers Y); after INIT NEW
+  MBR they wait for WRITE.  ADDPART and GROW keep clear of PC partitions
+  as on the command line.
+  Note the keywords differ from the command line (MBRTYPE/STARTCYL/ENDCYL).
+
+CHECKRDB
+  RDB integrity check, same report as the command line's CHECK.  Read-only.
+
+VERIFYRDB FILE=<path>
+VERIFYEXT FILE=<path>
+  Compare the RDSK block / all RDB blocks on disk with a BACKUP /
+  BACKUPEXT file (command line: VERIFY / VERIFYEXT).  Read-only.
+
+PARTOUT <drive> <file>
+PARTIN <file> <drive>
+  Dump one partition to a file / restore such a dump into a partition
+  (command line: PARTOUT / PARTIN).  PARTIN overwrites the partition at
+  once and then writes the RDB.  The disk must use the same cylinder size
+  (heads x sectors x block size) as the one the dump was made on.
+
+ADDPART NAME=<n> LOW=<cyl|START|NEXT|size> HIGH=<cyl|END|+size>
+         [TYPE=<dostype>] [BOOTPRI=<n>] [BOOTABLE] [ENFORCESIZE]
+         [BLOCKSIZE=<n>] [VOLNAME=<label>] [DELDIR=<blocks>]
+         [FNSIZE=<n>] [SAFE] [MBRSHARE]
+  Add a partition entry to the in-memory RDB.
+  TYPE defaults to DOS3 (0x444F5303) if not specified.
+  TYPE is one of:
+    - DOS, PFS, PDS, SFS or AFS plus one digit 0-9, in any case (DOS3,
+      pfs3, PDS3, SFS0); the letters are stored in upper case;
+    - any other name of exactly 3 printable ASCII characters plus one
+      digit 0-9, taken as typed, case preserved (FAT1, MSD0, muF1, CD01);
+    - 0x or $ and exactly 8 hex digits (0x444F5303, $444F5303).
+  The digit of a name is stored as the byte value 0-9, as AmigaOS does
+  (DOS3 = 0x444F5303).  Anything else ("0xZZ", "DOSX", "DOS", "DOS33",
+  7 hex digits) is an error.
+
+  Numbers are checked strictly, the same on the command line and in a
+  script: BOOTPRI -128 to 127, BLOCKSIZE a power of two from 512 to
+  32768, DELDIR 0 to 32, FNSIZE 30 to 107, each with nothing after the
+  digits.  A size (HIGH=+size, LOW=size, GROW, SHRINK, CREATE SIZE) is
+  digits with an optional K, M or G; a size too large to be represented
+  is an error, never a smaller number.
+
+  LOW=START   First available cylinder from the beginning of the usable
+              area (lo_cyl), skipping any partitions already there.
+              Safe to use for every partition — each one finds the next gap.
+  LOW=NEXT    Start immediately after the last defined partition
+              (highest hi_cyl + 1).  Same as START for contiguous layouts.
+  LOW=300M    Start at the cylinder 300 MB into the disk.  A K/M/G suffix
+              means a byte offset; a bare number is still a cylinder number.
+
+  HIGH=END    Fill to the last usable cylinder on the disk.
+  HIGH=+100M  Set HIGH so the partition is exactly 100 MB.
+              Suffix: K = kilobytes, M = megabytes, G = gigabytes.
+              The size is rounded DOWN to a whole number of cylinders.
+
+  If the chosen HIGH (including END or a +size) would run into an
+  existing partition, HIGH is clamped to one cylinder before it, so the
+  new partition fills the gap exactly.  A warning reports the new HIGH.
+  ENFORCESIZE  Disable clamping: if the requested span overlaps an
+               existing partition the command fails instead of shrinking.
+               (A LOW that lands inside an existing partition always fails.)
+
+  BLOCKSIZE=<n>  Filesystem block size in bytes.  Defaults to 512 if
+                 omitted.  Must be a power of two from 512 up to 32768
+                 (512, 1024, 2048, 4096, ...).  Most setups use 512;
+                 only change it if your filesystem expects larger blocks.
+                 The RDB keeps the device sector size (DE_SIZEBLOCK) at
+                 512 and stores the multiple in DE_SECSPERBLK, exactly as
+                 the GUI does - writing a larger DE_SIZEBLOCK would make
+                 the handler address the partition in bigger units and
+                 physically overlap its neighbours.
+
+  New partitions get MaxTransfer 0x1FE00 and Mask 0x7FFFFFFE (the same
+  defaults as the GUI Add dialog; safe on IDE and SCSI).  Change them in
+  the GUI's Advanced dialog if a controller needs different values.
+
+  VOLNAME=<label>  Quick-format the new partition after WRITE, with this
+                 volume label.  Omitted or empty = no format.
+                 By default AmiPart's INTERNAL formatter writes the empty
+                 volume itself (no filesystem handler involved), so this
+                 works on image files, on the Linux build and with
+                 non-resident filesystems alike.  On the Amiga with a real
+                 device the new volume is then mounted so it is usable
+                 without a reboot.  Internal formatter coverage (each
+                 verified byte-for-byte against the real handler):
+                   FFS/OFS DOS\0..DOS\7   any block size
+                   PFS3    PFS\x / PDS\x  pfs3aio 19.2 layout, 512-byte
+                                          blocks only (BLOCKSIZE=512)
+                   SFS     SFS\0 / SFS\2  SmartFilesystem 1.279 layout,
+                                          any block size
+                 Other dostypes fall back to the OS formatter below.
+                 PFS3 volumes get the maximum filename length raised to
+                 107 and DELDIR= honoured directly (see DELDIR).
+
+  SAFE           With VOLNAME: use the OS formatter instead of the internal
+                 one.  The partition is temp-mounted and formatted by its
+                 real filesystem handler (dos.library Format), then left
+                 mounted.  Amiga + real device only: image files and the
+                 Linux build can't use it.  Pick SAFE when you want the
+                 handler's own idea of a fresh volume, e.g. for a
+                 filesystem variant the internal formatter does not know.
+
+  DELDIR=<blocks>  PFS3/PDS3 partitions with VOLNAME only: enable the
+                 deldir (a hidden directory that keeps recently deleted
+                 files for undeletion) with this many deldir blocks.
+                 Each block holds 31 files; the maximum is 32 blocks (992
+                 files).  Without DELDIR the handler's default of 2 blocks
+                 applies.  Freshly formatted PFS3 partitions also get
+                 their maximum filename length raised to 107 automatically
+                 (the setfnsize/setdeldir utilities are not needed).  The
+                 internal formatter writes both directly; the OS formatter
+                 (SAFE) applies them with the handler's packets afterwards.
+
+  FNSIZE=<n>     PFS3/PDS3 partitions with VOLNAME only: the maximum
+                 filename size to format with, 30-107 (default 107; file
+                 names can be one character shorter than this).  PFS3 can
+                 raise it later but never lower it - in the GUI, Edit on a
+                 mounted PFS3 partition shows the current value and can
+                 raise it.  With SAFE, values up to 32 keep the handler's
+                 own default of 32.
+
+  Requires WRITE to commit to disk.
+
+ADDFS TYPE=<dostype> [VERSION=<hex>] [FILE=<path>] [STACKSIZE=<n>]
+  Add or replace a filesystem header (FSHD/LSEG blocks).  When the RDB
+  already has an entry of this TYPE it is replaced in its place (never
+  a second entry of one DosType): with FILE its code and version are
+  replaced; without FILE its code stays and only VERSION / STACKSIZE,
+  when given, are changed.
+  FILE loads a filesystem binary (e.g. L:pfs3aio) as LSEG blocks.  It
+  must be an AmigaDOS load file (it starts with the hunk header
+  $000003F3); anything else - a text file, an archive - is refused.
+  TYPE must be the DosType of the partitions that use the handler
+  (pfs3aio: PFS3 or PDS3, not DOS3).
+  VERSION is a 32-bit version word: 0x or $ and 1 to 8 hex digits (e.g.
+  0x00130000 for v19.0), or a decimal number.  STACKSIZE is a decimal
+  number of bytes, at least 1 (default 4096).  A value that is not a
+  number is an error.  TYPE: see ADDPART.
+  Requires WRITE to commit to disk.
+
+PARTCLONE <src> TO=<dst> [TODEV=<device>:<unit>]
+  Clone the contents of partition <src> into the EXISTING partition
+  <dst> - on the same disk, or on a second device given with TODEV=.
+  Script form of the CLI PARTCLONE command: block copy plus destination
+  geometry adoption; on a cross-device clone the filesystem driver is
+  copied to the destination RDB when it is missing there.  Writes the
+  destination RDB itself - no separate WRITE needed.  Reboot before
+  using the destination.  In DRYRUN mode, prints the plan only.
+  Mounted volumes: as on the command line (destination unmounted first or
+  nothing written; a source in use is refused).  TODEV= naming the open
+  disk is a same-disk clone.
+
+    OPEN scsi.device 0
+    PARTCLONE DH1 TO=DH2                     ; same disk
+    PARTCLONE DH1 TO=BK1 TODEV=scsi.device:2 ; to another disk
+    CLOSE
+
+BACKUP FILE=<path>
+  Save the RDSK block (one block) of the open device to a file.
+  Read-only on disk.  In DRYRUN mode, prints the target and writes nothing.
+
+BACKUPEXT FILE=<path>
+  Save the complete RDB area (RDSK + partition/filesystem/LSEG blocks)
+  to a file in ERDB format.  Read-only on disk.  Pair with VERIFYEXT to
+  check a backup later.  In DRYRUN mode, writes nothing.
+
+    OPEN scsi.device 0
+    BACKUPEXT FILE=ram:disk0.erdb    ; snapshot before changing anything
+    ...
+    VERIFYEXT FILE=ram:disk0.erdb    ; confirm what's on disk
+
+RESTORE FILE=<path>
+  Write a single-block BACKUP file back to the open device.  The file
+  size must equal the device block size and the file must be an RDB
+  header (RDSK block with a valid checksum); it is written to the block
+  where the disk's RDB header is now (see RESTORE in the command-line
+  part for a disk without one).
+  Anything else is an error, also with FORCE.  The in-memory RDB is
+  re-read from disk afterwards; a reboot is required before the OS sees
+  the restored layout.  In DRYRUN mode, validates the file and writes
+  nothing.
+
+RESTOREEXT FILE=<path>
+  Restore a full ERDB backup (all RDB blocks) to the open device.  The
+  backup's block size must match the device and the file must pass the
+  built-in corruption checks: its first block must be an RDB header,
+  the file must start at one of blocks 0-15, and every block must lie
+  inside that RDB's reserved area (FORCE does not override this).  The
+  in-memory RDB is re-read afterwards;
+  reboot required.  In DRYRUN mode, validates the file and writes nothing.
+
+GROW <drive> <size[KMG]|END> [NOUNMOUNT]
+  Extend an existing partition and grow its filesystem to match, in one
+  step.  Works on FFS/OFS, SFS and PFS3/PFS2 partitions.
+  <size>      Amount to ADD, e.g. 100M.  If it exceeds the free space
+              after the partition, it is clamped to the maximum (the tool
+              prints how much it actually grew).
+  END (or MAX) Use all the free space up to the next partition / disk end.
+  NOUNMOUNT   Grow in place without unmounting first (see below).
+
+  The grow runs offline: the volume is unmounted, the filesystem is grown,
+  the RDB is written immediately (so on-disk geometry and the filesystem
+  never disagree), and FFS volumes are remounted live (no reboot).  SFS/PFS
+  leave the volume inhibited and need a reboot.  Each step is printed.
+  Unlike ADDPART/ADDFS, GROW commits on its own — no separate WRITE needed.
+  In DRYRUN mode it prints the plan and changes nothing.
+  For that reason GROW, SHRINK, PARTIN and same-disk PARTCLONE refuse to
+  run while earlier changes are still unwritten: put a WRITE before them.
+  Mounted volumes are found by their blocks, not by name; see GROW in the
+  command-line section for when GROW and SHRINK refuse to run.
+
+  NOUNMOUNT skips the unmount step, which the boot partition (and any volume
+  with open files/locks) cannot satisfy.  The filesystem is still grown with
+  the handler inhibited, then the volume is left locked and a reboot is
+  required before it can be used again — do NOT write to it beforehand.
+
+    OPEN uaehf.device 3
+    GROW DH1 100M       ; add 100 MB (clamped to free space if less)
+    GROW DH1 END        ; or: use all the free space after DH1
+    GROW DH0 END NOUNMOUNT   ; boot partition: grow in place, then reboot
+    CLOSE
+
+SHRINK <drive> <size[KMG]|-amount|MIN> [NOUNMOUNT]
+  EXPERIMENTAL - FFS/OFS, PFS3 and SFS.  Script form of the CLI SHRINK
+  command (see CLI COMMANDS above for the full description).  <size>
+  is the TARGET size; a leading '-' makes it relative (shrink BY that
+  amount); MIN shrinks as far as possible.  Clamped to the scan floor.
+  Commits on its own like GROW - no separate WRITE needed.
+  In DRYRUN mode it prints the plan and changes nothing.
+
+    OPEN uaehf.device 3
+    SHRINK DH1 40M       ; make DH1 40 MB
+    SHRINK DH1 -20M      ; shrink DH1 by 20 MB
+    SHRINK DH1 MIN       ; shrink as far as the data allows
+    CLOSE
+
+SHRINKINFO <drive>
+  Report how far the named partition could shrink.  READ-ONLY - never
+  writes, so it also runs unchanged in DRYRUN mode (useful for planning
+  a layout change up front).  Scans the filesystem's own allocation
+  bitmap and prints the highest used block, the minimum size in
+  cylinders (with the matching HighCyl) and the reclaimable space.
+  Movable filesystem metadata (FFS root/bitmap blocks, SFS end root and
+  bitmap) is excluded from the floor - a future SHRINK would relocate it.
+  Works on FFS/OFS, SFS and PFS3 partitions.
+
+    OPEN uaehf.device 3
+    SHRINKINFO DH1
+    CLOSE
+
+RESCUE [DEEP] [REPORT]
+  Scan the open disk for lost partitions - the script form of the CLI
+  RESCUE command (see there for what is found and what cannot be
+  recovered).  The scan only reads.  What it finds is merged into the
+  in-memory RDB, exactly like ADDPART/ADDFS would do it: a new RDB when
+  the disk has none, otherwise only the entries the existing one lacks.
+  Nothing reaches the disk before WRITE, so it also runs in DRYRUN mode.
+  REPORT prints the findings without merging anything.  DEEP reads every
+  block instead of skipping the inside of identified partitions.
+  Ctrl+C cancels the scan and stops the script - a cancelled scan is
+  never merged.
+
+    OPEN scsi.device 0
+    RESCUE
+    INFO
+    WRITE
+    CLOSE
+
+ZEROPART NAME=<drive>
+  Overwrite every block of the named partition with zeros.  Writes directly
+  to disk using the open device — no WRITE needed, and the RDB is not
+  modified.  Useful before imaging: zeros compress far better than stale
+  filesystem data.
+  In DRYRUN mode, prints what would be zeroed without writing anything.
+
+    OPEN scsi.device 0
+    ZEROPART NAME=DH1
+    CLOSE
+
+CLEARRDB
+  Zero the RDB scan area, MBR and GPT headers of the open disk so it is
+  completely blank (partition data is not touched).  Writes immediately -
+  no WRITE needed - and drops the in-memory RDB/MBR, so follow it with
+  INIT NEW to partition from scratch.
+  In DRYRUN mode, prints what would be zeroed without writing anything.
+
+    OPEN scsi.device 3
+    CLEARRDB
+    INIT NEW
+    ADDPART NAME=DH0 LOW=2 HIGH=END
+    WRITE
+    CLOSE
+
+CONFIRMATIONS
+  Commands that overwrite disk contents at once instead of waiting for
+  WRITE - RESTORE, RESTOREEXT, PARTIN, PARTCLONE, ZEROPART, CLEARRDB and
+  IMAGEIN - ask Y/N first, exactly like their command-line twins.  FORCE
+  answers Y; answering N (or the end of the input) stops the script with
+  return code 10.  Each question reads one whole line of input, so the
+  answers can be piped in, one per line.  With DRYRUN they only report
+  what they would do, CREATE FILE does not erase an existing file, and
+  REBOOT does not reboot.
+
+WRITE
+  Commit all pending in-memory changes to disk.
+  Without WRITE, ADDPART/ADDFS do not touch the disk.
+  In DRYRUN mode, prints what would be written instead.
+  After the table is written, the volumes of deleted partitions are
+  unmounted first (found by the blocks they had, so also when a new
+  partition uses the name again); then the new partitions with a VOLNAME
+  are formatted.  A new partition whose blocks are still covered by a
+  volume that could not be unmounted is NOT formatted ("blocks are still
+  in use by ..."): WRITE returns an error; reboot, then format it.
+
+CLOSE
+  Close the current device.  Warns if there are uncommitted changes.
+  The device is also closed automatically at end of script.
+
+REBOOT
+  Ask Y/N, then reboot the machine.  FORCE auto-answers Y.
+  Counts down 3 seconds before rebooting so output is visible.
+  Useful at the end of a full disk-preparation script.
+
+
+EXAMPLES
+--------
+
+Prepare a disk with PFS3 (single large partition)
+--------------------------------------------------
+Save as e.g. ram:prep_pfs3.txt, then run:
+  AmiPart SCRIPT ram:prep_pfs3.txt DRYRUN   (check first)
+  AmiPart SCRIPT ram:prep_pfs3.txt FORCE    (write for real)
+
+  # -------------------------------------------------------
+  # Prepare uaehf.device unit 0 as a PFS3 disk
+  # Cylinder 0-1 : reserved for RDB
+  # DH0          : 100 MB system partition (bootable)
+  # DH1          : remainder of disk as data partition
+  # -------------------------------------------------------
+
+  OPEN uaehf.device 0
+  INIT NEW
+
+  # Load the PFS3 filesystem driver into the RDB
+  ADDFS TYPE=PFS3 FILE=L:pfs3aio
+
+  # System partition: 100 MB, bootable
+  ADDPART NAME=DH0 LOW=START HIGH=+100M TYPE=PFS3 BOOTPRI=0 BOOTABLE
+
+  # Data partition: everything that remains
+  ADDPART NAME=DH1 LOW=START HIGH=END TYPE=PFS3
+
+  WRITE
+  REBOOT
+
+
+Prepare a disk with PFS3 (three partitions)
+--------------------------------------------
+  OPEN uaehf.device 0
+  INIT NEW
+
+  ADDFS TYPE=PFS3 FILE=L:pfs3aio
+
+  ADDPART NAME=DH0 LOW=START HIGH=+100M TYPE=PFS3 BOOTPRI=0 BOOTABLE
+  ADDPART NAME=DH1 LOW=START HIGH=+500M TYPE=PFS3
+  ADDPART NAME=DH2 LOW=START HIGH=END   TYPE=PFS3
+
+  WRITE
+  REBOOT

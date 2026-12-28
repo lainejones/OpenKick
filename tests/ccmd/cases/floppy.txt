@@ -1,0 +1,13 @@
+@case a floppy
+@con FROM NIL:
+Prompt "%R> "
+C:Date 24-Dec-92 12:34:56
+List DF1:
+List DF1: KEYS
+List DF1: KEYS ALL
+List DF1: BLOCK
+List DF1: LFORMAT "%n %k %b %l"
+Info DF1:
+Dir DF1:
+Version DF1:
+List DF1:dir SINCE 1-Jan-40

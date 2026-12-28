@@ -1,0 +1,23 @@
+# Copperline: A4000 / 68030, OS 3.1 disk. boottest.py puts the drawers in; the ROM is given on the command line.
+rom = "@ROM@"
+
+[machine]
+profile = "A4000"
+
+[cpu]
+model = "68030"
+fpu = true
+
+[memory]
+chip = "2M"
+motherboard = "8M"
+
+[[filesys]]
+path = "@SYS@"
+volume = "OpenBench"
+bootpri = 6
+
+[[filesys]]
+path = "@TEST@"
+volume = "Test"
+bootpri = -128

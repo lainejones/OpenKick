@@ -1,0 +1,88 @@
+# OpenKick: testing the ROM images
+
+OpenKick is a new Kickstart ROM for 68k Amigas. It is meant to behave like Kickstart 3.1. **These are test images: keep a backup of anything you would miss, and keep your own ROM.**
+
+## Which image
+
+| File | For |
+|---|---|
+| `OpenKick-a500.rom` | A500, A500+, A600, A2000 with any processor |
+| `OpenKick-a2000.rom` | the same machines with a 68020 or better |
+| `OpenKick-a1200.rom` | A1200 |
+| `OpenKick-a4000.rom` | A4000 |
+| `OpenKick-cd32.rom` | CD32. In an emulator it also needs the CD32's extended ROM, which is not included |
+
+There is no image for the A1000, A3000, A4000T or CDTV.
+
+**You need a Workbench 3.1 disk or hard disk.** It is not included. A hard disk with AmigaOS 3.2 stops in its startup with "LoadModule failed", as it does with a 3.1 ROM: see "A disk with
+AmigaOS 3.2" below. AmigaOS 3.5 and 3.9 have not been tried.
+
+## In an emulator
+
+The easiest way, and no risk to a real machine. Choose the `.rom` file as the main or Kickstart ROM (512 KB) in WinUAE, FS-UAE or Copperline. The emulator does not know the file; that is
+expected. Without a disk you see OpenKick's own insert-disk screen; both mouse buttons held during the start give the boot menu.
+
+## On a real Amiga, from the hard disk (SoftKick)
+
+Nothing is burnt or flashed, and switching the Amiga off brings your own ROM back. **Needed:** a 68030 with an MMU (not an EC type; a GVP A530 is an exception), 2 MB of chip RAM, 700 KB of free fast RAM, Workbench 3.1 on the
+disk you start from. OpenKick then takes 528 KB of the chip RAM. A 68040 or 68060 works as well but needs more care: read `docs/softkick.md` in the repository first.
+
+1. Copy the drawer `OpenKick` of this archive to your hard disk, and the image for your machine into it. In a Shell, for the A1200:
+
+       Copy SYS:OpenKick/okmmu.library LIBS:
+       SYS:OpenKick/SoftKick SYS:OpenKick/OpenKick-a1200.rom CHECK
+
+   `CHECK` only looks whether it would work, and says why not.
+2. Close everything that writes to a disk. Without `CHECK` the Amiga restarts in OpenKick:
+
+       SYS:OpenKick/SoftKick SYS:OpenKick/OpenKick-a1200.rom
+
+3. For full speed, put these lines at the top of `S:Startup-Sequence`. They move the image from chip RAM to fast RAM, and do nothing when your own ROM runs:
+
+       SYS:OpenKick/SoftKick >NIL: STATUS
+       If NOT WARN
+         SYS:OpenKick/OkMMU >NIL: ON
+       EndIf
+
+**Back to your own ROM:** `SYS:OpenKick/SoftKick OFF`, or Ctrl-Amiga-Amiga, or hold the left mouse button during a reset, or switch the Amiga off.
+
+Do not load another MMU library (`mmu.library` and its tools, for example MuFastRom) while OpenKick runs this way: the image would be gone at once and the Amiga stops.
+
+### A disk with AmigaOS 3.2
+
+OpenKick then starts Workbench 3.1 from a drawer, and your own ROM starts 3.2 as before. The names below are for a start partition called `DH0:`; with another name, change them, in `DualBoot` too.
+
+1. Copy the drawer `OpenKick` to `DH0:`, with your image in it, and all of a Workbench 3.1 into a drawer `DH0:OS3.1` (so that there is a `DH0:OS3.1/S/Startup-Sequence`).
+2. `Copy DH0:OpenKick/okmmu.library DH0:OS3.1/Libs`
+3. Put the contents of `OpenKick/DualBoot` on top of `DH0:S/Startup-Sequence`. Keep a copy of the original.
+4. Put the lines of step 3 above on top of `DH0:OS3.1/S/Startup-Sequence`, with `DH0:` in place of `SYS:`.
+5. `DH0:OpenKick/SoftKick DH0:OpenKick/OpenKick-a1200.rom`
+
+## KickSmash and EPROMs
+
+A KickSmash takes the `.rom` file as it is. Keep a bank with a ROM you trust. For EPROMs the bytes must be in another order: the ROM maker writes those files. **No EPROM has been burnt with OpenKick yet**, so you
+would be the first.
+
+## What has been tried
+
+- Real machines: A4000 (68060), A2000, A1200 and CD32 (68030). An earlier version on an A500 with a 68030.
+- Emulators: 68000 to 68060.
+- Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
+- SoftKick on an emulated machine without an FPU stops at a black screen in Copperline 1.1.0 (it looks for FPU instructions past the MMU); WinUAE is right.
+
+## What to report
+
+What you did, what happened, and whether **the same thing works with a 3.1 ROM**: that last one helps most. Then:
+
+- the Amiga, processor, memory, cards; or the emulator and its settings
+- which image, and how it was started (emulator, SoftKick, KickSmash, EPROM)
+- the version of the test archive
+- for a guru, all of its numbers, or a photo; the lines at the bottom of the insert-disk screen help too
+- if SoftKick stops: the colour of the screen, and after the next start what `SoftKick LOG` prints
+
+"It works" is worth reporting too, with the machine and the programs or games you tried.
+
+## Licences
+
+OpenKick is under the MPL 2.0 (`LICENSE-MPL-2.0.txt`), source: this repository. The images contain `scsi.device` from IDESCSI, GPL-3.0 (`LICENSE-GPL-3.0.txt`), source: the IDESCSI project.
+No part comes with any warranty. Not connected with or approved by the owners of the Amiga and Kickstart names.

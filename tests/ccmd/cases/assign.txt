@@ -1,0 +1,100 @@
+@case assign
+@con FROM NIL:
+MakeDir RAM:x1 RAM:x1/a RAM:x1/b RAM:x1/c
+CD RAM:x1
+Prompt "%R> "
+Assign W: RAM:x1/a
+Assign W:
+Assign W: EXISTS
+Assign W: RAM:x1/a RAM:x1/b
+Assign W: EXISTS
+Assign W: RAM:x1/c ADD
+Assign W: EXISTS
+Assign W: RAM:x1/b REMOVE
+Assign W: EXISTS
+Assign W:
+Assign W: EXISTS
+Echo $Result2
+Assign W: RAM:nothere
+Echo $Result2
+Assign W: RAM:x1/a RAM:nothere
+Assign W: EXISTS
+Assign W: RAM:x1/late DEFER
+Assign W: EXISTS
+MakeDir late
+C:List W:
+Assign W: EXISTS
+Assign W: RAM:x1/late2 PATH
+Assign W: EXISTS
+C:List W:
+Assign W: EXISTS
+Assign W
+Assign W x
+Assign RAM: RAM:x1
+Echo $Result2
+Assign DF0: RAM:x1
+Assign W: RAM:x1/a
+Assign V: W:
+Assign V: EXISTS
+Assign W: REMOVE
+Assign V: EXISTS
+Assign V: REMOVE
+Assign nosuch: REMOVE
+Echo $Result2
+Assign nosuch:
+Echo $Result2
+Assign nosuch: DISMOUNT
+Echo $Result2
+Assign W: RAM:x1/a ADD
+Assign W: EXISTS
+Assign W: RAM:x1/a RAM:x1/b DEFER
+Assign W: RAM:x1/a RAM:x1/b PATH
+Assign W: EXISTS
+Assign W: RAM:x1/a RAM:x1/b ADD
+Assign W: EXISTS
+Assign W: RAM:x1/c REMOVE
+Assign W: EXISTS
+Assign W: RAM:x1/a RAM:x1/b REMOVE
+Assign W: EXISTS
+Assign W: RAM:x1/a DEFER ADD
+Assign W: EXISTS
+Assign W: RAM:x1/a PATH ADD
+Echo x >file
+Assign W: RAM:x1/file
+Echo $Result2
+Assign ""
+Assign : RAM:
+Assign W:x RAM:x1
+Assign W: ""
+Assign W: EXISTS
+Assign W: a
+Assign W: EXISTS
+Assign W:
+Assign W: nosuch:
+Assign w: RAM:x1/a
+Assign W: EXISTS
+Assign W: LIST
+Assign W: DISMOUNT
+Assign W: EXISTS
+Assign RAM: EXISTS
+Assign DF0: EXISTS
+Assign Workbench: EXISTS
+Assign "Ram Disk:" EXISTS
+Assign W: RAM:x1/a DISMOUNT
+Assign C: EXISTS
+Assign LIBS: EXISTS
+Assign HELP: EXISTS
+Assign ?
+W: EXISTS
+Assign W:
+@case assign lists
+@con FROM NIL:
+Prompt "%R> "
+C:Assign T: RAM:T
+Assign
+Assign LIST
+Assign VOLS
+Assign DIRS
+Assign DEVICES
+Assign VOLS DIRS
+Assign VOLS DEVICES

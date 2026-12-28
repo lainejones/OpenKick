@@ -1,0 +1,22 @@
+#ifndef VERSION_H
+#define VERSION_H
+
+/* VERNUM is what the AmigaOS "Version" command compares; VERLABEL is what
+   people see (window titles, About, release names - CI reads it from here).
+   A release candidate has a VERLABEL with a space in it ("1.1 RC1") and a
+   VERSUFFIX (" RC1"), and keeps VERNUM below the version it leads to; CI
+   publishes those as the rolling "rc" pre-release and a final label as a
+   full release tagged v<label>. */
+#define AMIPART_VERNUM   "1.0"
+#define AMIPART_VERLABEL "1.0"
+#define AMIPART_VERSUFFIX ""               /* after the date in $VER */
+#define AMIPART_VERDATE  "26.12.2026"      /* dd.mm.yyyy, update with VERNUM */
+#define AMIPART_VERSION  "V" AMIPART_VERLABEL
+#define AMIPART_VERTITLE "DiskSetup " AMIPART_VERSION
+/* AmigaOS "Version" command string; defined in main.c (kept alive there). */
+#define AMIPART_VERSTRING "$VER: DiskSetup " AMIPART_VERNUM " (" AMIPART_VERDATE ")" AMIPART_VERSUFFIX
+
+/* Defined in build.c, recompiled on every build (see Makefile). */
+extern const char AmiPart_BuildStamp[];
+
+#endif /* VERSION_H */

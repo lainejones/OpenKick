@@ -1,0 +1,5452 @@
+## AmiPart.cd - catalog description (single source of truth for all
+## translatable strings).  CatComp/FlexCat-compatible.
+##
+## Generate the C header:   python3 support/gencat.py header AmiPart.cd ../src/amipart_strings.h
+## Make a translation tmpl:  python3 support/gencat.py ct AmiPart.cd deutsch.ct deutsch
+## Compile a .catalog:        python3 support/gencat.py catalog AmiPart.cd deutsch.ct AmiPart.catalog
+##
+## RULES FOR EDITORS:
+##   * Append new messages at the END OF THIS FILE, never in the middle (not
+##     even at the end of their section) - ids are positional and must stay
+##     stable for existing catalogs.
+##   * Keep printf-style %-placeholders identical in translations.
+##
+#language english
+#version 1
+#name DiskSetup
+;
+;==========================================================================
+; Common / shared
+;==========================================================================
+MSG_OK
+OK
+;
+MSG_CANCEL
+Cancel
+;
+MSG_YES
+Yes
+;
+MSG_NO
+No
+;
+MSG_CONTINUE
+Continue
+;
+MSG_ABORT
+Abort
+;
+MSG_RETRY
+Retry
+;
+MSG_CLOSE
+Close
+;
+MSG_OK_CANCEL
+OK|Cancel
+;
+MSG_YES_NO
+Yes|No
+;
+MSG_CONTINUE_ABORT
+Continue|Abort
+;
+MSG_ERROR_TITLE
+DiskSetup Error
+;
+MSG_WARNING_TITLE
+DiskSetup Warning
+;
+MSG_INFO_TITLE
+DiskSetup
+;
+;==========================================================================
+; main.c - device/unit selection, image-file creation, startup warning
+;==========================================================================
+MSG_MAIN_EXIT_BODY
+Exit DiskSetup?
+;
+MSG_MAIN_MANUAL_DEV
+Manual device name:
+;
+MSG_MAIN_SELECT
+Select
+;
+MSG_MAIN_FILTER
+Filter
+;
+MSG_MAIN_SHOWALL
+Show All
+;
+MSG_MAIN_USE_IMAGE
+Use Image
+;
+MSG_MAIN_QUIT
+Quit
+;
+MSG_MAIN_BACK
+Back
+;
+; Window-title suffixes appended to "AmiPart Vx.y"
+MSG_MAIN_TITLE_SELECT_DEV
+ - Select Device
+;
+MSG_MAIN_TITLE_PROBING_FMT
+ - Probing %s
+;
+MSG_MAIN_TITLE_DASH_FMT
+ - %s
+;
+MSG_MAIN_TESTING_UNIT_FMT
+Testing unit %lu...
+;
+MSG_MAIN_UNIT_FMT
+Unit %lu  %s
+;
+MSG_MAIN_FOUND
+found
+;
+MSG_MAIN_DEVICE_FMT
+Device: %s
+;
+MSG_MAIN_ASL_UNAVAIL
+asl.library not available.\nCannot open file requester.
+;
+MSG_MAIN_ASL_TITLE
+Select or name an image file
+;
+MSG_MAIN_IMG_NOEXIST_FMT
+File \"%s\" does not exist.\nEnter size for the new image:
+;
+MSG_MAIN_SIZE_PROMPT
+Size (e.g. 100M, 2G):
+;
+MSG_MAIN_CREATE
+Create
+;
+MSG_MAIN_NEW_IMAGE_TITLE
+DiskSetup - New Image
+;
+MSG_MAIN_SIZE_MIN
+Size must be at least 512 bytes.
+;
+MSG_MAIN_SIZE_MAX
+Size exceeds the 2 GB dos.library image-file limit.
+;
+MSG_MAIN_IMG_CREATE_FAIL_FMT
+Failed to create image file:\n%s
+;
+MSG_MAIN_WARN_TITLE
+DiskSetup - WARNING
+;
+MSG_MAIN_WARN_BODY
+RELEASE CANDIDATE\nDiskSetup %s  (built %s)\n\nThis is a release candidate: a test version of\nwhat will become the final release. Please\nreport any problem you find. This window will\nnot be shown in the final release.\n\nDiskSetup can modify the partition table\nof your hard drive or other block device.\n\nIncorrect use WILL cause permanent data loss.\n\nMake sure you have a FULL BACKUP of any disk\nyou intend to work with before proceeding.\n\nThe author accepts NO responsibility for\nany loss of data caused by this software.
+;
+MSG_MAIN_WARN_GADGETS
+I have a backup - Continue|Quit
+;
+;==========================================================================
+; cli.c
+;==========================================================================
+MSG_CLI_IMAGE_PATH_BAD
+ERROR: IMAGE path is empty or too long.\n
+;
+MSG_CLI_NEED_DEV_OR_IMAGE
+This command requires DEV <device>:<unit> or IMAGE <path>.\n
+;
+MSG_CLI_DEV_FORMAT_BAD
+ERROR: DEV format must be <device>:<unit> (e.g. uaehf.device:3).\n
+;
+MSG_CLI_CREATE_NEED_IMAGE
+ERROR: CREATE requires IMAGE=<path>.\n
+;
+MSG_CLI_CREATE_NEED_SIZE
+ERROR: CREATE requires SIZE=<n>[K|M|G].\n
+;
+MSG_CLI_SIZE_MIN
+ERROR: SIZE must be at least 512 bytes.\n
+;
+MSG_CLI_SIZE_MAX
+ERROR: SIZE exceeds the 2 GB dos.library image-file limit.\n
+;
+MSG_CLI_CREATING_IMAGE
+Creating image \"%s\" (%s)...\n
+;
+MSG_CLI_CREATE_IMAGE_FAIL
+ERROR: failed to create image file.\n
+;
+MSG_CLI_PROMPT_YN_FORCED
+%s (Y/N): Y\n
+;
+MSG_CLI_PROMPT_YN
+%s (Y/N): 
+;
+MSG_CLI_DEVICE_LINE_BRAND
+Device : %s unit %lu  [%s  %s]\n
+;
+MSG_CLI_DEVICE_LINE
+Device : %s unit %lu  [%s]\n
+;
+MSG_CLI_NO_BLOCK_DEVS
+No block devices found.\n
+;
+MSG_CLI_BLOCK_DEVS_COUNT
+Block devices: %u\n\n
+;
+MSG_CLI_PROBING_UNITS
+  Probing units for %s...\n
+;
+MSG_CLI_NO_UNITS_FOUND
+  (no units found)\n
+;
+MSG_CLI_OPENING
+Opening %s unit %lu...\n
+;
+MSG_CLI_CANNOT_OPEN
+ERROR: Cannot open %s unit %lu.\n
+;
+MSG_CLI_OUT_OF_MEMORY
+ERROR: Out of memory.\n
+;
+MSG_CLI_SMART_NO_SCSICMD
+ERROR: Device does not support HD_SCSICMD (not a SCSI device).\n
+;
+MSG_CLI_SMART_CMD_FAILED
+ERROR: SMART command failed  (io_Error=%d, scsi_Status=%u).\nThe drive may not support SMART or ATA PASS-THROUGH.\n
+;
+MSG_CLI_SMART_HDR_BRAND
+SMART - %s  (revision %u)\n\n
+;
+MSG_CLI_SMART_HDR
+SMART - %s unit %lu  (revision %u)\n\n
+;
+MSG_CLI_SMART_TABLE_HDR
+ID  Attribute                 Cur Wst Raw\n
+;
+MSG_CLI_SMART_TABLE_SEP
+--- ------------------------- --- --- ----------\n
+;
+MSG_CLI_SMART_PREFAIL
+ PRE-FAIL
+;
+MSG_CLI_NO_RDB_FOUND
+No valid RDB found.\n
+;
+MSG_CLI_INFO_GEOMETRY
+Geometry   : %lu cyls x %lu heads x %lu sectors  (%s)\n
+;
+MSG_CLI_INFO_RDB_BLOCKS
+RDB blocks : %lu-%lu  |  Partition area: cyls %lu-%lu\n
+;
+MSG_CLI_INFO_PARTITIONS
+\nPartitions : %u\n
+;
+MSG_CLI_INFO_PART_ROW
+  %2u: %-6s  cyls %4lu-%4lu  %-8s  pri %4ld  %s\n
+;
+MSG_CLI_INFO_FILESYSTEMS
+\nFilesystems: %u\n
+;
+MSG_CLI_NO_RDB_NOTHING_BACKUP
+ERROR: No valid RDB found. Nothing to backup.\n
+;
+MSG_CLI_READING_RDB_BLOCK
+Reading RDB block %lu... 
+;
+MSG_CLI_FAILED
+FAILED.\n
+;
+MSG_CLI_OK
+OK.\n
+;
+MSG_CLI_SAVING_TO
+Saving to %s... 
+;
+MSG_CLI_FAILED_CREATE_FILE
+FAILED (cannot create file).\n
+;
+MSG_CLI_FAILED_WRITE_ERROR
+FAILED (write error).\n
+;
+MSG_CLI_RESTORE_WARNING
+WARNING: This will OVERWRITE the RDB header block (block 0-15) on the disk!\nRestoring an incorrect backup WILL cause data loss.\n\n
+;
+MSG_CLI_ASK_RESTORE
+Are you sure you want to restore?
+;
+MSG_CLI_CANNOT_OPEN_FILE
+ERROR: Cannot open \"%s\".\n
+;
+MSG_CLI_FILESIZE_NE_BLOCKSIZE
+ERROR: File size (%ld) != block size (%lu). Aborted.\n
+;
+MSG_CLI_FILE_READ_ERROR
+ERROR: File read error.\n
+;
+MSG_CLI_LAST_CHANCE_BLOCK0
+LAST CHANCE: Write backup to block 0 of %s unit %lu?
+;
+MSG_CLI_ABORTED
+Aborted.\n
+;
+MSG_CLI_WRITING_BLOCK0
+Writing block 0... 
+;
+MSG_CLI_RDB_RESTORED_REBOOT
+RDB restored. Please reboot.\n
+;
+MSG_CLI_CANNOT_READ_RDSK
+ERROR: Cannot read RDSK block.\n
+;
+MSG_CLI_BACKING_UP_BLOCKS
+Backing up %lu blocks (%lu-%lu) to %s...\n
+;
+MSG_CLI_CANNOT_CREATE_FILE
+ERROR: Cannot create file.\n
+;
+MSG_CLI_WRITE_ERROR_HEADER
+ERROR: Write error (header).\n
+;
+MSG_CLI_WRITE_ERROR_AT_BLOCK
+ERROR: Write error at block %lu.\n
+;
+MSG_CLI_EXT_BACKUP_SAVED
+Extended backup saved: %lu blocks (%lu-%lu).\n
+;
+MSG_CLI_RESTOREEXT_WARNING
+WARNING: This will OVERWRITE multiple RDB blocks on the disk!\nAn incorrect backup WILL destroy the disk layout.\n\n
+;
+MSG_CLI_NOT_VALID_EXT_BACKUP
+ERROR: Not a valid extended RDB backup.\n
+;
+MSG_CLI_BLOCKSIZE_MISMATCH_ABORT
+ERROR: Block size mismatch. Aborted.\n
+;
+MSG_CLI_FILESIZE_MISMATCH_CORRUPT
+ERROR: File size mismatch - backup may be corrupt. Aborted.\n
+;
+MSG_CLI_LAST_CHANCE_BLOCKS
+LAST CHANCE: Write %lu blocks (%lu-%lu) to %s unit %lu?
+;
+MSG_CLI_READ_ERROR_AT_OFFSET
+ERROR: Read error at offset %lu.\n
+;
+MSG_CLI_WRITE_FAILED_AT_BLOCK
+ERROR: Write failed at block %lu.\n
+;
+MSG_CLI_EXT_RESTORE_COMPLETE
+Extended restore complete: %lu blocks written.\n
+;
+MSG_CLI_REBOOT_TO_TAKE_EFFECT
+Please reboot for changes to take effect.\n
+;
+MSG_CLI_ADDPART_NEED_NAME
+ADDPART requires NAME=<drivename>.\n
+;
+MSG_CLI_ADDPART_NAME_EMPTY
+ADDPART: NAME is empty.\n
+;
+MSG_CLI_ADDPART_NEED_LOW
+ADDPART requires LOW=.\n
+;
+MSG_CLI_ADDPART_NEED_HIGH
+ADDPART requires HIGH=.\n
+;
+MSG_CLI_ADDPART_BAD_TYPE
+ADDPART: unrecognised TYPE.\n
+;
+MSG_CLI_NO_RDB_RUN_INIT
+ERROR: No valid RDB found. Run INIT NEW first.\n
+;
+MSG_CLI_PART_TABLE_FULL
+ERROR: Partition table full.\n
+;
+MSG_CLI_HIGH_INVALID
+ERROR: HIGH value invalid or size too small.\n
+;
+MSG_CLI_LOW_GT_HIGH
+ERROR: LOW > HIGH.\n
+;
+MSG_CLI_LOW_BELOW_RESERVED
+ERROR: LOW %lu below reserved area (lo_cyl=%lu).\n
+;
+MSG_CLI_HIGH_EXCEEDS_DISK
+ERROR: HIGH %lu exceeds disk (hi_cyl=%lu).\n
+;
+MSG_CLI_CYLS_OVERLAP
+ERROR: cyls %lu-%lu overlap partition %s (%lu-%lu).\n
+;
+MSG_CLI_ADDING_PART
+Adding: %-6s  cyls %lu-%lu  %s  (%s)\n
+;
+MSG_CLI_WRITE_RDB_PROMPT
+Write RDB? (%u partition(s), %u filesystem(s))
+;
+MSG_CLI_ABORTED_NO_CHANGES
+Aborted. No changes written.\n
+;
+MSG_CLI_WRITING_RDB
+Writing RDB... 
+;
+MSG_CLI_VOLNAME_IGNORED
+VOLNAME ignored: image files can't be OS-formatted.\n
+;
+MSG_CLI_FORMATTED_AS
+Formatted %s as \"%s\".\n
+;
+MSG_CLI_FORMAT_FAILED
+Format failed: %s\n
+;
+MSG_CLI_ADDFS_NEED_TYPE
+ADDFS requires TYPE=<dostype>.\n
+;
+MSG_CLI_FS_TABLE_FULL
+ERROR: Filesystem table full.\n
+;
+MSG_CLI_LOADING
+Loading %s... 
+;
+MSG_CLI_FAILED_OPEN_FILE
+FAILED (cannot open file).\n
+;
+MSG_CLI_FAILED_EMPTY_SEEK
+FAILED (empty or seek error).\n
+;
+MSG_CLI_FAILED_OUT_OF_MEMORY
+FAILED (out of memory).\n
+;
+MSG_CLI_FAILED_READ_ERROR
+FAILED (read error).\n
+;
+MSG_CLI_OK_SIZE
+OK (%s)\n
+;
+MSG_CLI_ADDING_FS_VER
+Adding FS: %s  v%lu.%lu\n
+;
+MSG_CLI_ADDING_FS
+Adding FS: %s\n
+;
+MSG_CLI_ERR_NO_RDB_FOUND
+ERROR: No valid RDB found.\n
+;
+MSG_CLI_VERIFY_NEED_FILE
+VERIFY requires a FILE path.\n
+;
+MSG_CLI_CANNOT_OPEN_BACKUP
+ERROR: Cannot open backup file.\n
+;
+MSG_CLI_FILESIZE_NE_BLOCKSIZE2
+ERROR: File size (%ld) != block size (%lu).\n
+;
+MSG_CLI_CANNOT_READ_RDB_DISK
+ERROR: Cannot read RDB block from disk.\n
+;
+MSG_CLI_VERIFY_MATCH
+VERIFY: MATCH - backup matches RDB block on disk.\n
+;
+MSG_CLI_VERIFY_MISMATCH
+VERIFY: MISMATCH - %lu byte(s) differ, first at offset %lu.\n
+;
+MSG_CLI_VERIFYEXT_NEED_FILE
+VERIFYEXT requires a FILE path.\n
+;
+MSG_CLI_NOT_VALID_ERDB
+ERROR: Not a valid ERDB backup (bad magic/version).\n
+;
+MSG_CLI_BLOCKSIZE_MISMATCH_DETAIL
+ERROR: Block size mismatch: backup=%lu, device=%lu.\n
+;
+MSG_CLI_UNREASONABLE_BLOCK_COUNT
+ERROR: Unreasonable block count in header.\n
+;
+MSG_CLI_VERIFYING_BLOCKS
+Verifying %lu blocks from block %lu...\n
+;
+MSG_CLI_BLK_FILE_READ_ERROR
+  Blk %lu: FILE READ ERROR\n
+;
+MSG_CLI_BLK_DISK_READ_ERROR
+  Blk %lu: DISK READ ERROR\n
+;
+MSG_CLI_BLK_MATCH
+  Blk %lu: MATCH\n
+;
+MSG_CLI_BLK_MISMATCH
+  Blk %lu: MISMATCH  %lu byte(s), first @ 0x%04lX\n
+;
+MSG_CLI_VERIFY_PASS
+VERIFY: PASS  All %lu blocks match.\n
+;
+MSG_CLI_VERIFY_FAIL
+VERIFY: FAIL  %lu/%lu blocks have differences.\n
+;
+MSG_CLI_DELPART_NEED_NAME
+DELPART requires NAME=<drivename>.\n
+;
+MSG_CLI_DELPART_NAME_EMPTY
+DELPART: NAME is empty.\n
+;
+MSG_CLI_DELETE_CONFIRM
+Delete: %-6s  cyls %lu-%lu  - are you sure?
+;
+MSG_CLI_UNMOUNTED
+%s unmounted.\n
+;
+MSG_CLI_STILL_MOUNTED
+%s still mounted (%s); reboot to free it.\n
+;
+MSG_CLI_PART_NOT_FOUND
+ERROR: Partition \"%s\" not found.\n
+;
+MSG_CLI_INIT_EXISTING_RDB
+WARNING: existing RDB found  (%lu cylinders, %u partition(s)).\n
+;
+MSG_CLI_INIT_Q_DESTROY
+Destroy existing RDB and write a new one?
+;
+MSG_CLI_INIT_Q_NEW
+Write new RDB?
+;
+MSG_CLI_CANNOT_READ_GEOMETRY
+ERROR: Cannot read disk geometry.\n
+;
+MSG_CLI_GEOMETRY_LINE
+Geometry : %lu cyls x %lu heads x %lu sectors  (%s)\n
+;
+MSG_CLI_RDB_WRITTEN_NO_PARTS
+RDB written. No partitions yet.\n
+;
+MSG_CLI_NO_RDB_USE_INIT
+ERROR: No valid RDB found. Use INIT NEW first.\n
+;
+MSG_CLI_RDB_INVALID_GEOMETRY
+ERROR: RDB has invalid geometry (heads or sectors = 0).\n
+;
+MSG_CLI_CANNOT_DETERMINE_SIZE
+ERROR: Cannot determine actual disk size.\n
+;
+MSG_CLI_NEWGEO_COMPARE
+RDB geometry : %lu cylinders  (%s)\nDisk reports : %lu cylinders  (%s)\n
+;
+MSG_CLI_NEWGEO_NO_UPDATE
+Disk is not larger than RDB geometry. No update needed.\n
+;
+MSG_CLI_NEWGEO_CHANGE
+Cylinder count will change: %lu -> %lu\n
+;
+MSG_CLI_NEWGEO_ASK_UPDATE
+Update RDB cylinder count?
+;
+MSG_CLI_WRITING_UPDATED_RDB
+Writing updated RDB... 
+;
+MSG_CLI_RDB_UPDATED_CYLS
+RDB updated to %lu cylinders (%s).\n
+;
+MSG_CLI_INIT_UNKNOWN_MODE
+INIT: unknown mode \"%s\". Use NEW or NEWGEO.\n
+;
+MSG_CLI_CANCELLED
+\n** Cancelled.\n
+;
+MSG_CLI_PROGRESS_PCT
+  %lu%% (%lu / %lu blocks)\n
+;
+MSG_CLI_PROGRESS_BLOCKS
+  %lu blocks copied\n
+;
+MSG_CLI_IMAGEOUT_LARGE_WARN
+WARNING: source is %s (>2 GB).\n  Destination filesystem must support large files\n  (SFS, PFS3, FFS-NSD or FFS post-OS3.5) - older\n  FFS will fail near the 2 GB mark.\n
+;
+MSG_CLI_SOURCE_SIZE
+Source size: %s\n
+;
+MSG_CLI_WRITING_IMAGE_TO
+Writing image to: %s\n
+;
+MSG_CLI_DUMP_FAILED
+ERROR: dump failed: %s\n
+;
+MSG_CLI_UNKNOWN
+(unknown)
+;
+MSG_CLI_DONE
+Done.\n
+;
+MSG_CLI_IMAGEIN_WARNING
+WARNING: This will OVERWRITE the destination from block 0.\nAll existing partitions and data on the target will be lost.\n\n
+;
+MSG_CLI_READING_IMAGE_FROM
+Reading image from: %s\n
+;
+MSG_CLI_RESTORE_FAILED
+ERROR: restore failed: %s\n
+;
+MSG_CLI_DONE_REBOOT
+Done. A reboot may be required for the new layout.\n
+;
+;
+;==========================================================================
+; devices.c - device version display + unit description lines
+;==========================================================================
+MSG_DEV_VERSION_FMT
+v%u.%u
+;
+MSG_DEV_SIZE_MB_FMT
+ (%lu MB)
+;
+MSG_DEV_UNIT_BRAND2_SIZE_FMT
+Unit %lu   %s %s   %s
+;
+MSG_DEV_UNIT_BRAND1_SIZE_FMT
+Unit %lu   %s   %s
+;
+MSG_DEV_UNIT_BRAND2_FMT
+Unit %lu   %s %s
+;
+MSG_DEV_UNIT_BRAND1_FMT
+Unit %lu   %s
+;
+MSG_DEV_UNIT_SIZE_FMT
+Unit %lu   %s
+;
+MSG_DEV_UNIT_FMT
+Unit %lu
+;
+;==========================================================================
+; partview.c
+;==========================================================================
+MSG_PV_COL_DRIVE
+Drive
+;
+MSG_PV_COL_LOCYL
+Lo Cyl
+;
+MSG_PV_COL_HICYL
+Hi Cyl
+;
+MSG_PV_COL_FILESYSTEM
+FileSystem
+;
+MSG_PV_COL_SIZE
+Size
+;
+MSG_PV_COL_BOOT
+Boot
+;
+MSG_PV_NONE
+(none)
+;
+MSG_PV_REBOOT_LATER
+Reboot|Later
+;
+MSG_PV_PLEASE_WAIT
+Please wait
+;
+MSG_PV_REBOOTING
+Rebooting the system...
+;
+MSG_PV_MAP_NO_RDB
+No RDB - use Init RDB to create partitions
+;
+MSG_PV_CYL_FMT
+Cyl %lu
+;
+MSG_PV_MAP_HINT
+drag edges to resize  ·  drag body to move  ·  drag free area to add
+;
+MSG_PV_DRAG_INFO_FMT
+%s: Cyl %lu - %lu  (%s)
+;
+MSG_PV_NEW_INFO_FMT
+New: Cyl %lu - %lu  (%s)
+;
+MSG_PV_UNKNOWN
+unknown
+;
+MSG_PV_INFO_LINE1_MODEL
+Device: %s/%lu    Size: %s    Model: %s
+;
+MSG_PV_INFO_LINE1
+Device: %s/%lu    Size: %s
+;
+MSG_PV_INFO_GEOMETRY_FMT
+Geometry: %lu x %lu x %lu  (CYL x HD x SEC)
+;
+MSG_PV_INFO_GEOM_UNKNOWN
+Geometry: unknown
+;
+MSG_PV_INFO_RDB_FMT
+RDB: %u partition%s      Free: %s
+;
+MSG_PV_INFO_RDB_NOTFOUND
+RDB: Not found
+;
+MSG_PV_MENU_ABOUT
+About...
+;
+MSG_PV_MENU_ADVANCED
+Advanced
+;
+MSG_PV_MENU_BACKUP_RDB
+Backup RDB Block
+;
+MSG_PV_MENU_RESTORE_RDB
+Restore RDB Block
+;
+MSG_PV_MENU_EXT_BACKUP
+Extended Backup...
+;
+MSG_PV_MENU_EXT_RESTORE
+Extended Restore...
+;
+MSG_PV_MENU_VERIFY_RDB
+Verify RDB Block...
+;
+MSG_PV_MENU_VERIFY_EXT
+Verify Extended...
+;
+MSG_PV_MENU_INTEGRITY
+RDB Integrity Check
+;
+MSG_PV_MENU_DUMP_IMAGE
+Dump Disk to Image...
+;
+MSG_PV_MENU_RESTORE_IMAGE
+Restore Image to Disk...
+;
+MSG_PV_MENU_HEALTH
+Health
+;
+MSG_PV_MENU_SMART
+SMART Status
+;
+MSG_PV_MENU_BADBLOCK
+Bad Block Scan...
+;
+MSG_PV_MENU_DEBUG
+Debug
+;
+MSG_PV_MENU_VIEW_RDB
+View RDB Block
+;
+MSG_PV_MENU_RAW_SCAN
+Raw Block Scan...
+;
+MSG_PV_MENU_HEX_DUMP
+Hex Dump Blocks...
+;
+MSG_PV_MENU_RAW_READ
+Raw Disk Read...
+;
+MSG_PV_MENU_CHECK_FFS
+Check FFS Root...
+;
+MSG_PV_FMT_SKIPPED_IMAGE
+%s: format skipped (image file).\n
+;
+MSG_PV_FMT_FORMATTED
+%s: formatted as \"%s\".\n
+;
+MSG_PV_FMT_FAILED
+%s: format failed - %s\n
+;
+MSG_PV_TITLE_UNIT_FMT
+ - %s unit %lu%s
+;
+MSG_PV_TITLE_UNSAVED
+  -  UNSAVED CHANGES (Write to save)
+;
+MSG_PV_UNMOUNTED
+%s: unmounted.\n
+;
+MSG_PV_STILL_MOUNTED
+%s: still mounted - %s\n
+;
+MSG_PV_BTN_INITRDB
+Init RDB
+;
+MSG_PV_BTN_ADD
+Add
+;
+MSG_PV_BTN_EDIT
+Edit
+;
+MSG_PV_BTN_DELETE
+Delete
+;
+MSG_PV_BTN_MOVE
+Move
+;
+MSG_PV_BTN_FILESYS
+FileSys
+;
+MSG_PV_BTN_WRITE
+Write
+;
+MSG_PV_BTN_BACK
+Back
+;
+MSG_PV_CHK_LASTDISK
+Last Disk
+;
+MSG_PV_CHK_LASTLUN
+Last LUN
+;
+MSG_PV_UNSAVED_BODY
+You have unsaved changes.\nWrite partition table to disk?
+;
+MSG_PV_WRITE_DISCARD_CANCEL
+Write|Discard|Cancel
+;
+MSG_PV_REBOOT_WRITTEN
+Partition table written.\nReboot now for changes to take effect.
+;
+MSG_PV_WRITE_FAILED_FMT
+Write failed (err %d)!\nCheck device and try again.
+;
+MSG_PV_REBOOT_LAYOUT
+Disk layout has changed.\nReboot now for changes to take effect.
+;
+MSG_PV_EXIT_BODY
+Exit DiskSetup?
+;
+MSG_PV_NORESIZE_START_TITLE
+Cannot Resize From Start
+;
+MSG_PV_NORESIZE_START_BODY
+Filesystem resize is only possible when\nthe start cylinder is left unchanged.\n\nTo grow a partition, drag the right edge instead.
+;
+MSG_PV_DLG_EDIT_PART
+Edit Partition
+;
+MSG_PV_DLG_ADD_PART
+Add Partition
+;
+MSG_PV_RESIZE_GROWN_BODY
+Partition %s has been grown.\nResize filesystem to use the new space?\n\n(\"Grow without resize\" extends the partition\nbut leaves the filesystem unchanged - the\nfilesystem will NOT mount until the root block\nis moved, so DATA WILL BE LOST.)
+;
+MSG_PV_RESIZE_GROW_GADGETS
+Resize|Cancel|     Grow without resize     
+;
+MSG_PV_RESIZE_SHRUNK_BODY
+Partition %s has been shrunk or moved.\nALL EXISTING DATA WILL BE LOST!\nKeep this change?
+;
+MSG_PV_RESIZE_SHRUNK_GADGETS
+Yes, destroy data|Cancel
+;
+MSG_PV_RESIZE_TITLE
+Resize Partition
+;
+MSG_PV_INIT_DRIVER_WARN
+\nDrive reports %s, driver reports %s.\nDriver may be limited (old scsi.device?).\nI/O beyond driver limit may fail.
+;
+MSG_PV_INIT_HAS_RDB_BODY
+Disk already has an RDB with %u partition%s.\n\nDevice geometry: %lu cyl x %lu hd x %lu sec\nRDB geometry:    %lu cyl x %lu hd x %lu sec\n\nRe-init: wipe all partitions, create fresh RDB.\nUpdate Geometry (EXPERIMENTAL): keep partitions,\n  update RDB to match device size.\nManual...: enter geometry by hand.%s
+;
+MSG_PV_INIT_TITLE
+Init RDB
+;
+MSG_PV_INIT_HAS_RDB_GADGETS
+Re-init|Update Geometry|Manual...|Cancel
+;
+MSG_PV_INIT_NO_RDB_BODY
+Create a new RDB on this disk?\nAll existing data will be lost.\n\nManual...: enter geometry by hand.%s
+;
+MSG_PV_INIT_NO_RDB_GADGETS
+Yes|Manual...|No
+;
+MSG_PV_DELETE_BODY
+Delete partition %s?\nAll data on this partition will be lost!
+;
+MSG_PV_DELETE_TITLE
+Delete Partition
+;
+MSG_PV_NO_RDB_INIT_FIRST
+No RDB found.\nInit RDB first.
+;
+MSG_PV_WRITE_CONFIRM_BODY
+Write partition table to disk?\nAll existing data may be lost!
+;
+MSG_PV_WRITE_CANCEL
+Write|Cancel
+;
+MSG_PV_OVERFLOW_INCREASE_BODY
+Metadata overflow:\nneed %lu blocks, only %lu available\n(lo_cyl=%lu, %lu blks/cyl).\n\nIncrease reserved area to lo_cyl=%lu\nand write now?
+;
+MSG_PV_OVERFLOW_INCREASE_GADGETS
+Increase & Write|Cancel
+;
+MSG_PV_WRITE_FAILED_LOCYL
+Write failed after lo_cyl increase (err %d).
+;
+MSG_PV_OVERFLOW_BLOCKED
+Metadata overflow: need lo_cyl=%lu,\nbut %s starts at cyl %lu.\n\nMove %s to cyl %lu or later first.
+;
+MSG_PV_OVERFLOW_PLAIN
+Metadata overflow: need %lu blocks, only %lu available.
+;
+MSG_PV_VERIFY_FAIL_FMT
+Verify fail blk %lu off %lu\nW:%02X%02X%02X%02X R:%02X%02X%02X%02X
+;
+MSG_PV_MBR_FOUND_BODY
+PC partition table (MBR) found on block 0.\nErase it?
+;
+MSG_PV_MBR_ERASE_KEEP
+Erase|Keep
+;
+;==========================================================================
+; partview_dialogs.c
+;==========================================================================
+MSG_DLG_RESERVED_BLKS
+Reserved Blks
+;
+MSG_DLG_INTERLEAVE
+Interleave
+;
+MSG_DLG_BUFFERS
+Buffers
+;
+MSG_DLG_BUF_MEM_TYPE
+Buf Mem Type
+;
+MSG_DLG_BUFMEM_ANY
+Any
+;
+MSG_DLG_BUFMEM_PUBLIC
+Public
+;
+MSG_DLG_BUFMEM_CHIP
+Chip
+;
+MSG_DLG_BUFMEM_FAST
+Fast
+;
+MSG_DLG_BUFMEM_24BIT_DMA
+24-bit DMA
+;
+MSG_DLG_BOOT_BLOCKS
+Boot Blocks
+;
+MSG_DLG_MAXTRANSFER
+MaxTransfer
+;
+MSG_DLG_MASK
+Mask
+;
+MSG_DLG_CONTROL
+Control
+;
+MSG_DLG_DEV_FLAGS
+Dev Flags
+;
+MSG_DLG_ADV_TITLE
+Advanced Partition Settings
+;
+MSG_DLG_NAME
+Name
+;
+MSG_DLG_CYLINDER
+Cylinder
+;
+MSG_DLG_LOCYL_FMT
+Lo: %lu
+;
+MSG_DLG_SIZE_MB
+Size (MB)
+;
+MSG_DLG_FILESYSTEM
+FileSystem
+;
+MSG_DLG_BLOCK_SIZE
+Block Size
+;
+MSG_DLG_BOOT_PRIORITY
+Boot Priority
+;
+MSG_DLG_BOOTABLE
+Bootable
+;
+MSG_DLG_AUTOMOUNT
+Automount
+;
+MSG_DLG_DIRECT_SCSI
+Direct SCSI
+;
+MSG_DLG_SYNC_SCSI
+Sync SCSI
+;
+MSG_DLG_VOLUME_NAME
+Volume name
+;
+MSG_DLG_VOLNAME_DEFAULT
+Empty
+;
+MSG_DLG_DO_NOT_FORMAT
+Do not format
+;
+MSG_DLG_ADVANCED
+Advanced...
+;
+MSG_DLG_WARN_SUFFIX
+ - Warning
+;
+MSG_DLG_DESTROY_BODY
+Changing the filesystem or block size\nwill DESTROY ALL DATA on %s.\n\nContinue?
+;
+MSG_DLG_DESTROY_GADGETS
+Yes, destroy data|Cancel
+;
+MSG_DLG_REBOOT_BODY
+Filesystem or block size changed.\nA reboot is required for this\npartition to be recognised correctly.
+;
+MSG_DLG_ABOUT_PREFIX
+About 
+;
+MSG_DLG_ABOUT_BODY
+DiskSetup %s\nBuilt: %s\nPartitions and formats hard drives. Part of OpenKick.\n\nBased on AmiPart 1.0 by John Hertell\nMIT License \xa9 2026 John Hertell\nhttps://github.com/ChuckyGang/AmiPart
+;
+MSG_DLG_CYLINDERS
+Cylinders
+;
+MSG_DLG_HEADS
+Heads
+;
+MSG_DLG_SECTORS_TRK
+Sectors/Trk
+;
+MSG_DLG_SIZE_EG
+Size (e.g. 2G)
+;
+MSG_DLG_CALC
+Calc
+;
+MSG_DLG_GEOM_TITLE
+Manual Geometry Entry
+;
+MSG_DLG_GEOM_WARN1
+WARNING: Incorrect values may cause data loss.
+;
+MSG_DLG_GEOM_WARN2
+Use only when automatic detection fails.
+;
+;
+;==========================================================================
+; partview_fs.c
+;==========================================================================
+MSG_FS_NULL_DRIVER
+NULL driver
+;
+MSG_FS_ERROR_TITLE
+Error
+;
+MSG_FS_CANNOT_OPEN
+Cannot open file.
+;
+MSG_FS_FILE_SIZE_BAD
+File is empty or too large\n(limit: 1 MB).
+;
+MSG_FS_FILE_READ_ERR
+File read error.
+;
+MSG_FS_DOSTYPE_LBL
+DosType
+;
+MSG_FS_FILE_LBL
+File
+;
+MSG_FS_BROWSE
+Browse...
+;
+MSG_FS_NULL_DRIVER_CB
+NULL driver (no code)
+;
+MSG_FS_EDIT_TITLE
+Edit FileSystem Driver
+;
+MSG_FS_ADD_TITLE
+Add FileSystem Driver
+;
+MSG_FS_SELECT_DRIVER
+Select FileSystem Driver
+;
+MSG_FS_ADD
+Add
+;
+MSG_FS_EDIT
+Edit
+;
+MSG_FS_DELETE
+Delete
+;
+MSG_FS_DONE
+Done
+;
+MSG_FS_MGR_TITLE
+FileSystem Drivers
+;
+MSG_FS_LIST_HEADER
+DosType       Version   Code
+;
+MSG_FS_DELETE_INUSE_FMT
+Filesystem %s is in use by:\n%s\n\nThose partitions keep their DosType and\nwill need this driver in ROM or L: to mount.\nDelete anyway?
+;
+MSG_FS_DELETE_CONFIRM_FMT
+Delete filesystem driver %s?
+;
+MSG_FS_DELETE_TITLE
+Delete FS Driver
+;
+;
+;==========================================================================
+; partview_image.c
+;==========================================================================
+MSG_IMG_PROGRESS_PCT_FMT
+%lu / %lu blocks  (%lu%%)
+;
+MSG_IMG_PROGRESS_COPIED_FMT
+%lu blocks copied
+;
+MSG_IMG_DUMP_TITLE
+Dump Disk to Image
+;
+MSG_IMG_DEV_NOT_ACCESSIBLE
+Device is not accessible.
+;
+MSG_IMG_DUMP_LARGE_WARN_FMT
+This disk is %s - larger than 2 GB.\n\nThe destination filesystem MUST support files\nlarger than 2 GB (SFS, PFS3, FFS-NSD or\nFFS post-OS3.5).  On older FFS the dump will\nstop with a write error near the 2 GB mark.\n\nContinue?
+;
+MSG_IMG_DUMP_WARN_TITLE
+Dump Disk to Image - WARNING
+;
+MSG_IMG_CONTINUE_CANCEL
+Continue|Cancel
+;
+MSG_IMG_ASL_UNAVAIL
+asl.library not available.\nCannot open file requester.
+;
+MSG_IMG_SAVE_REQ_TITLE
+Save Disk Image
+;
+MSG_IMG_DUMP_PROGRESS_TITLE_FMT
+Dumping to %s
+;
+MSG_IMG_DUMP_OK_FMT
+Image written to:\n%s
+;
+MSG_IMG_DUMP_CANCELLED_FMT
+Dump cancelled.\n\nThe partial file at:\n%s\nhas been left on disk.
+;
+MSG_IMG_DUMP_FAILED_FMT
+Dump failed:\n%s
+;
+MSG_IMG_UNKNOWN_ERROR
+(unknown error)
+;
+MSG_IMG_RESTORE_TITLE
+Restore Image to Disk
+;
+MSG_IMG_RESTORE_WARN_TITLE
+Restore Image to Disk - WARNING
+;
+MSG_IMG_RESTORE_WARN_BODY
+WARNING: This will OVERWRITE every block of the\ndestination starting at block 0 with the contents\nof the chosen image file.\n\nExisting partitions, filesystems and ALL DATA will\nbe destroyed.  Make sure the image is correct for\nthis disk.\n\nAre you absolutely sure?
+;
+MSG_IMG_RESTORE_WARN_GADGETS
+Yes, restore|Cancel
+;
+MSG_IMG_LOAD_REQ_TITLE
+Select Image File to Restore
+;
+MSG_IMG_RESTORE_PROGRESS_TITLE_FMT
+Restoring from %s
+;
+MSG_IMG_RESTORE_OK
+Image written to disk.\n\nReboot may be required for the new\npartition layout to be picked up.
+;
+MSG_IMG_RESTORE_CANCELLED
+Restore cancelled.\n\nWARNING: the destination disk has been\npartially overwritten and is in an\ninconsistent state.
+;
+MSG_IMG_RESTORE_FAILED_FMT
+Restore failed:\n%s
+;
+;
+;==========================================================================
+; script.c
+;==========================================================================
+MSG_SCR_ERROR_LINE_FMT
+ERROR line %lu: %s\n
+;
+MSG_SCR_WARNING_LINE_FMT
+WARNING line %lu: %s\n
+;
+MSG_SCR_YN_FORCE_FMT
+%s (Y/N): Y\n
+;
+MSG_SCR_YN_PROMPT_FMT
+%s (Y/N): 
+;
+MSG_SCR_OPEN_BRAND_SIZE_FMT
+  %s  %s\n
+;
+MSG_SCR_OPEN_SIZE_FMT
+  %s\n
+;
+MSG_SCR_EXISTING_RDB_FMT
+  Existing RDB: %lu cylinders, %u partition(s), %u filesystem(s).\n
+;
+MSG_SCR_NO_RDB_FOUND
+  No RDB found.\n
+;
+MSG_SCR_PREV_UNSAVED
+Previous device had unsaved changes.
+;
+MSG_SCR_OPENING_IMAGE_FMT
+Opening image file \"%s\"...\n
+;
+MSG_SCR_CANNOT_OPEN_IMAGE
+Cannot open image file.
+;
+MSG_SCR_OPEN_USAGE
+OPEN requires <device> <unit> or FILE <path>
+;
+MSG_SCR_OPENING_DEV_FMT
+Opening %s unit %lu...\n
+;
+MSG_SCR_CANNOT_OPEN_DEV
+Cannot open device.
+;
+MSG_SCR_CREATE_USAGE
+CREATE requires FILE <path> SIZE=<n>[K|M|G]
+;
+MSG_SCR_CREATE_NEED_SIZE
+CREATE requires SIZE=<n>[K|M|G]
+;
+MSG_SCR_CREATE_SIZE_MIN
+CREATE SIZE must be at least 512 bytes.
+;
+MSG_SCR_CREATE_SIZE_MAX
+CREATE SIZE exceeds the 2 GB dos.library image-file limit.
+;
+MSG_SCR_CREATING_IMAGE_FMT
+Creating image file \"%s\" (%s)...\n
+;
+MSG_SCR_CANNOT_CREATE_IMAGE
+Cannot create image file.
+;
+MSG_SCR_INIT_USAGE
+INIT requires NEW or NEWGEO.
+;
+MSG_SCR_NO_DEV_OPEN
+No device open. Use OPEN first.
+;
+MSG_SCR_INIT_EXISTING_RDB_FMT
+WARNING line %lu: existing RDB found (%lu cylinders, %u partition(s)).\n
+;
+MSG_SCR_INIT_DESTROY_ASK
+Destroy existing RDB and write a new one?
+;
+MSG_SCR_ABORTED
+Aborted.\n
+;
+MSG_SCR_CANNOT_READ_GEO
+Cannot read disk geometry.
+;
+MSG_SCR_RDB_INIT_FMT
+  RDB initialised: %lu cyls x %lu heads x %lu sectors  (%s)\n
+;
+MSG_SCR_NO_RDB_INIT
+No RDB. Use INIT NEW first.
+;
+MSG_SCR_RDB_GEO_INVALID
+RDB geometry invalid (heads/sectors = 0).
+;
+MSG_SCR_CANNOT_DET_SIZE
+Cannot determine disk size.
+;
+MSG_SCR_NEWGEO_NOCHANGE_FMT
+  Disk not larger than RDB (%lu cyls / %s vs %lu cyls / %s). No change.\n
+;
+MSG_SCR_NEWGEO_CHANGE_FMT
+  Geometry: %lu cyls (%s)  ->  %lu cyls (%s)\n
+;
+MSG_SCR_INIT_UNKNOWN_MODE
+INIT: unknown mode. Use NEW or NEWGEO.
+;
+MSG_SCR_PART_TABLE_FULL
+Partition table full.
+;
+MSG_SCR_ADDPART_NEED_NAME
+ADDPART requires NAME=<drivename>.
+;
+MSG_SCR_ADDPART_NAME_EMPTY
+ADDPART: NAME is empty.
+;
+MSG_SCR_ADDPART_NEED_LOW
+ADDPART requires LOW=<cyl|NEXT>.
+;
+MSG_SCR_ADDPART_NEED_HIGH
+ADDPART requires HIGH=<cyl|END|+size>.
+;
+MSG_SCR_ADDPART_HIGH_INVALID
+ADDPART: HIGH value invalid or size too small.
+;
+MSG_SCR_ADDPART_BAD_TYPE
+ADDPART: unrecognised TYPE.
+;
+MSG_SCR_ADDPART_LOW_GT_HIGH
+ADDPART: LOW > HIGH.
+;
+MSG_SCR_ADDPART_LOW_RESERVED_FMT
+ADDPART: LOW %lu below reserved area (lo_cyl=%lu).
+;
+MSG_SCR_ADDPART_HIGH_EXCEEDS_FMT
+ADDPART: HIGH %lu exceeds disk (hi_cyl=%lu).
+;
+MSG_SCR_ADDPART_OVERLAP_FMT
+ADDPART: cyls %lu-%lu overlap partition %s (%lu-%lu).
+;
+MSG_SCR_ADDPART_ADDED_FMT
+  Added: %-6s  cyls %lu-%lu  %s  (%s)\n
+;
+MSG_SCR_NO_RDB_OPEN_INIT
+No RDB. Use OPEN or INIT NEW first.
+;
+MSG_SCR_DELPART_NEED_NAME
+DELPART requires NAME=<drivename>.
+;
+MSG_SCR_DELPART_NAME_EMPTY
+DELPART: NAME is empty.
+;
+MSG_SCR_DELPART_DELETED_FMT
+  Deleted: %-6s  cyls %lu-%lu\n
+;
+MSG_SCR_DELPART_NOT_FOUND_FMT
+DELPART: partition \"%s\" not found.
+;
+MSG_SCR_NO_RDB_OPEN
+No RDB. Use OPEN first.
+;
+MSG_SCR_VERIFYRDB_NEED_FILE
+VERIFYRDB requires FILE=<path>.
+;
+MSG_SCR_VERIFYRDB_CANT_OPEN
+VERIFYRDB: Cannot open file.
+;
+MSG_SCR_VERIFYRDB_SIZE_FMT
+VERIFYRDB: File size (%ld) != block size (%lu).
+;
+MSG_SCR_VERIFYRDB_READ_ERR
+VERIFYRDB: File read error.
+;
+MSG_SCR_VERIFYRDB_DISK_ERR
+VERIFYRDB: Cannot read RDB block from disk.
+;
+MSG_SCR_VERIFYRDB_MATCH
+VERIFYRDB: MATCH\n
+;
+MSG_SCR_VERIFYRDB_MISMATCH_FMT
+VERIFYRDB: MISMATCH - %lu byte(s) differ, first @ offset %lu.\n
+;
+MSG_SCR_VERIFYEXT_NEED_FILE
+VERIFYEXT requires FILE=<path>.
+;
+MSG_SCR_VERIFYEXT_CANT_OPEN
+VERIFYEXT: Cannot open file.
+;
+MSG_SCR_VERIFYEXT_BAD_MAGIC
+VERIFYEXT: Not a valid ERDB backup (bad magic/version).
+;
+MSG_SCR_VERIFYEXT_BSIZE_FMT
+VERIFYEXT: Block size mismatch: backup=%lu, device=%lu.
+;
+MSG_SCR_VERIFYEXT_BAD_COUNT
+VERIFYEXT: Unreasonable block count in header.
+;
+MSG_SCR_VERIFYEXT_CHECKING_FMT
+VERIFYEXT: Checking %lu blocks from block %lu...\n
+;
+MSG_SCR_VERIFYEXT_FILE_RERR_FMT
+  Blk %lu: FILE READ ERROR\n
+;
+MSG_SCR_VERIFYEXT_DISK_RERR_FMT
+  Blk %lu: DISK READ ERROR\n
+;
+MSG_SCR_VERIFYEXT_BLK_MATCH_FMT
+  Blk %lu: MATCH\n
+;
+MSG_SCR_VERIFYEXT_BLK_MISMATCH_FMT
+  Blk %lu: MISMATCH  %lu byte(s), first @ 0x%04lX\n
+;
+MSG_SCR_VERIFYEXT_PASS_FMT
+VERIFYEXT: PASS  All %lu blocks match.\n
+;
+MSG_SCR_VERIFYEXT_FAIL_FMT
+VERIFYEXT: FAIL  %lu/%lu blocks have differences.\n
+;
+MSG_SCR_FS_TABLE_FULL
+Filesystem table full.
+;
+MSG_SCR_ADDFS_NEED_TYPE
+ADDFS requires TYPE=<dostype>.
+;
+MSG_SCR_ADDFS_LOADING_FMT
+  Loading %s...\n
+;
+MSG_SCR_ADDFS_CANT_OPEN_FMT
+ADDFS: cannot open \"%s\".
+;
+MSG_SCR_ADDFS_EMPTY
+ADDFS: FILE is empty or seek failed.
+;
+MSG_SCR_ADDFS_NOMEM
+ADDFS: not enough memory to load FILE.
+;
+MSG_SCR_ADDFS_READ_ERR
+ADDFS: read error.
+;
+MSG_SCR_ADDFS_LOADED_FMT
+  Loaded %s\n
+;
+MSG_SCR_ADDFS_ADDED_VER_FMT
+  Added FS: %s  v%lu.%lu\n
+;
+MSG_SCR_ADDFS_ADDED_FMT
+  Added FS: %s\n
+;
+MSG_SCR_WRITE_NO_DEV
+No device open.
+;
+MSG_SCR_WRITE_NO_RDB
+No RDB to write. Use INIT NEW first.
+;
+MSG_SCR_WRITE_DRYRUN_FMT
+DRYRUN: would write RDB  (%u partition(s), %u filesystem(s)).\n
+;
+MSG_SCR_WRITE_ABOUT_FMT
+About to write RDB  (%u partition(s), %u filesystem(s)).\n
+;
+MSG_SCR_WRITE_ASK
+Write RDB to disk?
+;
+MSG_SCR_WRITING_RDB
+Writing RDB... 
+;
+MSG_SCR_FAILED
+FAILED.\n
+;
+MSG_SCR_OK_DOT
+OK.\n
+;
+MSG_SCR_FMT_SKIPPED_FMT
+  %s: format skipped (image file).\n
+;
+MSG_SCR_FORMATTED_FMT
+  Formatted %s as \"%s\".\n
+;
+MSG_SCR_FMT_FAILED_FMT
+  %s: format failed - %s\n
+;
+MSG_SCR_UNMOUNTED_FMT
+  %s unmounted.\n
+;
+MSG_SCR_STILL_MOUNTED_FMT
+  %s still mounted (%s); reboot to free it.\n
+;
+MSG_SCR_CANCELLED
+\n** Cancelled.\n
+;
+MSG_SCR_PROG_PCT_FMT
+  %lu%% (%lu / %lu blocks)\n
+;
+MSG_SCR_PROG_BLOCKS_FMT
+  %lu blocks copied\n
+;
+MSG_SCR_IMAGEOUT_NEED_FILE
+IMAGEOUT requires FILE=<path>.
+;
+MSG_SCR_IMAGEOUT_DRYRUN_FMT
+DRYRUN: would dump device to \"%s\".\n
+;
+MSG_SCR_WRITING_IMAGE_FMT
+Writing image to: %s\n
+;
+MSG_SCR_DUMP_FAILED_FMT
+Dump failed: %s\n
+;
+MSG_SCR_UNKNOWN
+(unknown)
+;
+MSG_SCR_DONE
+Done.\n
+;
+MSG_SCR_IMAGEIN_NEED_FILE
+IMAGEIN requires FILE=<path>.
+;
+MSG_SCR_IMAGEIN_DRYRUN_FMT
+DRYRUN: would restore image \"%s\" to device.\n
+;
+MSG_SCR_IMAGEIN_WARN
+WARNING: this will OVERWRITE the open device from block 0.\n
+;
+MSG_SCR_IMAGEIN_ASK
+Are you sure you want to restore?
+;
+MSG_SCR_READING_IMAGE_FMT
+Reading image from: %s\n
+;
+MSG_SCR_RESTORE_FAILED_FMT
+Restore failed: %s\n
+;
+MSG_SCR_INFO_NO_RDB
+No RDB loaded.\n
+;
+MSG_SCR_INFO_GEO_FMT
+Geometry  : %lu cyls x %lu heads x %lu sectors  (%s)\n
+;
+MSG_SCR_INFO_RESERVED_FMT
+Reserved  : cyls 0-%lu\n
+;
+MSG_SCR_INFO_PARTS_FMT
+Partitions: %u\n
+;
+MSG_SCR_INFO_PART_ROW_FMT
+  %2u: %-6s  cyls %4lu-%4lu  %-8s  pri %4ld  %s\n
+;
+MSG_SCR_INFO_FS_COUNT_FMT
+Filesystems: %u\n
+;
+MSG_SCR_INFO_FS_VER_SZ_FMT
+  %2u: %-8s  v%lu.%lu  %s\n
+;
+MSG_SCR_INFO_FS_SZ_FMT
+  %2u: %-8s  %s\n
+;
+MSG_SCR_INFO_FS_VER_FMT
+  %2u: %-8s  v%lu.%lu\n
+;
+MSG_SCR_INFO_FS_FMT
+  %2u: %-8s\n
+;
+MSG_SCR_CLOSE_UNSAVED
+Closing with unsaved changes (WRITE not called).
+;
+MSG_SCR_DEVICE_CLOSED
+Device closed.\n
+;
+MSG_SCR_REBOOT_ASK
+Reboot now?
+;
+MSG_SCR_REBOOT_SKIPPED
+Reboot skipped.\n
+;
+MSG_SCR_REBOOTING
+Rebooting in 3 seconds...\n
+;
+MSG_SCR_COUNTDOWN_FMT
+%u...\n
+;
+MSG_SCR_UNKNOWN_CMD_FMT
+Unknown command \"%s\".
+;
+MSG_SCR_PRINTFAULT_HDR
+DiskSetup SCRIPT
+;
+MSG_SCR_DRYRUN_SUPPRESSED
+DRYRUN: disk writes suppressed.\n\n
+;
+MSG_SCR_SCRIPT_HDR_FMT
+Script: %s\n\n
+;
+MSG_SCR_ENDED_UNSAVED
+WARNING: script ended with unsaved changes.\n
+;
+MSG_SCR_COMPLETED
+\nScript completed.\n
+;
+MSG_SCR_ABORTED_RUN
+\nScript aborted.\n
+;
+;==========================================================================
+; partview_move.c
+;==========================================================================
+MSG_MOVE_CHK_ROOT_TITLE
+Check FFS Root
+;
+MSG_MOVE_NO_DEVICE
+No device open.
+;
+MSG_MOVE_NO_PART_SEL
+No partition selected.\nSelect a partition from the list first.
+;
+MSG_MOVE_GEOM_ZERO
+Cannot check: partition geometry\nhas heads=0 or sectors=0.
+;
+MSG_MOVE_OUT_OF_MEM
+Out of memory.
+;
+MSG_MOVE_CHK_READ_FAIL_FMT
+Partition %s\npart_abs=%lu  num_blks=%lu\nExpected root: rel=%lu abs=%lu\n\nREAD FAILED at abs %lu
+;
+MSG_MOVE_CHK_REPORT_FMT
+Partition %s  heads=%lu secs=%lu\nExpected root: rel=%lu abs=%lu\nBoot bb[2]=%lu  (0=use num_blks/2)\n\nL[0]  type    =0x%lX  (%s)\nL[1]  own_key =%lu  (expect %lu)%s\nL[4]  disk_sz =%lu  (expect %lu)%s\nL[5]  chksum  ok=%s\nL[78] bm_flag =0x%lX  (%s)\nL[127]sec_type=0x%lX  (%s)\nL[79] bm[0]   =%lu\nL[104]bm_ext  =%lu\n\n%s
+;
+MSG_MOVE_CHK_OK
+ok
+;
+MSG_MOVE_CHK_WRONG_2
+WRONG,expect 2
+;
+MSG_MOVE_CHK_WRONG_1
+WRONG,expect 1
+;
+MSG_MOVE_CHK_FFS_IGNORES
+ (FFS ignores)
+;
+MSG_MOVE_CHK_MISMATCH
+ MISMATCH
+;
+MSG_MOVE_CHK_YES
+YES
+;
+MSG_MOVE_CHK_NO
+NO
+;
+MSG_MOVE_CHK_VALID
+valid
+;
+MSG_MOVE_CHK_INVALID
+INVALID
+;
+MSG_MOVE_CHK_ROOT_VALID
+==> ROOT IS VALID
+;
+MSG_MOVE_CHK_ROOT_INVALID
+==> ROOT IS INVALID
+;
+MSG_MOVE_WARN_L1
+WARNING:  MOVING A PARTITION COPIES ALL DATA ON DISK.
+;
+MSG_MOVE_WARN_PART_FMT
+Partition %s (cyl %lu-%lu) will be physically
+;
+MSG_MOVE_WARN_COPIED
+copied to the cylinder you enter above.
+;
+MSG_MOVE_WARN_POWER1
+POWER LOSS OR CRASH DURING THIS PROCESS WILL
+;
+MSG_MOVE_WARN_POWER2
+PERMANENTLY DESTROY YOUR DATA.  No rollback.
+;
+MSG_MOVE_WARN_TIME1
+THIS WILL TAKE A VERY LONG TIME - PLAN FOR HOURS.
+;
+MSG_MOVE_WARN_TIME2
+1 GB ~ 20-60 min.  Large disks may take MUCH longer.
+;
+MSG_MOVE_WARN_TIME3
+Do NOT power off, interrupt or close DiskSetup!
+;
+MSG_MOVE_NEW_START_CYL
+New start cyl
+;
+MSG_MOVE_BACKUP_CHK_FMT
+I have a current backup of %s
+;
+MSG_MOVE_BTN_MOVE
+Move Partition
+;
+MSG_MOVE_DLG_TITLE
+WARNING: Move Partition - Data Hazard
+;
+MSG_MOVE_TICK_BACKUP
+Tick the backup confirmation checkbox\nbefore proceeding.
+;
+MSG_MOVE_CANNOT_MOVE_TITLE
+Cannot Move Partition
+;
+MSG_MOVE_PROG_TITLE
+Moving Partition...
+;
+MSG_MOVE_OK_RDB_WRITTEN_FMT
+Partition %s moved successfully.\nRDB written automatically.\nReboot to use the moved partition.\n\n%s
+;
+MSG_MOVE_OK_RDB_FAILED_FMT
+Partition %s moved successfully.\nWARNING: RDB write FAILED.\nClick Write to save the RDB.\n\n%s
+;
+MSG_MOVE_MOVED_TITLE
+Partition Moved
+;
+MSG_MOVE_FAILED_FMT
+Move FAILED:\n%s\n\nData may be partially written.\nRestore from backup before rebooting.
+;
+MSG_MOVE_FAILED_TITLE
+Move Failed
+;
+MSG_MOVE_GROW_TITLE
+EXPERIMENTAL: Grow Filesystem
+;
+MSG_MOVE_GROW_GADGETS
+Grow Filesystem|Skip
+;
+MSG_MOVE_GROW_FFS_BODY_FMT
+This will write FFS bitmap blocks directly to disk.\nThis feature is EXPERIMENTAL and may corrupt data.\nAlways have a backup before proceeding.\n\nGrow FFS filesystem on partition %s?
+;
+MSG_MOVE_BUSY_FMT
+Cannot resize %s: the volume is in use (%s).\nClose all its windows, files and shells, then resize again.\nNo changes were made.
+;
+MSG_MOVE_IN_USE
+in use
+;
+MSG_MOVE_BUSY_TITLE
+Resize - Volume In Use
+;
+MSG_MOVE_GROW_FFS_PROG_TITLE
+Growing FFS Filesystem...
+;
+MSG_MOVE_FFS_REMOUNTED_FMT
+FFS filesystem on %s grown and remounted as %s:\nThe new space is available now - no reboot needed.\nClick Write to save the RDB so it survives a reboot.\n\nDiagnostic: %s
+;
+MSG_MOVE_FFS_REMOUNT_FAIL_FMT
+FFS filesystem on %s grown successfully.\nRemount failed (%s) - Write RDB and REBOOT to use it.\n\nDiagnostic: %s
+;
+MSG_MOVE_QMARK
+?
+;
+MSG_MOVE_GROWN_TITLE
+Filesystem Grown
+;
+MSG_MOVE_FFS_FAIL_RESTORED_FMT
+FFS grow failed - volume restored at its original size.\n%s
+;
+MSG_MOVE_GROW_FAIL_TITLE
+Filesystem Grow Failed
+;
+MSG_MOVE_GROW_PFS_BODY_FMT
+This will update PFS3/PFS2 filesystem metadata directly on disk.\nThis feature is EXPERIMENTAL and may corrupt data.\nAlways have a backup before proceeding.\n\nGrow PFS filesystem on partition %s?
+;
+MSG_MOVE_GROW_PFS_PROG_TITLE
+Growing PFS Filesystem...
+;
+MSG_MOVE_PFS_OK_FMT
+PFS filesystem on %%s grown successfully.\nWrite RDB to disk, then REBOOT to use the new space.\n\nDiagnostic: %s
+;
+MSG_MOVE_PFS_FAIL_FMT
+PFS grow failed:\n%s
+;
+MSG_MOVE_GROW_SFS_BODY_FMT
+This will update SmartFileSystem metadata directly on disk.\nThis feature is EXPERIMENTAL and may corrupt data.\nAlways have a backup before proceeding.\n\nGrow SFS filesystem on partition %s?
+;
+MSG_MOVE_GROW_SFS_PROG_TITLE
+Growing SFS Filesystem...
+;
+MSG_MOVE_SFS_OK_RDB_WRITTEN_FMT
+SFS filesystem on %s grown successfully.\nRDB written automatically.\n%s: is INHIBITED (inaccessible) until reboot.\nReboot NOW to use the new space.\n\nDiagnostic: %s
+;
+MSG_MOVE_SFS_OK_RDB_FAILED_FMT
+SFS filesystem on %s grown successfully.\nWARNING: RDB write FAILED.\nClick Write to save the RDB before rebooting.\n%s: is INHIBITED (inaccessible) until reboot.\n1. Click Write (save RDB)\n2. Reboot NOW\n\nDiagnostic: %s
+;
+MSG_MOVE_SFS_FAIL_FMT
+SFS grow failed:\n%s
+;
+MSG_MOVE_BUSY_OFFER_FMT
+Cannot unmount %s: the volume is in use (%s).\nThis is normal for the boot partition.\n\nGrow it in place instead? The volume will be LOCKED and\nyou MUST reboot before using it - do not access it first.
+;
+MSG_MOVE_BUSY_OFFER_GADGETS
+Grow + Reboot|Cancel
+;
+MSG_MOVE_FFS_NOUNMOUNT_OK_FMT
+FFS filesystem on %s grown in place.\nRDB saved. The volume is now LOCKED until reboot.\nREBOOT NOW to use the new space - do not access it first.\n\nDiagnostic: %s
+;
+MSG_MOVE_FFS_NOUNMOUNT_RDBFAIL_FMT
+FFS filesystem on %s grown in place.\nWARNING: RDB write FAILED - click Write to save it, then\nREBOOT. The volume is LOCKED until reboot.\n\nDiagnostic: %s
+;
+;==========================================================================
+; rdb.c
+;==========================================================================
+MSG_RDBC_CHECKSUM_BAD
+    CHECKSUM BAD
+;
+MSG_RDBC_CHECKSUM_OK
+    Checksum: OK
+;
+MSG_RDBC_CHECKSUM_SKIPPED
+    Checksum: skipped (SummedLongs=%lu)
+;
+MSG_RDBC_NO_VALID_RDB
+No valid RDB.
+;
+MSG_RDBC_OUT_OF_MEMORY
+Out of memory.
+;
+MSG_RDBC_DEVICE_UNIT
+Device: %s unit %lu
+;
+MSG_RDBC_RDSK_BLOCK
+RDSK block %lu:
+;
+MSG_RDBC_READ_FAILED_2
+  READ FAILED
+;
+MSG_RDBC_ID_WRONG_RDSK
+  ID WRONG: 0x%08lX (expected RDSK)
+;
+MSG_RDBC_GEOMETRY
+  Geometry: %lu x %lu x %lu  cyls %lu-%lu
+;
+MSG_RDBC_RDB_BLOCKS
+  RDB blocks: %lu-%lu
+;
+MSG_RDBC_ERR_ZERO_GEOM
+  ERROR: zero geometry field
+;
+MSG_RDBC_ERR_LOCYL_GT_HICYL
+  ERROR: lo_cyl %lu > hi_cyl %lu
+;
+MSG_RDBC_PARTITIONS
+Partitions: %u
+;
+MSG_RDBC_PART_ENTRY
+  [%u] %-6s  blk %lu  cyls %lu-%lu  %s
+;
+MSG_RDBC_READ_FAILED_4
+    READ FAILED
+;
+MSG_RDBC_ID_WRONG_4
+    ID WRONG: 0x%08lX
+;
+MSG_RDBC_ERR_LOWCYL_GT_HIGHCYL
+    ERROR: low_cyl %lu > high_cyl %lu
+;
+MSG_RDBC_WARN_HIGHCYL_GT_DISK
+    WARN: high_cyl %lu > disk hi_cyl %lu
+;
+MSG_RDBC_OVERLAP
+  OVERLAP: %s (%lu-%lu) and %s (%lu-%lu)
+;
+MSG_RDBC_OVERLAP_PASS
+  Overlap check: PASS
+;
+MSG_RDBC_FILESYSTEMS
+Filesystems: %u
+;
+MSG_RDBC_FS_ENTRY
+  [%u] %-8s  blk %lu
+;
+MSG_RDBC_LSEG_EXCEEDS
+    LSEG chain exceeds %u blocks (truncated)
+;
+MSG_RDBC_LSEG_LOOP
+    LSEG LOOP at block %lu
+;
+MSG_RDBC_LSEG_READ_FAILED
+    LSEG blk %lu: READ FAILED
+;
+MSG_RDBC_LSEG_ID_WRONG
+    LSEG blk %lu: ID WRONG 0x%08lX
+;
+MSG_RDBC_LSEG_BAD_OK
+    LSEG: %lu bad / %lu OK
+;
+MSG_RDBC_LSEG_BLOCKS_OK
+    LSEG: %lu blocks  OK
+;
+MSG_RDBC_LSEG_NO_CODE
+    LSEG: (no code)
+;
+MSG_RDBC_SEPARATOR
+----------------------------
+;
+MSG_RDBC_RESULT_PASS
+Result: PASS  (no errors)
+;
+MSG_RDBC_RESULT_FAIL
+Result: FAIL  (%lu error(s))
+;
+;
+;==========================================================================
+; ffsresize.c
+;==========================================================================
+MSG_FFS_INVALID_GEOMETRY
+Invalid partition geometry (heads=%lu secs=%lu)
+;
+MSG_FFS_ONLY_512_SECTORS
+Only 512-byte device sectors supported (got %lu)
+;
+MSG_FFS_UNSUPPORTED_BLOCKSIZE
+Unsupported FS block size %lu (spb=%lu).\nMust be a power of two in 512..16384.
+;
+MSG_FFS_PART_TOO_SMALL
+Partition is too small to contain a valid FFS filesystem\n(old_blocks=%lu <= reserved=%lu).
+;
+MSG_FFS_NEWPART_TOO_SMALL
+New partition size is too small for FFS\n(new_blocks=%lu <= reserved=%lu).
+;
+MSG_FFS_OUT_OF_MEMORY
+Out of memory
+;
+MSG_FFS_PROG_INHIBITING
+Inhibiting filesystem handler...
+;
+MSG_FFS_PROG_READING_BOOT
+Reading boot block...
+;
+MSG_FFS_CANNOT_READ_BOOT
+Cannot read partition boot block (abs %lu)
+;
+MSG_FFS_BOOT_DOSTYPE_MISMATCH
+Boot block DosType mismatch (0x%08lX)
+;
+MSG_FFS_PROG_READING_ROOT
+Reading root block...
+;
+MSG_FFS_CANNOT_READ_ROOT
+Cannot read root block (abs %lu, rel %lu)
+;
+MSG_FFS_ROOT_WRONG_TYPE
+Root block wrong type/sec_type (0x%lX/0x%lX)\npartabs=%lu bb[2]=%lu rootblk=%lu old_blks=%lu spb=%lu
+;
+MSG_FFS_ROOT_CHECKSUM_INVALID
+Root block checksum invalid (stored 0x%08lX calc 0x%08lX)
+;
+MSG_FFS_BITMAP_NOT_VALID
+Bitmap not valid in root block (flag=0x%08lX)
+;
+MSG_FFS_PROG_READING_BITMAP
+Reading bitmap chain...
+;
+MSG_FFS_CANNOT_READ_EXT
+Cannot read bm_ext block %lu
+;
+MSG_FFS_BITMAP_CHAIN_SHORT
+Bitmap chain has %lu blocks, expected at least %lu
+;
+MSG_FFS_TOO_MANY_EXT
+Grow requires %lu new ext blocks (max %u). Partition is too large for this implementation.
+;
+MSG_FFS_NO_ROOM_EXT
+No room in new partition space for ext block %lu
+;
+MSG_FFS_PROG_EXTENDING_BM
+Extending last bitmap block...
+;
+MSG_FFS_CANNOT_READ_LAST_BM
+Cannot read last bm block %lu
+;
+MSG_FFS_WRITE_UPDATED_BM_FAIL
+Failed to write updated bm block %lu
+;
+MSG_FFS_PROG_WRITING_BM
+Writing new bitmap blocks...
+;
+MSG_FFS_WRITE_NEW_BM_FAIL
+Failed to write new bm block %lu (abs %lu)
+;
+MSG_FFS_PROG_UPDATING_CHAIN
+Updating bitmap chain in root...
+;
+MSG_FFS_REREAD_EXT_FAIL
+Cannot re-read last ext block %lu
+;
+MSG_FFS_WRITE_UPDATED_EXT_FAIL
+Failed to write updated ext block %lu
+;
+MSG_FFS_WRITE_NEW_EXT_FAIL
+Failed to write new ext block %lu (abs %lu)
+;
+MSG_FFS_PROG_RELOCATING_ROOT
+Relocating root block...
+;
+MSG_FFS_NEWROOT_LT_RESERVED
+new_root %lu < reserved %lu - impossible geometry
+;
+MSG_FFS_NEWROOT_BM_OOR
+new_root bm index %lu out of range (bm_count=%lu)
+;
+MSG_FFS_READ_BM_RELOC_FAIL
+Cannot read bm block %lu (root relocation)
+;
+MSG_FFS_WRITE_BM_RELOC_FAIL
+Failed to write bm block %lu (root relocation)
+;
+MSG_FFS_READ_BM_FREEROOT_FAIL
+Cannot read bm block %lu (free old root)
+;
+MSG_FFS_WRITE_BM_FREEROOT_FAIL
+Failed to write bm block %lu (free old root)
+;
+MSG_FFS_WRITE_ROOT_FAIL
+Failed to write root block at %lu (abs %lu)
+;
+MSG_FFS_ROOT_WRITE_READBACK_FAIL
+Root write failed: cannot read back abs %lu.\nThe filesystem was not modified.
+;
+MSG_FFS_ROOT_WRITE_VERIFY_FAIL
+Root write verification failed at abs %lu.\nThe block was not written or was overwritten before\nverification (Inhibit may have failed for '%s').\nThe filesystem was not modified.
+;
+MSG_FFS_PROG_UPDATING_PARENTS
+Updating file/directory parent pointers...
+;
+MSG_FFS_UPDATE_PARENT_FAIL
+Failed to update fhb_Parent in block %lu (abs %lu)
+;
+MSG_FFS_PROG_UPDATING_BOOT
+Updating boot block...
+;
+MSG_FFS_UPDATE_BOOT_FAIL
+Failed to update boot block bb[2] at abs %lu
+;
+MSG_FFS_STAMP_OLDROOT_WARN
+Warning: could not stamp bm_flag on old root at rel %lu\nFFS may run bitmap validator after Inhibit release.\nFilesystem written; reboot and verify.
+;
+MSG_FFS_ROOT_READBACK_PRE_FAIL
+Root readback failed (abs %lu) before Inhibit release
+;
+MSG_FFS_ROOT_CORRUPTED_PHASE9
+Root corrupted by Phase 9 writes at abs %lu.\ntype=0x%lX L[1]=%lu L[4]=%lu sec_type=0x%lX\nA parent-pointer or old-root update overwrote new root.
+;
+MSG_FFS_ROOT_CHECKSUM_PRE_WRONG
+Root checksum WRONG before Inhibit release\nstored=0x%08lX calc=0x%08lX at abs %lu
+;
+MSG_FFS_PROG_VERIFY_PRE
+Verifying root block (pre-release)...
+;
+MSG_FFS_PROG_WAITING_RESUME
+Waiting for FFS to resume (5 sec)...
+;
+MSG_FFS_PROG_VERIFY_POST
+Verifying root block (post-resume)...
+;
+MSG_FFS_ROOT_READBACK_POST_FAIL
+Root readback FAILED after Inhibit release (abs %lu)\nFFS may have overwritten the new root block!
+;
+MSG_FFS_ROOT_CORRUPTED_POST
+Root CORRUPTED after Inhibit(FALSE)!\ntype=0x%lX L[1]=%lu L[4]=%lu sec_type=0x%lX\nFFS overwrote abs %lu with non-root data
+;
+MSG_FFS_ROOT_CHECKSUM_POST_CORRUPT
+Root checksum CORRUPTED after Inhibit(FALSE)!\nstored=0x%08lX calc=0x%08lX\nFFS overwrote root checksum at abs %lu
+;
+MSG_FFS_BM_UNREADABLE_POST
+BM block %lu (abs %lu) unreadable after Inhibit(FALSE)
+;
+MSG_FFS_BM_CHECKSUM_BAD_POST
+BM block %lu CHECKSUM BAD after Inhibit(FALSE)!\nstored=0x%08lX calc=0x%08lX\nFFS validator will run and free new_root=%lu\n-> root will be overwritten on next file write
+;
+MSG_FFS_BM_NEWROOT_FREE_POST
+BM block %lu: new_root=%lu marked FREE after Inhibit(FALSE)!\n(off=%lu in bm block)\nFFS will allocate new_root for file data -> root overwritten
+;
+MSG_FFS_SUCCESS_DIAG
+old_root=%lu  new_root=%lu (abs %lu)\npart_abs=%lu  new_blks=%lu  spb=%lu\nheads=%lu  secs=%lu  reserved=%lu\nht_entries=%lu  bm_blocks=%lu\nbm_blk_for_root=%lu  bm_off=%lu
+;
+;
+;==========================================================================
+; sfsresize.c
+;==========================================================================
+MSG_SFS_INVALID_GEOMETRY
+Invalid geometry (h=%lu s=%lu)
+;
+MSG_SFS_READING_ROOT
+Reading SFS root block...
+;
+MSG_SFS_CANNOT_READ_BLOCK0
+Cannot read SFS block 0 (phys %lu)
+;
+MSG_SFS_BLOCK0_BAD_ID
+SFS block 0 id=0x%08lX (expected 0x%08lX).\nNot SFS or wrong partition start.\nphys=%lu low=%lu h=%lu s=%lu
+;
+MSG_SFS_BLOCKSIZE_INVALID
+SFS blocksize=%lu invalid.
+;
+MSG_SFS_OOM_BUFFERS
+Out of memory (6x%lu bytes)
+;
+MSG_SFS_INHIBITING
+Inhibiting SFS handler...
+;
+MSG_SFS_CANNOT_READ_ROOT0
+Cannot read SFS root block 0
+;
+MSG_SFS_ROOT0_BAD_CHECKSUM
+SFS root block 0 bad checksum.
+;
+MSG_SFS_ROOT_BAD_VERSION
+SFS root version=%u (expected 3).
+;
+MSG_SFS_ROOT0_BAD_OWNBLOCK
+SFS root block 0 ownblock=%lu (expected 0).
+;
+MSG_SFS_TOTALBLOCKS_SMALL
+SFS totalblocks=%lu too small.
+;
+MSG_SFS_READING_END_ROOT
+Reading SFS end root...
+;
+MSG_SFS_BLOCKSIZE_SMALL_BITMAP
+SFS blocksize too small for bitmap.
+;
+MSG_SFS_CHECKING_POSITIONS
+Checking new bitmap block positions...
+;
+MSG_SFS_OOM_BMB_CACHE
+Out of memory (bmb cache)
+;
+MSG_SFS_CANNOT_READ_BMB
+Cannot read bitmap block %lu
+;
+MSG_SFS_BAD_BMB
+Bad bitmap block %lu
+;
+MSG_SFS_WRITING_BMB_NATURAL
+Writing bitmap blocks (natural)...
+;
+MSG_SFS_CANNOT_WRITE_BMB
+Cannot write bitmap block %lu.
+;
+MSG_SFS_WRITING_NEW_BMB
+Writing new bitmap blocks...
+;
+MSG_SFS_CANNOT_WRITE_NEW_BMB
+Cannot write new bitmap block %lu.
+;
+MSG_SFS_EXT_AREA_TOO_SMALL
+Extended area (%lu blks) too small for relocated\nbitmap (%lu bmb blocks). Need delta > %lu.\nGrow by a larger amount to use bitmap relocation.
+;
+MSG_SFS_RELOCATING_BITMAP
+Relocating SFS bitmap...
+;
+MSG_SFS_CANNOT_READ_OLD_BMB
+Cannot read old bitmap block %lu.
+;
+MSG_SFS_CANNOT_WRITE_RELOC_BMB
+Cannot write relocated bitmap block %lu.
+;
+MSG_SFS_READING_BMB
+Reading bitmap block...
+;
+MSG_SFS_WRITING_BMB
+Writing bitmap blocks...
+;
+MSG_SFS_WRITING_NEW_END_ROOT
+Writing new SFS end root...
+;
+MSG_SFS_CANNOT_WRITE_END_ROOT
+Cannot write new SFS end root at block %lu.
+;
+MSG_SFS_WRITING_START_ROOT
+Writing updated SFS start root...
+;
+MSG_SFS_CANNOT_WRITE_START_ROOT
+Cannot write updated SFS start root.\nRun 'SFScheck %s:' after reboot.
+;
+MSG_SFS_INVALIDATING_OLD_ROOT
+Invalidating old end root...
+;
+MSG_SFS_UPDATING_FREE_CACHE
+Updating free block cache...
+;
+MSG_SFS_VERIFYING_WRITES
+Verifying writes...
+;
+MSG_SFS_DIAG_SUMMARY
+%s\ncyl+%lu bpc=%lu delta=%lu\nblks %lu->%lu\nbmb_base %lu->%lu\nVRF:tb=%lu bm=%lu bmbLFree=%lu\nVRF2:newbmFree=%lu (exp %lu)\nOldRoot: %s\nFreeBlks: %s (%lu->%lu)\nDH0: stays inhibited until reboot.
+;
+MSG_SFS_DIAG_RELOCATED
+Bitmap relocated.
+;
+MSG_SFS_DIAG_EXTENDED
+Bitmap extended.
+;
+MSG_SFS_DIAG_INVALIDATED
+invalidated
+;
+MSG_SFS_DIAG_NOT_INVALIDATED
+WARN: not invalidated
+;
+MSG_SFS_DIAG_OBJC_OK
+OK
+;
+MSG_SFS_DIAG_OBJC_FAIL
+WARN:fail
+;
+;
+;==========================================================================
+; pfsresize.c
+;==========================================================================
+MSG_PFS_INVALID_GEOMETRY
+Invalid geometry (heads=%lu secs=%lu)
+;
+MSG_PFS_READING_ROOTBLOCK
+Reading PFS rootblock...
+;
+MSG_PFS_CANNOT_READ_ROOTBLOCK
+Cannot read PFS rootblock (abs %lu)
+;
+MSG_PFS_NOT_ROOTBLOCK
+Block 0 is not a PFS3 rootblock (disktype=0x%08lX).\nExpected 0x%08lX (PFS\\1) or 0x%08lX (PFS\\2).
+;
+MSG_PFS_RBLKCLUSTER_ZERO
+PFS rootblock has rblkcluster=0.\npart_abs=%lu  blksz=%lu  phys_per_lb=%lu\nlow=%lu  heads=%lu  secs=%lu\nbytes[60..67]: %02X%02X%02X%02X %02X%02X%02X%02X\ndisktype=0x%08lX  options=0x%08lX
+;
+MSG_PFS_UNEXPECTED_BLKSIZE
+Unexpected reserved_blksize=%u
+;
+MSG_PFS_READING_CLUSTER
+Reading rootblock cluster...
+;
+MSG_PFS_OUT_OF_MEMORY
+Out of memory (need %lu bytes for rootblock cluster)
+;
+MSG_PFS_CANNOT_READ_CLUSTER
+Cannot read rootblock cluster (%u phys-secs at abs %lu)
+;
+MSG_PFS_SUPERINDEX
+PFS partition uses SUPERINDEX (options=0x%08lX).\nThis index structure is not supported by this grow tool.
+;
+MSG_PFS_RESERVED_TOO_SMALL
+PFS reserved area too small for this grow.\nNeed %lu new reserved blocks, only %lu free.\n\nMax safe target: cyl ~%lu (+%lu cyls instead of +%lu).\n\nTo grow further, use PFSDoctor to\nexpand the reserved area, then try again.
+;
+MSG_PFS_TOO_LARGE
+Partition too large for PFS3.\nPFS3 supports at most ~%lu MB with this block size.\nUse a smaller high cylinder.
+;
+MSG_PFS_METADATA_CORRUPT
+PFS3 metadata corrupted (prev. grow attempt).\nbfree=%lu > dsz=%lu\nRun 'PFSDoctor %s:' to repair,\nthen grow again.
+;
+MSG_PFS_OVERFLOW
+Overflow: bfree(%lu)+delta(%lu)>4G\nh=%lu s=%lu cyl+%lu
+;
+MSG_PFS_WRITING_CLUSTER
+Writing rootblock cluster...
+;
+MSG_PFS_CANNOT_WRITE
+Cannot write PFS rootblock (device error).\n\nAfter writing the RDB and rebooting, open a Shell and run:\n  PFSDoctor %s:\n\nPFSDoctor will fix the free space count automatically.
+;
+MSG_PFS_SIZEFIELD_CLEAR_FAIL
+Warning: MODE_SIZEFIELD clear failed.
+;
+MSG_PFS_FLUSHING_CACHE
+Flushing PFS cache (please wait)...
+;
+MSG_PFS_SUCCESS
+cyl+%lu bpc=%lu db=%lu\nbfree %lu->%lu\ndsz   %lu->%lu
+;
+;==========================================================================
+; quickformat.c
+;==========================================================================
+MSG_QF_NO_EXPANSION
+expansion.library not available
+;
+MSG_QF_IMAGE_NO_MOUNT
+image files can't be mounted
+;
+MSG_QF_NO_HANDLER_FMT
+no handler for type 0x%08lX
+;
+MSG_QF_MAKEDOSNODE_FAIL
+MakeDosNode failed (out of memory)
+;
+MSG_QF_ADDDOSNODE_FAIL
+AddDosNode failed
+;
+MSG_QF_FORMAT_ERR_FMT
+Format err %ld
+;
+MSG_QF_NO_NAME
+no name
+;
+MSG_QF_VOLUME_IN_USE
+volume in use - close its windows/files
+;
+;
+;==========================================================================
+; partmove.c
+;==========================================================================
+MSG_PM_INVALID_CYL_RANGE
+Partition has invalid cylinder range (%lu-%lu).
+;
+MSG_PM_ALREADY_AT_CYL
+Partition is already at cylinder %lu.
+;
+MSG_PM_START_BELOW_LOWEST
+New start cylinder %lu is below the lowest\nallowed partition cylinder (%lu).
+;
+MSG_PM_END_EXCEEDS_DISK
+New end cylinder %lu exceeds the disk limit (%lu).
+;
+MSG_PM_POSITION_OVERLAPS
+New position (cyl %lu-%lu) overlaps\npartition %s (cyl %lu-%lu).
+;
+MSG_PM_INVALID_GEOMETRY
+Invalid geometry (h=%lu s=%lu).
+;
+MSG_PM_OUT_OF_MEMORY_BYTES
+Out of memory (%lu bytes).
+;
+MSG_PM_COPYING_BLOCKS
+Copying blocks...
+;
+MSG_PM_READ_ERROR_AT_BLOCK
+Read error at phys block %lu (after %lu blocks copied).
+;
+MSG_PM_WRITE_ERROR_AT_BLOCK
+Write error at phys block %lu (after %lu blocks copied).
+;
+MSG_PM_UPDATING_SFS
+Updating SFS location...
+;
+MSG_PM_SFS_CANT_READ_ROOT0
+SFS: cannot read new root block 0.
+;
+MSG_PM_SFS_ROOT_ID_MISMATCH
+SFS: root id mismatch after copy - metadata not updated.\nRun SFScheck %s: after reboot.
+;
+MSG_PM_SFS_INVALID_BLOCKSIZE
+SFS: invalid blocksize %lu.
+;
+MSG_PM_OUT_OF_MEMORY_SFS
+Out of memory (SFS root buffer).
+;
+MSG_PM_SFS_ROOT0_CHECKSUM
+SFS: root block 0 read/checksum error after copy.
+;
+MSG_PM_SFS_PRIMARY_WRITE_FAIL
+SFS: failed to write primary root block after move.\nData was copied but SFS location metadata not updated.\nRun SFScheck %s: after reboot.
+;
+MSG_PM_SFS_BACKUP_WRITE_FAIL
+SFS: backup root write failed (block %lu).\nPrimary root is correct; volume should mount.\nRun SFScheck %s: after reboot to repair backup.
+;
+MSG_PM_MOVED_SUMMARY
+Moved %lu cylinders of data.\ncyl %lu-%lu -> %lu-%lu\nphys blocks: %lu -> %lu (%lu blocks)
+;
+;
+;==========================================================================
+; imagecopy.c
+;==========================================================================
+MSG_IC_BAD_PARAMETERS
+Bad parameters.
+;
+MSG_IC_ZERO_BLOCKS
+Source has zero blocks.
+;
+MSG_IC_CANNOT_CREATE_FILE
+Cannot create image file.
+;
+MSG_IC_OUT_OF_MEMORY
+Out of memory.
+;
+MSG_IC_WRITE_ERROR
+Write error.
+;
+MSG_IC_CANCELLED
+Cancelled by user.
+;
+MSG_IC_CANNOT_OPEN_FILE
+Cannot open image file.
+;
+MSG_IC_READ_ERROR
+Read error.
+;
+MSG_IC_NOT_BLOCK_ALIGNED
+Image size not block-aligned.
+;
+MSG_IC_IMAGE_TOO_LARGE
+Image is larger than the destination.
+;
+MSG_IC_IMAGE_EMPTY
+Image file is empty.
+;
+MSG_IC_DEST_TOO_SMALL
+Destination disk is smaller than the source disk.
+;
+MSG_IC_BLOCK_SIZE_MISMATCH
+Source and destination disks have different block sizes.
+;
+;
+;==========================================================================
+; partview_rdb.c
+;==========================================================================
+MSG_RDB_BACKUP_TITLE
+Backup RDB Block
+;
+MSG_RDB_RESTORE_TITLE
+Restore RDB Block
+;
+MSG_RDB_RESTORE_TITLE_WARN
+Restore RDB Block - WARNING
+;
+MSG_RDB_RESTORE_TITLE_FINAL
+Restore RDB Block - FINAL WARNING
+;
+MSG_RDB_EXT_BACKUP_TITLE
+Extended Backup
+;
+MSG_RDB_EXT_RESTORE_TITLE
+Extended Restore
+;
+MSG_RDB_EXT_RESTORE_TITLE_WARN
+Extended Restore - WARNING
+;
+MSG_RDB_EXT_RESTORE_TITLE_FINAL
+Extended Restore - FINAL WARNING
+;
+MSG_RDB_VIEW_TITLE
+View RDB Block
+;
+MSG_RDB_VIEW_WINTITLE
+RDB Block - View
+;
+MSG_RDB_RAWSCAN_TITLE
+Raw Block Scan
+;
+MSG_RDB_RAWREAD_TITLE
+Raw Disk Read
+;
+MSG_RDB_HEXDUMP_TITLE
+Hex Dump
+;
+MSG_RDB_HEXDUMP_WINTITLE
+Hex Dump - Raw Blocks (SCSI/CMD)
+;
+MSG_RDB_SMART_TITLE
+SMART Status
+;
+MSG_RDB_BADBLOCKLIST_TITLE
+Bad Block List
+;
+MSG_RDB_BBSCAN_TITLE
+Bad Block Scan
+;
+MSG_RDB_BBSCAN_RESULTS_TITLE
+Bad Block Scan Results
+;
+MSG_RDB_INTEGRITY_TITLE
+RDB Integrity Check
+;
+MSG_RDB_VERIFY_TITLE
+Verify RDB Block
+;
+MSG_RDB_VERIFY_EXT_TITLE
+Verify Extended Backup
+;
+MSG_RDB_DEV_NOT_ACCESSIBLE
+Device is not accessible.
+;
+MSG_RDB_NO_DEVICE_OPEN
+No device open.
+;
+MSG_RDB_NO_RDB_FOUND
+No RDB found on this disk.
+;
+MSG_RDB_NO_RDB_NOTHING
+No RDB found on this disk.\nNothing to backup.
+;
+MSG_RDB_NO_DEV_OR_RDB
+No device or RDB loaded.
+;
+MSG_RDB_ASL_UNAVAIL
+asl.library not available.\nCannot open file requester.
+;
+MSG_RDB_READ_RDB_FAILED
+Failed to read RDB block from disk.
+;
+MSG_RDB_READ_BLOCK_FAILED
+Failed to read block from disk.
+;
+MSG_RDB_CANT_CREATE_BACKUP
+Cannot create backup file.
+;
+MSG_RDB_CANT_OPEN_BACKUP
+Cannot open backup file.
+;
+MSG_RDB_FILE_READ_ERROR
+File read error.
+;
+MSG_RDB_BLOCK_SAVED
+RDB block saved successfully.
+;
+MSG_RDB_BLOCK_RESTORED
+RDB block restored to block 0.\nPlease reboot for changes to take effect.
+;
+MSG_RDB_WRITE_BLOCK_FAILED
+Failed to write block to disk.
+;
+MSG_RDB_BACKUP_SIZE_MISMATCH
+Backup file size does not match\nthe device block size. Aborted.
+;
+MSG_RDB_RESTORE_WARN_BODY
+WARNING: This will OVERWRITE the RDB header\nblock on the disk with data from the backup file!\n\nRestoring an incorrect or mismatched backup\nWILL cause permanent data loss.\n\nEnsure the backup matches THIS disk.\n\nAre you absolutely sure?
+;
+MSG_RDB_EXT_RESTORE_WARN_BODY
+WARNING: This will OVERWRITE multiple blocks\n(RDB, partitions, filesystems) on the disk!\n\nAn incorrect backup WILL destroy the disk layout.\nEnsure the backup matches THIS disk.\n\nAre you absolutely sure?
+;
+MSG_RDB_YES_RESTORE_CANCEL
+Yes, restore|Cancel
+;
+MSG_RDB_WRITE_IT_CANCEL
+Write it|Cancel
+;
+MSG_RDB_LAST_CHANCE_BLOCK0_FMT
+LAST CHANCE\n\nWrite backup to block 0 of\n%s unit %lu ?\n\nThis CANNOT be undone.
+;
+MSG_RDB_LAST_CHANCE_NBLKS_FMT
+LAST CHANCE\n\nWrite %lu blocks (blocks %lu-%lu) to\n%s unit %lu ?\n\nThis CANNOT be undone.
+;
+MSG_RDB_ASL_SAVE_BLOCK
+Save RDB Block Backup
+;
+MSG_RDB_ASL_SELECT_BLOCK
+Select RDB Block Backup File
+;
+MSG_RDB_ASL_SAVE_EXT
+Save Extended RDB Backup
+;
+MSG_RDB_ASL_SELECT_EXT
+Select Extended RDB Backup File
+;
+MSG_RDB_ASL_SELECT_VERIFY
+Select RDB Block Backup to Verify
+;
+MSG_RDB_ASL_SELECT_EXT_VERIFY
+Select Extended Backup File to Verify
+;
+MSG_RDB_WRITE_ERR_HEADER
+Write error saving header.
+;
+MSG_RDB_WRITE_ERR_BLOCKDATA
+Write error saving block data.
+;
+MSG_RDB_EXT_BACKUP_SAVED_FMT
+Extended RDB backup saved.\n%lu blocks (blocks %lu-%lu).
+;
+MSG_RDB_FILE_TOO_SMALL
+File too small - not a valid extended backup.
+;
+MSG_RDB_NOT_VALID_EXT_BACKUP
+Not a valid extended RDB backup.\n(Bad magic or unsupported version.)
+;
+MSG_RDB_BLOCKSIZE_MISMATCH
+Block size mismatch between backup\nand this device. Aborted.
+;
+MSG_RDB_FILESIZE_MISMATCH_HDR
+File size does not match header.\nBackup may be corrupt. Aborted.
+;
+MSG_RDB_READ_ERR_BACKUP
+Read error on backup file.
+;
+MSG_RDB_WRITE_FAILED_BLK_FMT
+Write failed on block %lu.
+;
+MSG_RDB_EXT_RESTORED_OK
+Extended RDB restored successfully.\nPlease reboot for changes to take effect.
+;
+MSG_RDB_NO_VALID_RAW0
+*** No valid RDB found - showing raw block 0 ***
+;
+MSG_RDB_HDR_INST_FS_FMT
+--- Installed Filesystems (%u) -----------------------
+;
+MSG_RDB_NONE_INDENT
+  (none)
+;
+MSG_RDB_NO_CODE
+no code
+;
+MSG_RDB_FS_LINE_FMT
+  %-12s  %-8s  %s  (blk %lu)
+;
+MSG_RDB_HDR_IDENTITY
+--- Identity -----------------------------------------
+;
+MSG_RDB_BLOCK_NUMBER_FMT
+  Block number  : %lu
+;
+MSG_RDB_ID_FMT
+  ID            : %s  (0x%08lX)
+;
+MSG_RDB_SUMMEDLONGS_FMT
+  SummedLongs   : %lu  (%lu bytes covered)
+;
+MSG_RDB_CHECKSUM_FMT
+  Checksum      : 0x%08lX  [%s]
+;
+MSG_RDB_VALID
+VALID
+;
+MSG_RDB_INVALID
+INVALID
+;
+MSG_RDB_HOSTID_FMT
+  HostID        : %lu
+;
+MSG_RDB_BLOCKBYTES_FMT
+  BlockBytes    : %lu
+;
+MSG_RDB_HDR_FLAGS_FMT
+--- Flags: 0x%08lX ---------------------------
+;
+MSG_RDB_BIT0_LAST_FMT
+  Bit0 LAST      : %s
+;
+MSG_RDB_BIT1_LASTLUN_FMT
+  Bit1 LASTLUN   : %s
+;
+MSG_RDB_BIT2_LASTTID_FMT
+  Bit2 LASTTID   : %s
+;
+MSG_RDB_BIT3_NORESELECT_FMT
+  Bit3 NORESELECT: %s
+;
+MSG_RDB_BIT4_DISKID_FMT
+  Bit4 DISKID    : %s
+;
+MSG_RDB_BIT5_CTRLRID_FMT
+  Bit5 CTRLRID   : %s
+;
+MSG_RDB_BIT6_SYNCH_FMT
+  Bit6 SYNCH     : %s
+;
+MSG_RDB_NOT_SET
+not set
+;
+MSG_RDB_FLAG_SET_NOMORE_DISKS
+SET  (no more disks after this)
+;
+MSG_RDB_FLAG_SET_NOMORE_LUNS
+SET  (no more LUNs at this target)
+;
+MSG_RDB_FLAG_SET_NOMORE_TIDS
+SET  (no more target IDs on this bus)
+;
+MSG_RDB_FLAG_SET_NORESELECT
+SET  (no reselect)
+;
+MSG_RDB_FLAG_SET_DISKID_VALID
+SET  (disk identification valid)
+;
+MSG_RDB_NOT_SET_DISKID_GARBAGE
+not set (disk ID fields may be garbage)
+;
+MSG_RDB_FLAG_SET_CTRLID_VALID
+SET  (controller ID valid)
+;
+MSG_RDB_NOT_SET_CTRLID_GARBAGE
+not set (ctrl ID fields may be garbage)
+;
+MSG_RDB_FLAG_SET_SYNCH
+SET  (SCSI synchronous mode)
+;
+MSG_RDB_HDR_BLOCKLISTS
+--- Block List Heads ---------------------------------
+;
+MSG_RDB_NONE
+none
+;
+MSG_RDB_BADBLOCKLIST_FMT
+  BadBlockList   : %s  (0x%08lX)
+;
+MSG_RDB_PARTITIONLIST_FMT
+  PartitionList  : %s  (0x%08lX)
+;
+MSG_RDB_FILESYSHDRLIST_FMT
+  FileSysHdrList : %s  (0x%08lX)
+;
+MSG_RDB_DRIVEINIT_FMT
+  DriveInit      : %s  (0x%08lX)
+;
+MSG_RDB_HDR_PHYSICAL
+--- Physical Drive Characteristics -------------------
+;
+MSG_RDB_CYLINDERS_FMT
+  Cylinders      : %lu
+;
+MSG_RDB_SECTORS_TRACK_FMT
+  Sectors/track  : %lu
+;
+MSG_RDB_HEADS_FMT
+  Heads          : %lu
+;
+MSG_RDB_INTERLEAVE_FMT
+  Interleave     : %lu
+;
+MSG_RDB_PARK_CYL_FMT
+  Park cylinder  : %lu
+;
+MSG_RDB_NOT_USED
+not used
+;
+MSG_RDB_WRITEPRECOMP_FMT
+  WritePreComp   : %s
+;
+MSG_RDB_REDUCEDWRITE_FMT
+  ReducedWrite   : %s
+;
+MSG_RDB_STEPRATE_FMT
+  StepRate       : %lu
+;
+MSG_RDB_HDR_LOGICAL
+--- Logical Drive Characteristics --------------------
+;
+MSG_RDB_RDBBLOCKSLO_FMT
+  RDBBlocksLo    : %lu
+;
+MSG_RDB_RDBBLOCKSHI_FMT
+  RDBBlocksHi    : %lu
+;
+MSG_RDB_LOCYLINDER_FMT
+  LoCylinder     : %lu
+;
+MSG_RDB_HICYLINDER_FMT
+  HiCylinder     : %lu
+;
+MSG_RDB_CYLBLOCKS_FMT
+  CylBlocks      : %lu  (%lu sectors x %lu heads)
+;
+MSG_RDB_AUTOPARKSECS_FMT
+  AutoParkSecs   : %lu
+;
+MSG_RDB_HIGHRDSKBLOCK_FMT
+  HighRDSKBlock  : %lu
+;
+MSG_RDB_HDR_DRIVE_ID
+--- Drive Identification -----------------------------
+;
+MSG_RDB_DISK_VENDOR_FMT
+  Disk Vendor    : %s
+;
+MSG_RDB_DISK_PRODUCT_FMT
+  Disk Product   : %s
+;
+MSG_RDB_DISK_REVISION_FMT
+  Disk Revision  : %s
+;
+MSG_RDB_CTRL_VENDOR_FMT
+  Ctrl Vendor    : %s
+;
+MSG_RDB_CTRL_PRODUCT_FMT
+  Ctrl Product   : %s
+;
+MSG_RDB_CTRL_REVISION_FMT
+  Ctrl Revision  : %s
+;
+MSG_RDB_DRIVEINITNAME_FMT
+  DriveInitName  : %s
+;
+MSG_RDB_HDR_RESERVED
+--- Reserved Fields ----------------------------------
+;
+MSG_RDB_RESERVED1_FMT
+  Reserved1[%u]  : 0x%08lX%s
+;
+MSG_RDB_RESERVED2_FMT
+  Reserved2[%u]  : 0x%08lX%s
+;
+MSG_RDB_RESERVED3_FMT
+  Reserved3[%u]  : 0x%08lX%s
+;
+MSG_RDB_RESERVED4_FMT
+  Reserved4     : 0x%08lX%s
+;
+MSG_RDB_MODIFIED_MARK
+  <-- modified
+;
+MSG_RDB_HDR_EXTRA_DATA
+--- Extra Block Data (bytes 256-511) -----------------
+;
+MSG_RDB_EXTRA_NO_BYTES
+  (block size matches struct size - no extra bytes)
+;
+MSG_RDB_EXTRA_ALL_FILL_FMT
+  %u bytes - all 0x00 or 0xFF (nothing stored here)
+;
+MSG_RDB_EXTRA_HAS_DATA_FMT
+  %u bytes, contains data:
+;
+MSG_RDB_SCAN_SINGLE_HDR
+--- CMD_READ scan (single read), blocks 0-15 ---
+;
+MSG_RDB_SCAN_DOUBLE_HDR
+--- CMD_READ scan (double read = read2), blocks 0-15 ---
+;
+MSG_RDB_SCAN_BLK0_DUMP_HDR
+--- Block 0 hex dump (bytes 0-127) ---
+;
+MSG_RDB_SCAN_BLK_ERR_FMT
+Blk %2lu: err=%ld
+;
+MSG_RDB_SCAN_BLK_OK_FMT
+Blk %2lu: OK  id=%s 0x%08lX  %s
+;
+MSG_RDB_REREAD_BLK0_FAILED
+(re-read block 0 failed)
+;
+MSG_RDB_RDSK_NOT_FOUND
+--- RDSK: not found in blocks 0-15 ---
+;
+MSG_RDB_RDSK_KEYFIELDS_FMT
+--- RDSK key fields (block %lu) ---
+;
+MSG_RDB_PARTLIST_CYLS_FMT
+PartList=blk %lu  Cyls=%lu  Secs=%lu  Heads=%lu
+;
+MSG_RDB_PART_ENDOFLIST
+--- PART: PartitionList = end-of-list ---
+;
+MSG_RDB_PART_BLOCK_AT_FMT
+--- PART block at blk %lu ---
+;
+MSG_RDB_READ_ERR_SHORT
+  read err
+;
+MSG_RDB_PART_ID_NAMELEN_FMT
+  ID=0x%08lX  namelen=%lu
+;
+MSG_RDB_NAME_RAW_PREFIX
+  name raw [36..43]:
+;
+MSG_RDB_PART_NAME_FMT
+  Name='%s'
+;
+MSG_RDB_ENV_TABLESZ_FMT
+  env[0]=TableSz=%lu  env[1]=SizeBlk=%lu
+;
+MSG_RDB_ENV_HEADS_FMT
+  env[3]=Heads=%lu  env[5]=Secs=%lu
+;
+MSG_RDB_ENV_LOCYL_FMT
+  env[9]=LoCyl=%lu  env[10]=HiCyl=%lu
+;
+MSG_RDB_ENV_NUMBUF_FMT
+  env[11]=NumBuf=%lu  env[15]=BootPri=%lu
+;
+MSG_RDB_ENV_DOSTYPE_FMT
+  env[16]=DosType=0x%08lX  raw@0xC0: %02lX %02lX %02lX %02lX
+;
+MSG_RDB_ENV_MAXXFER_FMT
+  env[13]=MaxXfer=0x%08lX  env[14]=Mask=0x%08lX
+;
+MSG_RDB_ENV_HEX_HDR
+  env hex (bytes 0x80-0xCF):
+;
+MSG_RDB_DOSLIST_HDR
+--- DosList entries (this device+unit) ---
+;
+MSG_RDB_DOSLIST_ENTRY_FMT
+  %s: unit=%lu dev=%s lo=%lu hi=%lu
+;
+MSG_RDB_MULTIREAD_HDR
+--- Multi-read stability test (A3000 DMA check) ---
+;
+MSG_RDB_ALLOCVEC_FAILED
+  (AllocVec MEMF_PUBLIC failed)
+;
+MSG_RDB_RDSK_NOTFOUND_SKIP
+  (RDSK not found - skipping)
+;
+MSG_RDB_MREAD_BLOCK_FMT
+  Block %lu (%s): 4 reads
+;
+MSG_RDB_MREAD_READ_ERROR
+    read error
+;
+MSG_RDB_MREAD_RVS_FMT
+    R%d vs R1: %lu differ
+;
+MSG_RDB_MREAD_CSUM_FMT
+    csum: SL=%lu sum=0x%08lX %s
+;
+MSG_RDB_MREAD_CYLS_FMT
+    Cyls=%lu Heads=%lu Secs=%lu PartList=%lu
+;
+MSG_RDB_MREAD_NAME_FMT
+    n[36]: len=%u '%s' raw:%02X %02X %02X %02X
+;
+MSG_RDB_MREAD_DOSTYPE_FMT
+    DosType[C0]: %02X %02X %02X %02X = 0x%08lX
+;
+MSG_RDB_NO_PART_ENDMARK
+  (no PART block - PartList is end-mark)
+;
+MSG_RDB_INTERLEAVED_FMT
+  Interleaved RDSK re-read: %lu differ
+;
+MSG_RDB_HDR_GETGEOMETRY
+=== TD_GETGEOMETRY ===
+;
+MSG_RDB_GEO_TOTALSECTORS_FMT
+  TotalSectors : %lu
+;
+MSG_RDB_GEO_CYLINDERS_FMT
+  Cylinders    : %lu
+;
+MSG_RDB_GEO_HEADS_FMT
+  Heads        : %lu
+;
+MSG_RDB_GEO_TRACKSECTORS_FMT
+  TrackSectors : %lu
+;
+MSG_RDB_GEO_SECTORSIZE_FMT
+  SectorSize   : %lu
+;
+MSG_RDB_GEO_DEVICETYPE_FMT
+  DeviceType   : %lu  Flags: 0x%lX
+;
+MSG_RDB_GEO_FAILED
+  TD_GETGEOMETRY failed (error or unsupported)
+;
+MSG_RDB_HDR_INQUIRY
+=== SCSI INQUIRY (HD_SCSICMD, direct to device) ===
+;
+MSG_RDB_NOT_SUPPORTED_NONSCSI
+  Not supported (non-SCSI device)
+;
+MSG_RDB_ERROR_FMT
+  Error: %ld
+;
+MSG_RDB_INQ_DEVTYPE_FMT
+  DevType : 0x%02X  Vendor  : \"%s\"
+;
+MSG_RDB_INQ_PRODUCT_FMT
+  Product : \"%s\"  Rev: \"%s\"
+;
+MSG_RDB_HDR_READCAPACITY
+=== SCSI READ CAPACITY(10) (HD_SCSICMD, direct to device) ===
+;
+MSG_RDB_RC_LASTLBA_FMT
+  LastLBA   : %lu  (TotalBlocks: %lu)
+;
+MSG_RDB_RC_BLOCKSIZE_FMT
+  BlockSize : %lu bytes
+;
+MSG_RDB_RC_TOTALSIZE_FMT
+  TotalSize : %s
+;
+MSG_RDB_RC_HEX_FMT
+  Hex: %02X %02X %02X %02X  %02X %02X %02X %02X
+;
+MSG_RDB_HDR_CAPPROBE
+=== Real capacity probe (HD_SCSICMD binary search) ===
+;
+MSG_RDB_CAPPROBE_SKIPPED
+  Skipped (HD_SCSICMD not available)
+;
+MSG_RDB_CAPPROBE_PROBES_FMT
+  Probes used  : %lu
+;
+MSG_RDB_CAPPROBE_LASTLBA_FMT
+  Last readable LBA : %lu
+;
+MSG_RDB_CAPPROBE_REALCAP_FMT
+  Real capacity     : %s  (%lu sectors)
+;
+MSG_RDB_CAPPROBE_WRONG_FMT
+  READ CAPACITY said: %s - WRONG!
+;
+MSG_RDB_CAPPROBE_USE_MANUAL
+  *** Driver/DMA reports wrong size - use Manual Geometry! ***
+;
+MSG_RDB_CAPPROBE_AGREES
+  READ CAPACITY agrees - reported size is correct.
+;
+MSG_RDB_HDR_RAWBLOCKS
+=== Blocks 0-15: single CMD_READ, no fixups ===
+;
+MSG_RDB_RAWBLK_READ_ERR_FMT
+Block %2lu: CMD_READ error %ld
+;
+MSG_RDB_RAWBLK_STATUS_FMT
+Block %2lu  ID=%08lX (%s)  SL=%lu  csum=%s
+;
+MSG_RDB_SL_OUT_OF_RANGE
+?(SL out of range)
+;
+MSG_RDB_RAWBLK_RDSK_CYLS_FMT
+  Cyls=%lu  Heads=%lu  Secs=%lu
+;
+MSG_RDB_RAWBLK_RDSK_RDB_FMT
+  RDBlo=%lu  RDBhi=%lu  LoCyl=%lu  HiCyl=%lu
+;
+MSG_RDB_RAWBLK_RDSK_PART_FMT
+  PartList=%08lX  FSHDList=%08lX
+;
+MSG_RDB_RAWBLK_NAME_BSTR_FMT
+  Name BSTR raw [0x24]: len=0x%02X \"%s\"
+;
+MSG_RDB_RAWBLK_RAW24_FMT
+  Raw bytes 0x24-0x27: %02X %02X %02X %02X
+;
+MSG_RDB_RAWBLK_DOSTYPE_FMT
+  DosType [0xC0]: %08lX  LoCyl=%lu  HiCyl=%lu
+;
+MSG_RDB_RAWBLK_RAWC0_FMT
+  Raw bytes 0xC0-0xC3: %02X %02X %02X %02X
+;
+MSG_RDB_RAWBLK_NEXT_FLAGS_FMT
+  Next=%08lX  Flags=%08lX  DevFlags=%08lX
+;
+MSG_RDB_RAWBLK_FSHD_DOSTYPE_FMT
+  DosType=%08lX  Version=%lu.%lu
+;
+MSG_RDB_RAWBLK_FSHD_NEXT_FMT
+  Next=%08lX  SegListBlk=%08lX
+;
+MSG_RDB_RAWBLK_LSEG_NEXT_FMT
+  Next=%08lX
+;
+MSG_RDB_RAWBLK_RAW_FMT
+  Raw: %08lX %08lX %08lX %08lX
+;
+MSG_RDB_HEXDUMP_BLK_ERR_FMT
+=== Block %lu: read error ===
+;
+MSG_RDB_HEXDUMP_BLK_HDR_FMT
+=== Block %lu  ID=%s(0x%08lX)  csum=%s  [%s] ===
+;
+MSG_RDB_HDR_SMART
+=== SMART Status ===
+;
+MSG_RDB_DRIVE_FMT
+  Drive: %s
+;
+MSG_RDB_SMART_NOTSUP_1
+  ATA SMART not supported:
+;
+MSG_RDB_SMART_NOTSUP_2
+  Device or driver does not implement HD_SCSICMD /
+;
+MSG_RDB_SMART_NOTSUP_3
+  ATA PASS-THROUGH.
+;
+MSG_RDB_SMART_READFAIL_1
+  SMART READ DATA command failed.
+;
+MSG_RDB_SMART_READFAIL_2
+  Drive may not support SMART, or the driver does not
+;
+MSG_RDB_SMART_READFAIL_3
+  support ATA PASS-THROUGH CDBs.
+;
+MSG_RDB_SMART_ALLZERO_1
+  SMART returned all-zero data.
+;
+MSG_RDB_SMART_ALLZERO_2
+  Drive may not support SMART.
+;
+MSG_RDB_SMART_DATAREV_FMT
+  Data structure revision: 0x%02X%02X
+;
+MSG_RDB_SMART_HEALTH_FAILED
+  Overall health: ** FAILED ** (pre-failure threshold exceeded)
+;
+MSG_RDB_SMART_HEALTH_PASSED
+  Overall health: PASSED
+;
+MSG_RDB_SMART_HEALTH_UNKNOWN
+  Overall health: UNKNOWN (threshold data unavailable)
+;
+MSG_RDB_SMART_TABLE_HDR
+   ID Name                    Cur  Wst  Thr       Raw  Status
+;
+MSG_RDB_BADB_NO_SPACE
+Not enough space in the RDB\nreserved area for a bad block list.
+;
+MSG_RDB_BADB_WRITE_FAILED
+Failed to write BADB block to disk.
+;
+MSG_RDB_BADB_READ_RDSK_FAILED
+Failed to read RDSK block for update.
+;
+MSG_RDB_BADB_WRITE_RDSK_FAILED
+Failed to write updated RDSK block.
+;
+MSG_RDB_BBSCAN_NO_SIZE
+Cannot determine disk size.\nScan not possible.
+;
+MSG_RDB_BBSCAN_PROGRESS_FMT
+Bad Block Scan - %lu/%lu (%lu%%) Bad:%lu
+;
+MSG_RDB_HDR_BBSCAN_RESULTS
+=== Bad Block Scan Results ===
+;
+MSG_RDB_BBSCAN_SCANNED_FMT
+  Blocks scanned: %lu%s
+;
+MSG_RDB_BBSCAN_CANCELLED_SUFFIX
+ (cancelled)
+;
+MSG_RDB_BBSCAN_FOUND_FMT
+  Bad blocks found: %lu%s
+;
+MSG_RDB_BBSCAN_LIMIT_SUFFIX
+ (limit reached, more may exist)
+;
+MSG_RDB_BBSCAN_HEALTHY
+  No bad blocks found. Disk surface appears healthy.
+;
+MSG_RDB_BBSCAN_LIST_HDR
+  Bad block list:
+;
+MSG_RDB_BBSCAN_MORE_EXIST
+    ... (more bad blocks exist - limit reached)
+;
+MSG_RDB_BADB_OFFER_FMT
+%lu bad block(s) found.\nWrite bad block list to RDB?\n\nNote: entries will be cleared if\nyou write the partition table later.
+;
+MSG_RDB_WRITE_SKIP
+Write|Skip
+;
+MSG_RDB_BADB_WRITTEN
+Bad block list written to RDB.
+;
+MSG_RDB_HDR_INTEGRITY
+--- RDB Integrity Check ---
+;
+MSG_RDB_VERIFY_SIZE_MISMATCH_FMT
+File size (%ld) does not match\ndevice block size (%lu). Aborted.
+;
+MSG_RDB_VERIFY_MATCH_FMT
+MATCH\n\nBackup file matches RDB block %lu on disk.\n(%lu bytes compared)
+;
+MSG_RDB_VERIFY_MISMATCH_FMT
+MISMATCH\n\n%lu byte(s) differ.\nFirst difference at offset %lu (0x%04lX).
+;
+MSG_RDB_NOT_VALID_ERDB
+Not a valid ERDB backup file\n(bad magic or version).
+;
+MSG_RDB_VERIFY_BLKSZ_MISMATCH_FMT
+Block size mismatch:\nbackup=%lu, device=%lu. Aborted.
+;
+MSG_RDB_UNREASONABLE_BLKCOUNT
+Unreasonable block count in header. Aborted.
+;
+MSG_RDB_VE_HDR_FMT
+--- Verify Extended Backup: %lu blocks from blk %lu ---
+;
+MSG_RDB_VE_FILE_READ_ERR_FMT
+Blk %lu: FILE READ ERROR
+;
+MSG_RDB_VE_DISK_READ_ERR_FMT
+Blk %lu: DISK READ ERROR
+;
+MSG_RDB_VE_MATCH_FMT
+Blk %lu: MATCH
+;
+MSG_RDB_VE_MISMATCH_FMT
+Blk %lu: MISMATCH  %lu byte(s) differ, first @ 0x%04lX
+;
+MSG_RDB_VE_RESULT_PASS_FMT
+RESULT: PASS  All %lu blocks match.
+;
+MSG_RDB_VE_RESULT_FAIL_FMT
+RESULT: FAIL  %lu/%lu blocks have differences.
+;
+;==========================================================================
+; Filesystem grow - progress log (GParted-style step narration)
+;==========================================================================
+MSG_GROW_PROG_UNMOUNTING_FMT
+Unmounting %s...
+;
+MSG_GROW_PROG_REMOUNTING_FMT
+Remounting %s...
+;
+MSG_GROW_PROG_ONLINE
+Bringing volume online...
+;
+MSG_GROW_PROG_WRITING_RDB
+Writing RDB to disk...
+;
+MSG_GROW_PROG_DONE
+Done.
+;
+;==========================================================================
+; Script engine - GROW command
+;==========================================================================
+MSG_SCR_GROW_USAGE
+GROW: usage: GROW <drive> <size[KMG]|END>\n
+;
+MSG_SCR_GROW_NOT_FOUND_FMT
+GROW: partition %s not found.\n
+;
+MSG_SCR_GROW_BAD_SIZE_FMT
+GROW: invalid size '%s'.\n
+;
+MSG_SCR_GROW_UNSUPPORTED_FMT
+GROW: %s is not FFS/SFS/PFS - cannot grow.\n
+;
+MSG_SCR_GROW_NO_SPACE_FMT
+GROW: no free space after %s.\n
+;
+MSG_SCR_GROW_CLAMP_FMT
+GROW: requested size exceeds free space - growing to maximum (%s).\n
+;
+MSG_SCR_GROW_PLAN_FMT
+GROW: %s cyl %lu -> %lu (+%s)\n
+;
+MSG_SCR_GROW_DRYRUN
+  (DRYRUN - no changes written)\n
+;
+MSG_SCR_GROW_ASK
+Grow %s now?
+;
+MSG_SCR_GROW_STEP_FMT
+    %s\n
+;
+MSG_SCR_GROW_UNMOUNT_FAIL_FMT
+GROW: cannot unmount %s (%s) - in use; aborted.\n
+;
+MSG_SCR_GROW_FAIL_FMT
+GROW: failed - %s\n
+;
+MSG_SCR_GROW_REMOUNTED_FMT
+GROW: %s grown and remounted - available now.\n
+;
+MSG_SCR_GROW_REBOOT_FMT
+GROW: %s grown. Reboot to use the new space.\n
+;
+MSG_CLI_HIGH_CLAMPED
+HIGH clamped to %lu - fills the gap up to partition %s (starts at %lu).\n
+;
+MSG_SCR_ADDPART_HIGH_CLAMPED_FMT
+HIGH clamped to %lu - fills the gap up to partition %s (starts at %lu).
+;
+MSG_CLI_ADDPART_BAD_BLKSIZE
+ERROR: BLOCKSIZE must be a power of two >= 512 (512, 1024, 2048, ...).\n
+;
+MSG_SCR_ADDPART_BAD_BLKSIZE
+BLOCKSIZE must be a power of two >= 512 (512, 1024, 2048, ...).
+;
+MSG_QF_WAIT_SETTLE
+Volume busy (just mounted?) - waiting for it to settle...\n
+;
+MSG_RDB_HEXDUMP_ASK_TITLE
+Hex Dump - Start Block
+;
+MSG_RDB_HEXDUMP_START_BLK
+Start block:
+;
+MSG_CLI_LOW_INVALID
+ERROR: LOW value invalid (not a number or out of range).\n
+;
+MSG_SCR_ADDPART_LOW_INVALID
+ADDPART: LOW value invalid (not a number or out of range).
+;
+MSG_CLI_ADDFS_TOO_BIG
+ERROR: filesystem driver file too large (limit 1 MB).\n
+;
+MSG_SCR_ADDFS_TOO_BIG
+ADDFS: filesystem driver file too large (limit 1 MB).
+;
+MSG_MOVE_PFS_OK_RDB_WRITTEN_FMT
+PFS filesystem on %s grown successfully.\nRDB written automatically.\nREBOOT NOW to use the new space.\n\nDiagnostic: %s
+;
+MSG_MOVE_PFS_OK_RDB_FAILED_FMT
+PFS filesystem on %s grown successfully.\nWARNING: RDB write FAILED.\nClick Write to save the RDB before rebooting.\n\nDiagnostic: %s
+;
+;==========================================================================
+; MountList export (GUI menu + CLI MOUNTLIST= + script MOUNTLIST FILE=)
+;==========================================================================
+MSG_PV_MENU_EXPORT_ML
+Export MountList...
+;
+MSG_ML_TITLE
+Export MountList
+;
+MSG_ML_ASL_SAVE
+Save MountList As...
+;
+MSG_ML_NO_PARTS
+No RDB partitions to export.
+;
+MSG_ML_CANT_CREATE
+Could not create the MountList file.
+;
+MSG_ML_WRITE_ERR
+Error writing the MountList file.
+;
+MSG_ML_SAVED
+MountList saved.\n%lu partition(s) written.
+;
+MSG_SCR_MOUNTLIST_NEED_FILE
+MOUNTLIST requires FILE=<path>.
+;
+MSG_SCR_MOUNTLIST_DRYRUN_FMT
+DRYRUN: would write MountList to %s\n
+;
+MSG_SCR_MOUNTLIST_WRITING_FMT
+Writing MountList to %s...
+;
+MSG_SCR_MOUNTLIST_CANT_OPEN
+MOUNTLIST: cannot create %s.
+;
+MSG_SCR_MOUNTLIST_WRITE_ERR
+MOUNTLIST: write error.
+;
+MSG_PV_MENU_ZERO_PART
+Zero Partition...
+;
+MSG_ZERO_CONFIRM_TITLE
+Zero Partition
+;
+MSG_ZERO_CONFIRM_BODY_FMT
+Zero ALL data on partition %s (cyl %lu-%lu)?\n\nEvery block will be overwritten with zeros.\nUseful before imaging a disk - zeros compress well.\n\nALL DATA WILL BE PERMANENTLY DESTROYED!
+;
+MSG_ZERO_CONFIRM_GADGETS
+Zero ALL data|Cancel
+;
+MSG_ZERO_PROG_TITLE
+Zeroing Partition...
+;
+MSG_ZERO_WRITING
+Writing zeros...
+;
+MSG_ZERO_OK_FMT
+Partition %s zeroed (%lu blocks written).\nReady to image the disk.
+;
+MSG_ZERO_OK_TITLE
+Done
+;
+MSG_ZERO_FAIL_TITLE
+Zero Failed
+;
+MSG_ZERO_NO_PART_SEL
+Select a partition first.
+;
+MSG_CLI_ZEROPART_NEED_NAME
+ZEROPART requires NAME=<drivename>.\n
+;
+MSG_CLI_ZEROPART_NOT_FOUND_FMT
+ZEROPART: partition "%s" not found.\n
+;
+MSG_CLI_ZEROPART_CONFIRM_FMT
+Zero ALL data on %s (cyl %lu-%lu)?\nThis PERMANENTLY DESTROYS all data on the partition.
+;
+MSG_CLI_ZEROPART_WRITING_FMT
+Zeroing %s (%lu blocks)...\n
+;
+MSG_CLI_ZEROPART_OK_FMT
+Partition %s zeroed (%lu blocks).\n
+;
+MSG_CLI_ZEROPART_FAIL_FMT
+ZEROPART: failed: %s\n
+;
+MSG_SCR_ZEROPART_NEED_NAME
+ZEROPART: NAME= required.
+;
+MSG_SCR_ZEROPART_NOT_FOUND_FMT
+ZEROPART: partition "%s" not found.
+;
+MSG_SCR_ZEROPART_OK_FMT
+  Zeroed:  %-6s  %lu blocks\n
+;
+MSG_SCR_ZEROPART_FAIL_FMT
+ZEROPART: failed: %s
+;
+MSG_MBR_SHARED_TITLE
+Shared Disk
+;
+MSG_MBR_SHARED_BODY
+Write an MBR at block 0 for shared disk access?\n(RDB will be placed at block 1 so the Amiga still finds it.)\n\nUseful for PiStorm, bridgeboards and other setups that\nneed to see a PC-style partition table on the same disk.
+;
+MSG_MBR_SHARED_GADGETS
+Yes (MBR+RDB)|RDB only
+;
+MSG_PV_MENU_MBR_ADD
+Add MBR Partition...
+;
+MSG_PV_MENU_COPY_WHOLE_DISK
+Copy Whole Disk to Another Disk...
+;
+MSG_PV_MENU_COPY_PARTITION
+Copy Partition to Another Disk...
+;
+MSG_MBR_DLG_ADD_TITLE
+Add MBR Partition
+;
+MSG_MBR_DLG_EDIT_TITLE
+Edit MBR Partition
+;
+MSG_MBR_DLG_TYPE
+Type
+;
+MSG_MBR_DLG_ACTIVE
+Active (bootable)
+;
+MSG_MBR_DLG_STARTCYL
+Start Cylinder
+;
+MSG_MBR_DLG_ENDCYL
+End Cylinder
+;
+MSG_MBR_NO_MBR
+No MBR found on this disk.\n\nUse Init RDB and choose "Yes (MBR+RDB)" to initialise\nboth the MBR and the RDB at the same time.
+;
+MSG_MBR_FULL
+MBR already has 4 partitions (maximum).
+;
+MSG_MBR_OVERLAP
+Cylinder range overlaps an existing partition.
+;
+MSG_MBR_GEOM_ZERO
+Cannot add MBR partition: disk geometry is unknown.\nInitialise the RDB first.
+;
+MSG_MBR_WRITE_FAIL
+Failed to write MBR to disk.
+;
+MSG_MBR_DEL_BODY_FMT
+Delete MBR partition %s?
+;
+MSG_MBR_DEL_TITLE
+Delete MBR Partition
+;
+
+MSG_WRITE
+Write
+;
+MSG_MBR_INIT_CHK
+Add MBR at block 0
+;
+
+MSG_SCR_ADDMBR_USAGE
+ADDMBR: usage: ADDMBR TYPE=<type> START=<cyl> END=<cyl|+size> [ACTIVE]\n  Valid types: FAT32 FAT32LBA FAT16 LINUX LINUXSWAP EMU68
+;
+MSG_SCR_ADDMBR_NO_MBR
+ADDMBR: no MBR on this disk. Use INIT NEW MBR first.
+;
+MSG_SCR_ADDMBR_FULL
+ADDMBR: MBR already has 4 partitions (maximum).
+;
+MSG_SCR_ADDMBR_BAD_TYPE
+ADDMBR: unknown partition type. Valid: FAT32 FAT32LBA FAT16 LINUX LINUXSWAP EMU68
+;
+MSG_SCR_ADDMBR_BAD_START
+ADDMBR: START value invalid.
+;
+MSG_SCR_ADDMBR_BAD_END
+ADDMBR: END value invalid or size too small for 1 cylinder.
+;
+MSG_SCR_ADDMBR_OVERLAP
+ADDMBR: cylinder range overlaps an existing partition.
+;
+MSG_SCR_ADDMBR_GEO_ZERO
+ADDMBR: disk geometry not set. Initialise the RDB first.
+;
+MSG_SCR_ADDMBR_WRITE_FAIL
+ADDMBR: failed to write MBR to disk.
+;
+MSG_SCR_ADDMBR_ADDED_FMT
+  Added: %-5s  cyls %4lu-%4lu  %-12s  %s\n
+;
+MSG_SCR_ADDMBR_DRYRUN_FMT
+DRYRUN: would add MBR partition %s (%s) at cyls %lu-%lu.\n
+;
+MSG_SCR_DELMBR_USAGE
+DELMBR: usage: DELMBR NAME=<MBR1..MBR4>
+;
+MSG_SCR_DELMBR_NO_MBR
+DELMBR: no MBR on this disk.
+;
+MSG_SCR_DELMBR_NOT_FOUND_FMT
+DELMBR: partition "%s" not found.
+;
+MSG_SCR_DELMBR_WRITE_FAIL
+DELMBR: failed to write MBR to disk.
+;
+MSG_SCR_DELMBR_DELETED_FMT
+  Deleted: %s\n
+;
+MSG_SCR_DELMBR_DRYRUN_FMT
+DRYRUN: would delete MBR partition %s.\n
+;
+MSG_SCR_INFO_MBR_HDR_FMT
+MBR partitions: %u\n
+;
+MSG_SCR_INFO_MBR_ROW_FMT
+  %-5s  cyls %4lu-%4lu  %-12s  %s\n
+;
+MSG_SCR_INIT_MBR_WRITTEN
+  MBR written at block 0 (RDB at block 1).\n
+;
+MSG_SCR_INIT_MBR_DRYRUN
+DRYRUN: would write MBR at block 0 and place RDB at block 1.\n
+;
+MSG_CLI_ADDMBR_NEED_TYPE
+ADDMBR requires MBRTYPE=<type>.\n  Valid types: FAT32 FAT32LBA FAT16 LINUX LINUXSWAP EMU68\n
+;
+MSG_CLI_ADDMBR_NEED_START
+ADDMBR requires STARTCYL=<cylinder>.\n
+;
+MSG_CLI_ADDMBR_NEED_END
+ADDMBR requires ENDCYL=<cylinder|+size>.\n
+;
+MSG_CLI_ADDMBR_NO_MBR
+ADDMBR: disk has no MBR. Use INIT=NEWMBR to initialise MBR+RDB.\n
+;
+MSG_CLI_ADDMBR_FULL
+ADDMBR: MBR already has 4 partitions (maximum).\n
+;
+MSG_CLI_ADDMBR_BAD_TYPE
+ADDMBR: unknown partition type. Valid: FAT32 FAT32LBA FAT16 LINUX LINUXSWAP EMU68\n
+;
+MSG_CLI_ADDMBR_BAD_START
+ADDMBR: STARTCYL value invalid.\n
+;
+MSG_CLI_ADDMBR_BAD_END
+ADDMBR: ENDCYL value invalid or size too small for 1 cylinder.\n
+;
+MSG_CLI_ADDMBR_OVERLAP
+ADDMBR: cylinder range overlaps an existing partition.\n
+;
+MSG_CLI_ADDMBR_GEO_ZERO
+ADDMBR: disk geometry not set. Run INIT first.\n
+;
+MSG_CLI_ADDMBR_WRITE_FAIL
+ADDMBR: failed to write MBR to disk.\n
+;
+MSG_CLI_ADDMBR_ADDED_FMT
+  Added: %-5s  cyls %4lu-%4lu  %-12s  %s\n
+;
+MSG_CLI_DELMBR_NEED_NAME
+DELMBR requires NAME=<MBR1..MBR4>.\n
+;
+MSG_CLI_DELMBR_NO_MBR
+DELMBR: disk has no MBR.\n
+;
+MSG_CLI_DELMBR_NOT_FOUND_FMT
+DELMBR: partition "%s" not found.\n
+;
+MSG_CLI_DELMBR_WRITE_FAIL
+DELMBR: failed to write MBR to disk.\n
+;
+MSG_CLI_DELMBR_DELETED_FMT
+  Deleted: %s\n
+;
+MSG_CLI_INIT_MBR_WRITTEN
+  MBR written at block 0 (RDB at block 1).\n
+;
+MSG_CLI_INFO_MBR_HDR_FMT
+MBR partitions: %u\n
+;
+MSG_CLI_INFO_MBR_ROW_FMT
+  %-5s  cyls %4lu-%4lu  %-12s  %s\n
+;
+;==========================================================================
+; Non-harddisk device rejection (CD-ROM, tape, etc)
+;==========================================================================
+MSG_PV_NOT_A_HARDDISK
+This device is not a hard disk (CD-ROM, tape, or similar).\nPartitioning is not supported. (SCSI device type %lu)
+;
+MSG_CLI_NOT_A_HARDDISK
+This device is not a hard disk (CD-ROM, tape, or similar). Partitioning is not supported. (SCSI device type %lu)\n
+;
+MSG_SCR_NOT_A_HARDDISK
+This device is not a hard disk (CD-ROM, tape, or similar). Partitioning is not supported. (SCSI device type %lu)
+;
+;==========================================================================
+; partview_diskcopy.c
+;==========================================================================
+MSG_DC_TITLE
+Copy Whole Disk to Another Disk
+;
+MSG_DC_WARN_TITLE
+Copy Whole Disk to Another Disk - WARNING
+;
+MSG_DC_WARN_BODY
+This copies the ENTIRE disk block-for-block onto\nanother disk of your choosing.\n\nRDB, MBR, all partitions and filesystems on the\nDESTINATION disk will be permanently OVERWRITTEN.\n\nYou will be asked to pick the destination disk on\nthe next screen.\n\nContinue?
+;
+MSG_DC_SELF_BODY
+Cannot copy a disk onto itself.\nPlease choose a different destination disk.
+;
+MSG_DC_OPEN_FAIL_FMT
+Could not open destination disk:\n%s
+;
+MSG_DC_SIZE_MISMATCH_FMT
+Destination disk (%s) is smaller than the\nsource disk (%s).\n\nChoose a destination disk at least as large as\nthe source.
+;
+MSG_DC_BLOCKSIZE_MISMATCH
+Source and destination disks use different\nblock sizes and cannot be copied directly.
+;
+MSG_DC_DEVUNIT_FMT
+%s unit %lu  (%s)
+;
+MSG_DC_CONFIRM_TITLE
+Copy Whole Disk - FINAL WARNING
+;
+MSG_DC_CONFIRM_BODY_FMT
+About to ERASE and overwrite:\n\n  %s\n\nwith the full contents of:\n\n  %s\n\nThis cannot be undone.  Are you absolutely sure?
+;
+MSG_DC_CONFIRM_GADGETS
+Yes, copy|Cancel
+;
+MSG_DC_PROGRESS_TITLE_FMT
+Copying to %s
+;
+MSG_DC_OK
+Disk copy complete.\n\nReboot may be required for the new partition\nlayout on the destination disk to be picked up,\nif it was already mounted.
+;
+MSG_DC_CANCELLED
+Copy cancelled.\n\nWARNING: the destination disk has been\npartially overwritten and is in an\ninconsistent state.
+;
+MSG_DC_FAILED_FMT
+Copy failed:\n%s
+;
+;==========================================================================
+; SHRINKINFO (minimum shrinkable size report)
+;==========================================================================
+MSG_SI_SCANNING_FMT
+Scanning %s (%s) allocation bitmap...\n
+;
+MSG_SI_HEADER_FMT
+\nShrink report for %s (%s):\n
+;
+MSG_SI_CURRENT_FMT
+  Current size : %lu cylinders (%lu-%lu) = %s\n
+;
+MSG_SI_USED_FMT
+  In use       : %lu of %lu blocks (%lu%%)\n
+;
+MSG_SI_HIGHEST_FMT
+  Highest used : block %lu of %lu\n
+;
+MSG_SI_MIN_FMT
+  Minimum size : %lu cylinders = %s  (HighCyl >= %lu)\n
+;
+MSG_SI_RECLAIM_FMT
+  Reclaimable  : %lu cylinders = %s\n
+;
+MSG_SI_RECLAIM_NONE
+  Reclaimable  : nothing - no room to shrink\n
+;
+MSG_SI_META_NOTE_FMT
+  Note: top block %lu is movable metadata; SHRINK relocates it.\n
+;
+MSG_SI_SFS_DELETED_FMT
+  Note: %lu blocks in deleted (recycle-bin) files count as used.\n
+;
+MSG_SI_FLUSH_CAVEAT
+  Note: numbers reflect the state last flushed to disk.\n
+;
+MSG_SI_UNSUPPORTED_FMT
+%s: SHRINKINFO supports FFS/OFS, SFS and PFS3 only (dostype 0x%08lx).\n
+;
+MSG_SI_FAIL_FMT
+SHRINKINFO %s failed: %s\n
+;
+MSG_SI_NOT_FOUND_FMT
+SHRINKINFO: no partition named "%s" on this disk.\n
+;
+MSG_SI_USAGE
+Usage: SHRINKINFO <drive>   (report how far a partition could shrink)\n
+;
+MSG_SI_BM_READ_FMT
+cannot read bitmap block %lu
+;
+MSG_SI_BM_BAD_FMT
+bitmap block %lu is invalid - run the disk validator/doctor first
+;
+MSG_SI_PFS_SMALLIDX
+PFS small-index layout (no MODE_SUPERINDEX) is not supported
+;
+MSG_PV_MENU_SHRINKINFO
+Shrink Report...
+;
+MSG_PV_SHRINK_TITLE
+Shrink Report
+;
+;==========================================================================
+; SHRINK (partition + filesystem shrink)
+;==========================================================================
+MSG_SHR_USAGE
+Usage: SHRINK <drive> <size[KMG]|-amount|MIN> [NOUNMOUNT]  (size = new size, -amount = shrink by, MIN = smallest)\n
+;
+MSG_SHR_NOT_FOUND_FMT
+SHRINK: no partition named "%s" on this disk.\n
+;
+MSG_SHR_UNSUPPORTED_FMT
+SHRINK: %s: this filesystem is not supported yet (dostype 0x%08lx).\n
+;
+MSG_SHR_BAD_SIZE_FMT
+SHRINK: bad size "%s".\n
+;
+MSG_SHR_NOTHING_FMT
+SHRINK: %s is already at its minimum - nothing to shrink.\n
+;
+MSG_SHR_CLAMP_FMT
+SHRINK: clamped to the minimum from the scan - removing %s.\n
+;
+MSG_SHR_PLAN_FMT
+SHRINK plan for %s: HighCyl %lu -> %lu, removing %s.\n
+;
+MSG_SHR_ASK
+Shrink "%s" now? Filesystem metadata will be rewritten
+;
+MSG_SHR_SCANNING
+Verifying the removed area is free (allocation scan)...\n
+;
+MSG_SHR_FAIL_FMT
+SHRINK failed: %s\n
+;
+MSG_SHR_UNMOUNT_FAIL_FMT
+SHRINK: cannot unmount %s (%s) - in use; aborted.\n
+;
+MSG_SHR_REMOUNTED_FMT
+SHRINK: %s shrunk and remounted - available now.\n
+;
+MSG_SHR_REBOOT_FMT
+SHRINK: %s shrunk. Reboot before using this volume.\n
+;
+MSG_SHR_DRYRUN
+SHRINK: dry run - no changes made.\n
+;
+MSG_FFS_SHR_TOO_SMALL_FMT
+new size (%lu blocks) is below the filesystem minimum
+;
+MSG_FFS_SHR_TAIL_USED_FMT
+block %lu in the removed area is in use - shrink less, or move/delete data
+;
+MSG_FFS_SHR_TARGET_USED_FMT
+new root position (block %lu) holds data - choose a slightly different size
+;
+MSG_FFS_SHR_NO_FREE_FMT
+no free block below the new end to relocate bitmap block %lu to
+;
+MSG_FFS_PROG_SHR_VERIFY
+Verifying the removed area is free
+;
+MSG_FFS_PROG_SHR_BITMAP
+Rewriting the allocation bitmap for the new size
+;
+MSG_PFS_SHR_FREECOUNT_FMT
+blocksfree (%lu) is less than the blocks to remove (%lu) - the tail cannot be free
+;
+MSG_PFS_PROG_SHR_SEAL
+Sealing out-of-range bitmap bits
+;
+MSG_PFS_PROG_SHR_VERIFY
+Verifying the removed area is free
+;
+MSG_PFS_PROG_SHR_ROOT
+Updating PFS rootblock (disksize/blocksfree)
+;
+MSG_SFS_SHR_BITMAP_HIGH
+the SFS bitmap lies above the new end - shrink less (bitmap relocation is not supported)
+;
+MSG_SHR_NOT_SMALLER_FMT
+SHRINK: %s: requested size is not smaller than the partition - nothing to do.\n
+;
+;==========================================================================
+; GUI shrink (partition map drag + Edit dialog)
+;==========================================================================
+MSG_PV_SHR_TITLE
+Shrink Partition
+;
+MSG_PV_SHR_PROG_TITLE
+Shrinking partition
+;
+MSG_PV_SHR_CONFIRM_FMT
+Shrink "%s" to %s (freeing %s)?\n\nThe removed area was verified free of data.\nThe filesystem will be rewritten in place and\nthe RDB written immediately.
+;
+MSG_PV_SHR_GADGETS
+Shrink|Cancel
+;
+MSG_PV_SHR_MIN_FMT
+"%s" cannot shrink that far -\ndata pins the minimum size at %s\n(HighCyl %lu).\n\nShrink to that minimum instead?
+;
+MSG_PV_SHR_MIN_GADGETS
+Shrink to minimum|Cancel
+;
+MSG_PV_SHR_ATMIN_FMT
+"%s" is already at its minimum size -\nnothing can be reclaimed.
+;
+MSG_PV_SHR_SCANFAIL_FMT
+Cannot shrink "%s":\n%s
+;
+MSG_PV_SHR_OK_REMOUNT_FMT
+"%s" shrunk to %s and remounted -\navailable now.  The RDB has been written.
+;
+MSG_PV_SHR_OK_REBOOT_FMT
+"%s" shrunk to %s and the RDB written.\nReboot before using this volume.
+;
+MSG_PV_SHR_OK_RDBFAIL_FMT
+"%s": the filesystem was shrunk but the RDB\nwrite FAILED - use Write to retry, and do NOT\nreboot before it succeeds.
+;
+MSG_PV_SHR_FAIL_FMT
+Shrink failed:\n%s\n\nThe original size was restored.
+;
+MSG_PV_SHR_BUSY_OFFER_FMT
+Cannot unmount %s: the volume is in use (%s).\nThis is normal for the boot partition.\n\nShrink it in place instead? The volume will be LOCKED and\nyou MUST reboot before using it - do not access it first.
+;
+MSG_PV_SHR_BUSY_GADGETS
+Shrink + Reboot|Cancel
+;
+MSG_QF_ENS_NOT_IN_RDB_FMT
+no handler for 0x%08lX in FileSystem.resource or in this disk's RDB
+;
+MSG_QF_ENS_LOAD_FAIL_FMT
+the 0x%08lX handler could not be loaded (bad LSEG code / file missing)
+;
+MSG_CLI_FAT_SUPERFLOPPY
+FAT-formatted disk (superfloppy - FAT boot sector at block 0, no partition table).\n
+;
+MSG_PV_FAT_FOUND_BODY
+This disk is FAT-formatted without a partition\ntable (superfloppy).  Erase its FAT boot sector?\nThe FAT contents will become unreachable.
+;
+;==========================================================================
+; Partition dump / restore / clone
+;==========================================================================
+MSG_PC_CANNOT_CREATE_FMT
+Cannot create "%s".\n
+;
+MSG_PC_CANNOT_OPEN_FMT
+Cannot open "%s".\n
+;
+MSG_PC_WRITE_ERR
+Write error (disk full?).\n
+;
+MSG_PC_READ_ERR_FMT
+Read error at block %lu.\n
+;
+MSG_PC_SHORT_FILE
+Dump file is truncated or not a partition dump.\n
+;
+MSG_PC_BAD_MAGIC
+Not a AmiPart partition dump (bad header).\n
+;
+MSG_PC_BAD_VERSION_FMT
+Unsupported dump version %lu.\n
+;
+MSG_PC_OOM
+Out of memory.\n
+;
+MSG_PC_DST_TOO_SMALL_FMT
+Destination %s holds %lu blocks; the dump needs %lu - choose a larger partition.\n
+;
+MSG_PC_COPYING
+Copying partition data
+;
+MSG_PC_UPDATING_SFS
+Updating SFS location
+;
+MSG_PC_DUMP_OK_FMT
+Dumped %s (%s) to %s.\n
+;
+MSG_PC_RESTORE_OK_FMT
+Restored %s into %s.  Write the RDB and reboot.\n
+;
+MSG_PC_CLONE_OK_FMT
+Cloned %s -> %s.  Write the RDB and reboot.\n
+;
+MSG_SCR_PARTOUT_USAGE
+Usage: PARTOUT <drive> <file>\n
+;
+MSG_SCR_PARTIN_USAGE
+Usage: PARTIN <file> <drive>   (restore a dump into an existing partition)\n
+;
+MSG_PC_NOT_FOUND_FMT
+No partition named "%s" on this disk.\n
+;
+MSG_PC_RESTORE_ASK
+Overwrite partition %s with the dump? Its current contents are lost
+;
+MSG_PV_MENU_DUMP_PART
+Dump Partition to File...
+;
+MSG_PV_MENU_RESTORE_PART
+Restore Partition from File...
+;
+MSG_PV_PC_NO_SEL
+Select a partition first.
+;
+MSG_PV_PC_DUMP_REQ_TITLE
+Dump partition to file
+;
+MSG_PV_PC_RESTORE_REQ_TITLE
+Restore partition from file
+;
+MSG_PV_PC_DUMP_PROG_FMT
+Dumping to %s
+;
+MSG_PV_PC_RESTORE_PROG_FMT
+Restoring %s
+;
+MSG_PV_PC_DUMP_OK_FMT
+Partition %s dumped to\n%s
+;
+MSG_PV_PC_DUMP_FAIL_FMT
+Dump failed:\n%s
+;
+MSG_PV_PC_RESTORE_CONFIRM_FMT
+Overwrite partition %s with the dump\n%s ?\n\nThe current contents of %s are lost.
+;
+MSG_PV_PC_RESTORE_OK_FMT
+Restored into %s.  The RDB has been written -\nreboot before using this volume.
+;
+MSG_PV_PC_RESTORE_FAIL_FMT
+Restore failed:\n%s
+;
+MSG_PV_PC_ASL_UNAVAIL
+asl.library not available - cannot open a file requester.
+;
+MSG_PV_PC_RESTORE_GADGETS
+Restore|Cancel
+;
+MSG_PC_CLONE_USAGE
+Usage: PARTCLONE=<src> TO=<dst>   (clone src partition onto existing dst)\n
+;
+MSG_PC_CLONE_SAME
+Source and destination are the same partition.\n
+;
+MSG_PC_CLONE_ASK
+Clone %s onto %s, overwriting it
+;
+MSG_PCP_TITLE
+Copy Partition to Another Disk
+;
+MSG_PCP_PICK_TITLE_FMT
+Destination partition on %s
+;
+MSG_PCP_CLONE_HERE
+Clone Here
+;
+MSG_PCP_DEST_NO_RDB
+The destination disk has no valid RDB.\nInitialise and partition it first.
+;
+MSG_PCP_DEST_NO_PARTS
+The destination disk has no partitions to overwrite.\nCreate one first (Add), then retry.
+;
+MSG_PCP_CONFIRM_FMT
+Clone partition %s ONTO %s on %s,\noverwriting everything in %s?\n\nThis cannot be undone.
+;
+MSG_PCP_CONFIRM_GADGETS
+Clone|Cancel
+;
+MSG_PCP_PROG_FMT
+Cloning onto %s
+;
+MSG_PCP_OK_FMT
+Cloned %s onto %s.  The RDB has been written; reboot to use it.\n\nThe cloned volume was renamed "CL-..." so it does not clash\nwith the source volume's name (rename it as you like afterward).
+;
+MSG_PCP_FAIL_FMT
+Clone failed:\n%s
+;
+MSG_PC_OVERLAP_FMT
+The clone would overlap %s (cyl %lu-%lu) or run past the disk.\n
+;
+MSG_PC_NOGAP_FMT
+No free gap of %lu cylinders on the destination disk.\n
+;
+MSG_PCP_NEW_ENTRY
+[ Create a new partition ]
+;
+MSG_PCP_NEW_OK_FMT
+Created %s and cloned into it.  Reboot to use it.\n\nThe cloned volume was renamed "CL-..." so it does not clash\nwith the source volume's name (rename it as you like afterward).
+;
+MSG_PC_GEOM_MISMATCH_FMT
+Source geometry (%lu heads x %lu sectors) differs from the destination\n(%lu x %lu).  A partition clone needs both disks to share the same\nheads/sectors geometry.\n
+;
+MSG_PC_BLKSIZE_MISMATCH
+Source and destination use different block sizes (%lu vs %lu).\nRecreate the destination with a %lu-byte block size.\n
+;
+MSG_PC_FFS_EXACT_FMT
+FFS/OFS needs a same-size destination: %s has %lu blocks,\nthe source has %lu.  (SFS/PFS3 can clone into a bigger one.)\n
+;
+MSG_PC_FS_SRC_NONE
+The source disk has no filesystem driver for this partition to copy.\n
+;
+MSG_PC_FS_NOROOM
+No room for another filesystem entry on the destination RDB.\n
+;
+MSG_PCP_FS_ASK_FMT
+The destination disk has no %s filesystem driver in its RDB.\nWithout it the cloned partition will not mount there.\n\nCopy the driver from the source disk into the destination RDB?
+;
+MSG_PCP_FS_ASK_GADGETS
+Copy driver|Skip
+;
+MSG_PC_FS_COPIED_FMT
+Copied the %s filesystem driver to the destination.\n
+;
+MSG_PC_DST_BEYOND_DISK_FMT
+Destination %s ends at block %lu, which cannot be read.\nThe disk image is smaller than its RDB claims (truncated),\nso the clone would write into space that does not exist.\n
+;
+; --- PFS3 post-format tuning (quickformat.c) --------------------------------
+; The deldir strings are appended to MSG_QF_PFS3_FNSIZE_* on the same line,
+; hence the leading comma+space.
+MSG_QF_PFS3_FNSIZE_OK
+PFS3: long filenames enabled (max 107)
+;
+MSG_QF_PFS3_FNSIZE_FAIL_FMT
+PFS3: setting filename size failed (error %ld)
+;
+MSG_QF_PFS3_DELDIR_OK_FMT
+, deldir on (%ld blocks, %ld files)
+;
+MSG_QF_PFS3_DELDIR_FAIL_FMT
+, enabling deldir failed (error %ld)
+;
+MSG_QF_PFS3_NOT_SUPPORTED
+PFS3: handler too old for setfnsize/setdeldir - defaults kept
+;
+MSG_DLG_DELDIR
+PFS3 deldir (undelete)
+;
+MSG_SCR_DELDIR_NEEDS_VOLNAME
+DELDIR has no effect without VOLNAME (partition is not formatted)
+;
+;==========================================================================
+; Script engine - BACKUP / RESTORE / BACKUPEXT / RESTOREEXT
+;==========================================================================
+MSG_SCR_BACKUP_NEED_FILE
+BACKUP: FILE=<path> required.
+;
+MSG_SCR_BACKUP_DISK_ERR
+BACKUP: Cannot read RDB block from disk.
+;
+MSG_SCR_BACKUP_CANT_CREATE
+BACKUP: Cannot create output file.
+;
+MSG_SCR_BACKUP_WRITE_ERR
+BACKUP: File write error.
+;
+MSG_SCR_BACKUP_OK_FMT
+BACKUP: RDB block %lu saved.\n
+;
+MSG_SCR_RESTORE_NEED_FILE
+RESTORE: FILE=<path> required.
+;
+MSG_SCR_RESTORE_CANT_OPEN
+RESTORE: Cannot open backup file.
+;
+MSG_SCR_RESTORE_SIZE_FMT
+RESTORE: File size (%ld) != block size (%lu).
+;
+MSG_SCR_RESTORE_READ_ERR
+RESTORE: File read error.
+;
+MSG_SCR_RESTORE_WRITE_ERR
+RESTORE: Write to block 0 FAILED.
+;
+MSG_SCR_RESTORE_OK
+RESTORE: Block 0 written. Reboot required for the OS to see it.\n
+;
+MSG_SCR_BACKUPEXT_NEED_FILE
+BACKUPEXT: FILE=<path> required.
+;
+MSG_SCR_BACKUPEXT_RDSK_ERR
+BACKUPEXT: Cannot read RDSK block from disk.
+;
+MSG_SCR_BACKUPEXT_CANT_CREATE
+BACKUPEXT: Cannot create output file.
+;
+MSG_SCR_BACKUPEXT_WRITE_ERR
+BACKUPEXT: File write error.
+;
+MSG_SCR_BACKUPEXT_OK_FMT
+BACKUPEXT: %lu blocks (%lu-%lu) saved.\n
+;
+MSG_SCR_RESTOREEXT_NEED_FILE
+RESTOREEXT: FILE=<path> required.
+;
+MSG_SCR_RESTOREEXT_CANT_OPEN
+RESTOREEXT: Cannot open backup file.
+;
+MSG_SCR_RESTOREEXT_BAD_MAGIC
+RESTOREEXT: Not a valid ERDB backup (bad magic/version).
+;
+MSG_SCR_RESTOREEXT_BSIZE_FMT
+RESTOREEXT: Block size mismatch: backup=%lu, device=%lu.
+;
+MSG_SCR_RESTOREEXT_BAD_COUNT
+RESTOREEXT: Unreasonable block count in header.
+;
+MSG_SCR_RESTOREEXT_SIZE_MISMATCH
+RESTOREEXT: File size mismatch - backup may be corrupt.
+;
+MSG_SCR_RESTOREEXT_FILE_RERR_FMT
+RESTOREEXT: File read error at block %lu.
+;
+MSG_SCR_RESTOREEXT_WRITE_ERR_FMT
+RESTOREEXT: Write FAILED at block %lu.
+;
+MSG_SCR_RESTOREEXT_OK_FMT
+RESTOREEXT: %lu blocks restored. Reboot required.\n
+;
+MSG_SCR_BACKUP_DRYRUN_FMT
+DRYRUN: would save RDB block to %s.\n
+;
+MSG_SCR_BACKUPEXT_DRYRUN_FMT
+DRYRUN: would save extended RDB backup to %s.\n
+;
+MSG_SCR_RESTORE_DRYRUN
+DRYRUN: would write backup to block 0.\n
+;
+MSG_SCR_RESTOREEXT_DRYRUN_FMT
+DRYRUN: would restore %lu blocks starting at block %lu.\n
+;
+MSG_SCR_PARTCLONE_USAGE
+PARTCLONE: usage: PARTCLONE <src> TO=<dst> [TODEV=<device>:<unit>]
+;
+MSG_SCR_PARTCLONE_DRYRUN_FMT
+DRYRUN: would clone %s to %s.\n
+;
+MSG_SCR_PARTCLONE_TODEV_ERR
+PARTCLONE: cannot open TODEV device.
+;
+MSG_SCR_PARTCLONE_NO_RDB_DEST
+PARTCLONE: no valid RDB on the destination device.
+;
+MSG_SCR_PARTCLONE_OK_FMT
+PARTCLONE: %s -> %s cloned. Reboot before using the destination.\n
+;
+MSG_CLI_COPYDISK_NEED_TODEV
+ERROR: COPYDISK requires TODEV=<device>:<unit>.\n
+;
+MSG_CLI_COPYDISK_WARNING
+WARNING: This will OVERWRITE the ENTIRE destination disk -\nRDB, all partitions and all data!\n\n
+;
+MSG_CLI_COPYDISK_SELF
+ERROR: Source and destination are the same device/unit.\n
+;
+MSG_CLI_COPYDISK_SRCDST_FMT
+Copying %s unit %lu (%s)\n     to %s unit %lu (%s)...\n
+;
+MSG_CLI_COPYDISK_LAST_CHANCE_FMT
+LAST CHANCE: OVERWRITE %s unit %lu completely?
+;
+MSG_CLI_COPYDISK_DONE
+\nDisk copy complete. Reboot before mounting the destination.\n
+;
+MSG_CLI_COPYDISK_FAILED_FMT
+\nCOPYDISK FAILED: %s\n
+;
+MSG_CLI_COPYDISK_ASK
+Are you sure you want to copy the whole disk?
+;
+MSG_CLI_BBSCAN_START_FMT
+Scanning %lu blocks for read errors (Ctrl+C to cancel)...\n
+;
+MSG_CLI_BBSCAN_NO_SIZE
+ERROR: Cannot determine disk size.\n
+;
+MSG_CLI_BBSCAN_BAD_FMT
+  BAD block %lu (0x%08lX)\n
+;
+MSG_CLI_BBSCAN_DONE_FMT
+\nScanned %lu of %lu blocks: %lu bad block(s).\n
+;
+MSG_CLI_BBSCAN_HEALTHY
+No read errors - disk surface looks healthy.\n
+;
+MSG_MOVE_FFS_RDBFAIL_FMT
+FFS filesystem on %s was grown, but writing the RDB FAILED.\nThe filesystem is now larger than the partition table says.\nClick Write to retry BEFORE rebooting - do not Discard.
+;
+MSG_RDB_TRUNC_READ
+block could not be read
+;
+MSG_RDB_TRUNC_ID
+block has the wrong ID
+;
+MSG_RDB_TRUNC_CHKSUM
+block checksum is wrong
+;
+MSG_RDB_TRUNC_LOOP
+chain loops back on itself
+;
+MSG_RDB_TRUNC_SANITY
+chain points at block 0 or the RDSK block
+;
+MSG_CLI_TRUNC_WARN_FMT
+WARNING: the RDB partition/filesystem chain is cut short at block %lu (%s).\nEntries behind that block are NOT listed, and writing the RDB would DROP them for good.\nBack up the RDB (BACKUPEXT) and check the disk first. FORCE writes anyway.\n
+;
+MSG_CLI_TRUNC_REFUSED
+ERROR: RDB write refused - the partition chain is truncated (see warning above). Add FORCE to write anyway.\n
+;
+MSG_PV_TRUNC_TITLE
+Damaged RDB chain
+;
+MSG_PV_TRUNC_BODY_FMT
+WARNING: the partition/filesystem chain on\n%s unit %lu\nis cut short at block %lu\n(%s).\n\nEntries behind that block are NOT shown, and\nwriting the RDB will DROP them for good.\n\nBack up the RDB first (Advanced menu). Continue?
+;
+MSG_PV_TRUNC_GADGETS
+Continue (writes allowed)|Cancel
+;
+MSG_CLI_RESIZE_RDBFAIL_FMT
+\nThe filesystem on %s was resized, but the partition table could not be written.\nOn disk the filesystem now spans cylinders %lu-%lu while the RDB still says %lu-%lu.\nDo NOT mount, write to or reboot with this disk until that is fixed:\n  open the disk in the GUI, Edit %s, set its end cylinder to %lu, and Write\n  (or restore an RDB backup made after this resize).\n
+;
+MSG_CLI_RESTOREEXT_OTHER_DISK_FMT
+WARNING: this backup describes a DIFFERENT disk:\n  backup: %lu cyl x %lu heads x %lu sectors, "%s"\n  target: %lu cyl x %lu heads x %lu sectors, "%s"\n
+;
+MSG_CLI_ASK_RESTORE_ANYWAY
+Restore it onto this disk anyway
+;
+MSG_SCR_RESTOREEXT_OTHER_DISK
+backup describes a different disk (geometry/product mismatch); add FORCE to restore anyway
+;
+MSG_PV_TRUNC_REFUSED_BODY
+Write refused: the partition/filesystem chain on this\ndisk is damaged and the missing entries would be dropped.\nReopen the disk and choose "Continue (writes allowed)"\nto override, after backing up the RDB.
+;
+MSG_PCP_DEST_TRUNC
+The destination disk's RDB chain is damaged\n(entries missing). Repair or back it up first.
+;
+MSG_RDB_EXT_RESTORE_OTHER_DISK_FMT
+This backup describes a DIFFERENT disk:\n\nBackup: %lu cyl x %lu heads x %lu sectors\n  "%s"\nTarget: %lu cyl x %lu heads x %lu sectors\n  "%s"\n\nRestoring it here will produce a wrong partition table.
+;
+MSG_RDB_RESTORE_ANYWAY_CANCEL
+Restore anyway|Cancel
+;
+MSG_SCR_PARTOUT_DRYRUN
+PARTOUT: dry run - no file written.\n
+;
+MSG_SCR_PARTIN_DRYRUN
+PARTIN: dry run - no changes made.\n
+;
+MSG_SCR_ZEROPART_DRYRUN_FMT
+ZEROPART: dry run - would zero %s (%lu blocks).\n
+;
+MSG_SCR_REBOOT_UNSAVED
+unsaved changes pending - WRITE first, or they are lost at reboot
+;
+MSG_IC_ZEROFILLED_FMT
+WARNING: %lu unreadable source block(s) were written as zeros - the copy has holes.\n
+;
+MSG_PC_SFS_FIXUP_FAIL_FMT
+The blocks were copied, but the SFS root blocks on %s could not be updated - SFS will not mount it.
+;
+MSG_CLI_DST_MOUNTED_FMT
+WARNING: %s unit %lu has MOUNTED partitions: %s\nTheir handlers still hold the old layout; overwriting underneath them corrupts or crashes.\n
+;
+MSG_CLI_DST_MOUNTED_REFUSED
+ERROR: refusing to overwrite a disk with mounted partitions. Reboot without them, or add FORCE.\n
+;
+MSG_IMG_DUMP_OK_WARN_FMT
+Image written to\n%s\n\n%s
+;
+MSG_IMG_DEST_MOUNTED_FMT
+The target disk has MOUNTED partitions:\n%s\n\nTheir handlers still hold the old layout; writing\nthe image underneath them will corrupt or crash.\nReboot without them first.
+;
+MSG_DC_MOUNTED_GADGETS
+Continue anyway|Cancel
+;
+MSG_DC_DEST_MOUNTED_FMT
+The destination disk has MOUNTED partitions:\n%s\n\nTheir handlers still hold the old layout; copying\nunderneath them will corrupt or crash.\nReboot without them first.
+;
+MSG_DC_OK_WARN_FMT
+Disk copied.\n\n%s
+;
+MSG_PV_PC_DUMP_OK_WARN_FMT
+Partition %s dumped to\n%s\n\n%s
+;
+MSG_DLG_NAME_BAD_BODY
+The partition needs a name that is not empty\nand not already used by another partition\non this disk (e.g. DH0, DH1, Work).
+;
+;
+;==========================================================================
+; nativefmt.c - internal formatter + format dispatcher (SAFE keyword)
+;==========================================================================
+MSG_NF_BAD_GEOMETRY_FMT
+invalid geometry (heads %lu, sectors %lu)
+;
+MSG_NF_ONLY_512_SECTORS
+only 512-byte device sectors are supported
+;
+MSG_NF_BAD_BLOCKSIZE_FMT
+unsupported filesystem block size %lu (512..16384, power of two)
+;
+MSG_NF_BAD_NAME
+volume name must be 1-30 characters without ':' or '/'
+;
+MSG_NF_TOO_SMALL_FMT
+partition too small to format (%lu blocks)
+;
+MSG_NF_OUT_OF_MEMORY
+out of memory
+;
+MSG_NF_WRITE_FAIL_FMT
+write failed at partition block %lu (device block %lu)
+;
+MSG_NF_UNSUPPORTED_FMT
+no internal %s formatter yet
+;
+MSG_NF_UNSUPPORTED_IMAGE_FMT
+no internal %s formatter yet, and image files can't be OS-formatted
+;
+MSG_NF_UNSUPPORTED_OS_FAIL_FMT
+no internal %s formatter yet, and the OS formatter failed: %s
+;
+MSG_NF_IMAGE_NO_OS
+image files can't be OS-formatted (SAFE) - drop SAFE to use the internal formatter
+;
+MSG_NF_NOTE_IMAGE_FMT
+Internal %s formatter (image file, not mounted).
+;
+MSG_NF_NOTE_DEVICE_FMT
+Internal %s formatter.
+;
+MSG_NF_NOTE_MOUNTED_FMT
+Internal %s formatter; mounted as %s: (no reboot needed).
+;
+MSG_NF_NOTE_NOT_MOUNTED_FMT
+Internal %s formatter; not mounted live (%s) - available after a reboot.
+;
+MSG_NF_NOTE_OS_SAFE_FMT
+OS %s formatter (SAFE); left mounted.
+;
+MSG_NF_NOTE_OS_FALLBACK_FMT
+No internal %s formatter yet - OS formatter used; left mounted.
+;
+MSG_SCR_SAFE_NEEDS_VOLNAME
+SAFE has no effect without VOLNAME= (nothing is formatted)
+;
+MSG_DLG_OS_FORMAT
+OS format (real handler)
+;
+MSG_NF_PFS_512_ONLY
+PFS3: the internal formatter writes 512-byte blocks only (like pfs3aio 19.2) - use BLOCKSIZE=512, or SAFE for the OS formatter
+;
+MSG_NF_PFS_TOO_LARGE
+PFS3: partition too large for the internal formatter
+;
+MSG_NF_WRITE_FAIL_PFS
+PFS3: write failed
+;
+MSG_NF_WRITE_FAIL_SFS
+SFS: write failed
+;
+MSG_NF_SFS_VARIANT
+SFS: only SFS\0 and SFS\2 are supported by the internal formatter - use SAFE for the OS formatter
+;
+;==========================================================================
+; ataident.c - ATA IDENTIFY DEVICE block shown above the SMART data
+; (WhatIDE-style drive identification: model/serial/firmware, geometry,
+; LBA/DMA/transfer modes).  GUI lines, no trailing \n - the CLI adds it.
+;==========================================================================
+MSG_ATA_HDR
+  Drive identification (ATA IDENTIFY DEVICE):
+;
+MSG_ATA_NOT_AVAIL
+  ATA IDENTIFY not available (not an ATA drive, or no ATA pass-through).
+;
+MSG_ATA_MODEL_FMT
+  Model   : %s
+;
+MSG_ATA_SERIAL_FMT
+  Serial  : %s
+;
+MSG_ATA_FIRMWARE_FMT
+  Firmware: %s
+;
+MSG_ATA_CHS_FMT
+  %5lu cylinders, %2lu heads, %2lu sectors/track  (CHS, %s)
+;
+MSG_ATA_CHS_REAL
+real
+;
+MSG_ATA_CHS_PLACEHOLDER
+placeholder
+;
+MSG_ATA_CAPACITY_FMT
+  %lu LBA sectors = %s  (%s)
+;
+MSG_ATA_LBA48
+LBA48
+;
+MSG_ATA_LBA28
+LBA28
+;
+MSG_ATA_FLAGS_FMT
+  LBA: %s   DMA: %s   SMART: %s
+;
+MSG_ATA_YES_ENABLED
+Yes (enabled)
+;
+MSG_ATA_YES_DISABLED
+Yes (disabled)
+;
+MSG_ATA_MODES_FMT
+  Max PIO mode %s, Multiword DMA mode %s, Ultra DMA mode %s
+;
+MSG_ATA_MULTI_FMT
+  %u sectors/interrupt (READ/WRITE MULTIPLE)
+;
+MSG_ATA_LEGACY_FMT
+  %lu KB sector buffer, %u ECC bytes
+;
+MSG_ATA_VERSION_FMT
+  ATA/ATAPI-%u
+;
+MSG_ATA_SSD
+  Solid-state / non-rotating device
+;
+MSG_ATA_RPM_FMT
+  %u RPM
+;
+;==========================================================================
+; Clear RDB and MBR (clearrdb.c + partview_clear.c + CLI CLEARRDB +
+; script CLEARRDB) - zero the partition-table area so the disk is blank
+;==========================================================================
+MSG_PV_MENU_CLEAR_RDB
+Clear RDB and MBR...
+;
+MSG_CLR_TITLE
+Clear RDB and MBR
+;
+MSG_CLR_WARN_BODY_FMT
+This zeroes the partition-table area of\n\n  %s unit %lu\n\nBlocks 0-%lu will be overwritten with zeros, so\nthe disk looks completely blank to AmigaOS and PCs.%s%s\n\nPartition DATA is not touched, but without the\ntables nothing can find it any more.\n\nContinue?
+;
+MSG_CLR_GPT_NOTE
+\n\nA GPT was found: its backup header at the end\nof the disk will be zeroed as well.
+;
+MSG_CLR_CONFIRM_BODY_FMT
+Really erase the RDB and MBR on\n\n  %s unit %lu ?\n\nThis cannot be undone.
+;
+MSG_CLR_CONFIRM_GADGETS
+Yes, erase|Cancel
+;
+MSG_CLR_DONE_FMT
+Done: %lu blocks zeroed.\n\nPartitions from this disk that are still mounted\nstay mounted until you reboot.
+;
+MSG_CLR_FAIL_FMT
+Clear failed: %s
+;
+MSG_CLR_ERR_WRITE_FMT
+write error at block %lu (io_Error %ld)
+;
+MSG_CLR_ERR_NOMEM
+out of memory
+;
+MSG_CLI_CLEARRDB_PLAN_FMT
+CLEARRDB: will zero blocks 0-%lu%s on %s unit %lu.\n
+;
+MSG_CLI_CLEARRDB_GPT
+ and the GPT backup (last 33 blocks)
+;
+MSG_CLI_CLEARRDB_CONFIRM
+Erase the RDB, MBR and GPT headers? Partition data is not touched,\nbut nothing will be able to find it afterwards.
+;
+MSG_CLI_CLEARRDB_OK_FMT
+CLEARRDB: %lu blocks zeroed. Reboot before using this disk again.\n
+;
+MSG_CLI_CLEARRDB_FAIL_FMT
+CLEARRDB: failed: %s\n
+;
+MSG_SCR_CLEARRDB_DRYRUN_FMT
+CLEARRDB: dry run - would zero blocks 0-%lu%s.\n
+;
+MSG_SCR_CLEARRDB_OK_FMT
+  Cleared: blocks 0-%lu%s (%lu blocks zeroed)\n
+;
+MSG_SCR_CLEARRDB_FAIL_FMT
+CLEARRDB: failed: %s
+;
+MSG_CLR_SUPERFLOPPY_NOTE
+\n\nBlock 0 is a FAT boot sector (superfloppy card):\nits FAT copies and root directory live inside the\nzeroed area, so the FILES on it WILL be lost.
+;
+MSG_CLR_TAIL_NOTE
+\n\nThis driver reports a cylinder-rounded disk size,\nso the backup GPT at the very end of the disk may\nbe missed. Check it on a PC afterwards.
+;
+MSG_CLR_MOUNTED_FMT
+This disk has MOUNTED partitions:\n%s\n\nTheir handlers still hold the old layout; clearing\nthe table underneath them can corrupt or crash.\nReboot without them first.
+;
+MSG_CLI_CLEARRDB_SUPERFLOPPY
+CLEARRDB: block 0 is a FAT boot sector (superfloppy) - its FATs and root\ndirectory are inside the zeroed area, the FILES on this card WILL be lost.\n
+;
+MSG_CLI_CLEARRDB_TAIL_NOTE
+CLEARRDB: driver reports a cylinder-rounded size - the backup GPT at the\nvery end of the disk may be missed; check on a PC afterwards.\n
+;
+MSG_PV_INIT_GEOM_SAME_FMT
+Disk is not larger than the RDB geometry.\n\nRDB : %lu cyl x %lu hd x %lu sec = %s\nDisk: %s\n\nNo update needed. The driver may simply report\nthe same disk with another head/sector shape.
+;
+MSG_PV_INIT_GEOM_GROWN_FMT
+RDB cylinder count extended: %lu -> %lu\n(%lu heads x %lu sectors kept, partitions unchanged).\n\nPress Write to store it, then grow or add\npartitions in the new space.
+;
+MSG_PV_WRITE_REFUSED_FMT
+Write refused:\n%s
+;
+MSG_RDBW_INVALID
+no valid RDB in memory
+;
+MSG_RDBW_COUNTS
+too many partitions or filesystems
+;
+MSG_RDBW_RANGE_FMT
+partition %s (cyl %lu-%lu) lies outside the\nusable range (cyl %lu-%lu)
+;
+MSG_RDBW_OVERLAP_FMT
+partitions %s and %s overlap
+;
+MSG_RDBW_NOMEM
+out of memory
+;
+MSG_RDBW_UNKNOWN
+unknown reason
+;
+MSG_DC_GROW_GEOM_FMT
+The destination disk is larger than the copied\nRDB geometry:\n\n  RDB : %lu cylinders (%s)\n  Disk: %lu cylinders (%s)\n\nExtend the RDB to the full disk? Partitions stay\nas they are; grow or add partitions afterwards.
+;
+MSG_DC_GROW_GEOM_GADGETS
+Extend|Keep
+;
+MSG_DC_GROW_GEOM_OK
+Destination RDB extended to the full disk.
+;
+MSG_DC_GROW_GEOM_FAIL_FMT
+Could not write the extended RDB (err %d).\nThe copy itself is complete.
+;
+MSG_PV_MENU_UNDO
+Undo All Changes...
+;
+MSG_PV_UNDO_BODY
+Discard ALL unsaved changes and reload the\npartition table from disk?\n\nNothing has been written since the last Write,\nso the disk itself is untouched.
+;
+MSG_PV_UNDO_GADGETS
+Undo|Keep editing
+;
+MSG_PV_UNDO_NOTHING
+Nothing to undo - there are no unsaved changes.
+;
+MSG_CLI_COPYDISK_GROW_FMT
+Destination is larger than the copied RDB geometry: %lu -> %lu cylinders (%s -> %s).\n
+;
+MSG_CLI_COPYDISK_GROW_ASK
+Extend the destination RDB to the full disk (partitions unchanged)?
+;
+MSG_CLI_COPYDISK_GROW_OK
+Destination RDB extended to the full disk.\n
+;
+MSG_CLI_COPYDISK_GROW_FAIL_FMT
+Could not write the extended RDB (err %d); the copy itself is complete.\n
+;
+MSG_QF_MOUNTED_OTHER_FMT
+%s: is mounted, but not from %s unit %lu - cannot take it offline
+;
+MSG_QF_NAME_TAKEN_FMT
+device name %s: is still in use - reboot to use the new size
+;
+;==========================================================================
+; RDB write failure reasons (CLI + script, printed before "FAILED.")
+;==========================================================================
+MSG_RDBFAIL_VERIFY_FMT
+ERROR: read-back verify failed at block %lu offset %lu: wrote %02X%02X%02X%02X, read %02X%02X%02X%02X.\n
+;
+MSG_RDBFAIL_IO_FMT
+ERROR: device error %ld writing block %lu.\n
+;
+MSG_RDBFAIL_OVERFLOW_FMT
+ERROR: metadata overflow: need %lu blocks, only %lu available.\n
+;
+MSG_RDBFAIL_REFUSED_FMT
+ERROR: write refused: %s\n
+;
+MSG_RDBFAIL_VERIFY_READ_FMT
+ERROR: device error %ld reading back block %lu after the write.\n
+;
+;==========================================================================
+; Unit list: RDB flag markers appended to the unit line (GUI selector + UNITS)
+;==========================================================================
+MSG_DEV_FLAG_LASTDISK
+  [LAST DISK]
+;
+MSG_DEV_FLAG_LASTLUN
+  [LAST LUN]
+;
+;==========================================================================
+; Partition map zoom row
+;==========================================================================
+MSG_PV_BTN_ZOOMFIT
+Fit
+;
+MSG_PV_BTN_ZOOMSEL
+Selected
+;
+MSG_PV_ZOOM_FMT
+Zoom %lu.%lux
+;
+;
+;==========================================================================
+; RESCUE - read-only scan for lost RDB blocks and filesystems
+;==========================================================================
+MSG_RS_ERR_512
+ERROR: RESCUE needs 512-byte device sectors.\n
+;
+MSG_RS_START_FMT
+Scanning %lu blocks for RDB blocks and filesystem signatures (read-only).\n
+;
+MSG_RS_HDR
+\n=== RDB rescue scan ===\n
+;
+MSG_RS_SCANNED_FMT
+Blocks read: %lu, skipped inside found partitions: %lu, unreadable: %lu\n
+;
+MSG_RS_CANCELLED
+The scan was cancelled - the results below are incomplete.\n
+;
+MSG_RS_HDR_RDB
+\nRDB blocks found:\n
+;
+MSG_RS_RDSK_FMT
+  RDSK at block %lu: %lu cylinders, %lu heads, %lu sectors\n
+;
+MSG_RS_NO_RDSK
+  No valid RDSK block.\n
+;
+MSG_RS_NO_PART
+  No PART blocks.\n
+;
+MSG_RS_PART_FMT
+  PART at block %lu: %s, cylinders %lu-%lu, %s, %s\n
+;
+MSG_RS_PART_BADGEO
+       unusable geometry in this block - ignored\n
+;
+MSG_RS_PART_NESTED
+       lies inside a partition - part of a disk image stored as a file, ignored\n
+;
+MSG_RS_PART_BEYOND
+       runs past the end of this disk\n
+;
+MSG_RS_PART_OVERLAP
+       overlaps the partition of another PART block - one of them is stale\n
+;
+MSG_RS_PART_FSOK_FMT
+       confirmed: %s filesystem found at its first block (%lu)\n
+;
+MSG_RS_PART_NOFS_FMT
+       no known filesystem at its first block (%lu): unformatted or another filesystem\n
+;
+MSG_RS_PART_DROPPED_FMT
+  (%lu more PART blocks not listed)\n
+;
+MSG_RS_FSHD_FMT
+  FSHD at block %lu: filesystem driver for %s, version %lu.%lu\n
+;
+MSG_RS_LSEG_FMT
+  LSEG blocks (filesystem driver code): %lu\n
+;
+MSG_RS_HDR_FS
+\nFilesystems found by signature:\n
+;
+MSG_RS_NO_FS
+  None.\n
+;
+MSG_RS_FS_FMT
+  %s at block %lu, %lu blocks (%s), volume "%s", confidence %s\n
+;
+MSG_RS_FS_NOSTART_FMT
+  %s root block at block %lu, volume "%s": the start of its partition could not be determined\n
+;
+MSG_RS_CONF_HIGH
+high
+;
+MSG_RS_CONF_MED
+medium
+;
+MSG_RS_CONF_LOW
+low
+;
+MSG_RS_FS_TYPE_FMT
+       DosType %s, %lu-byte blocks\n
+;
+MSG_RS_FS_TYPEGUESS_FMT
+       DosType %s (assumed - the partition type is not stored on disk), %lu-byte blocks\n
+;
+MSG_RS_FS_TYPEUNK_FMT
+       DosType unknown (boot block lost), %lu-byte blocks\n
+;
+MSG_RS_FS_WHOLEDISK
+       starts at block 0: an unpartitioned volume, or a leftover from before the disk was partitioned\n
+;
+MSG_RS_FS_NOBOOT
+       the boot block at the start of the partition is missing or overwritten\n
+;
+MSG_RS_FS_NOSIZE
+       this volume does not record its size - only its start is known\n
+;
+MSG_RS_FS_SIZERANGE_FMT
+       the size is not stored in the filesystem: %lu to %lu blocks are possible\n
+;
+MSG_RS_FS_BEYOND
+       claims blocks past the end of this disk\n
+;
+MSG_RS_FS_OVERLAP
+       overlaps another find - a leftover of an older layout, left out\n
+;
+MSG_RS_FS_SIZEDIFF_FMT
+       the PART block says %lu blocks, the filesystem says %lu\n
+;
+MSG_RS_FS_MISALIGNED
+       does not sit on a cylinder boundary of the proposed geometry - left out\n
+;
+MSG_RS_NESTED_FMT
+  %lu smaller signatures inside these partitions ignored (disk images stored as files).\n
+;
+MSG_RS_HDR_PROP_FMT
+\nProposed partition table - %lu cylinders, %lu heads, %lu sectors (%s):\n
+;
+MSG_RS_GEO_RDSK
+from the RDSK block
+;
+MSG_RS_GEO_PART
+from a PART block
+;
+MSG_RS_GEO_DERIVED
+derived from the partition positions
+;
+MSG_RS_PROP_FMT
+  %-8s cylinders %lu-%lu, blocks %lu-%lu, %s, %s, %s\n
+;
+MSG_RS_SRC_PART_FS
+from PART block + filesystem
+;
+MSG_RS_SRC_PART
+from PART block only
+;
+MSG_RS_SRC_FS
+from filesystem only (name and boot settings lost)
+;
+MSG_RS_PROP_LEFTOUT_FMT
+  (%lu finds left out of the table - see the notes above)\n
+;
+MSG_RS_PROP_NONE
+\nNothing was found that a partition table could be rebuilt from.\n
+;
+MSG_RS_FOOTER
+\nThis was a read-only scan. Nothing on the disk was changed.\n
+;
+MSG_RS_WR_HDR
+\nRebuilding the partition table:\n
+;
+MSG_RS_WR_NEWRDB_FMT
+  New RDB: %lu cylinders, %lu heads, %lu sectors\n
+;
+MSG_RS_WR_KEEPRDB_FMT
+  Existing RDB kept: %lu partitions, %lu filesystem drivers\n
+;
+MSG_RS_WR_TRUNC
+  Its damaged chain is rewritten - entries that could not be read are dropped.\n
+;
+MSG_RS_WR_ADD_FMT
+  + %-8s cylinders %lu-%lu, %s, %s\n
+;
+MSG_RS_WR_SKIP_ALIGN_FMT
+  - block %lu "%s": does not fit the cylinder size, left out\n
+;
+MSG_RS_WR_SKIP_OVERLAP_FMT
+  - block %lu "%s": overlaps partition %s, left out\n
+;
+MSG_RS_WR_SKIP_TYPE_FMT
+  - block %lu "%s": DosType unknown, left out - add it by hand with ADDPART LOW=%lu HIGH=%lu TYPE=...\n
+;
+MSG_RS_WR_SKIP_RANGE_FMT
+  - block %lu "%s": outside the usable cylinders of this disk, left out\n
+;
+MSG_RS_WR_SKIP_FULL
+  - the partition table is full, the rest is left out\n
+;
+MSG_RS_WR_FS_FMT
+  + filesystem driver for %s, version %lu.%lu, %lu bytes\n
+;
+MSG_RS_WR_FS_BAD_FMT
+  - filesystem driver for %s at block %lu: code damaged, left out\n
+;
+MSG_RS_WR_NEEDFS_FMT
+  ! %s uses %s, but the RDB holds no driver for it - add one with ADDFS\n
+;
+MSG_RS_WR_DEFAULTS
+  Partitions rebuilt from the filesystem alone got a new drive name and default\n  settings (not bootable, boot priority 0) - correct them before booting from this disk.\n
+;
+MSG_RS_WR_NOTHING
+  Nothing to add - the partition table already holds everything that was found.\n
+;
+MSG_RS_WR_NOGEO
+  Nothing usable was found - no partition table can be built.\n
+;
+MSG_RS_WR_SCAN_CANCELLED
+The scan was cancelled - nothing is written.\n
+;
+MSG_RS_WR_ASK
+Write this partition table to the disk?
+;
+MSG_RS_WR_DONE
+Partition table written. Check it with INFO before using the disk.\n
+;
+MSG_RS_WR_NOT_WRITTEN
+Nothing written.\n
+;
+MSG_PV_MENU_RESCUE
+Rescue Lost Partitions...
+;
+MSG_PV_RESCUE_TITLE
+Rescue Lost Partitions
+;
+MSG_PV_RESCUE_INTRO
+Scan this disk for lost partitions?\n\nThe scan looks for surviving RDB blocks and for FFS, PFS3\nand SFS volumes. It only reads - nothing is written.\n\nScan skips the inside of partitions it has identified.\nDeep Scan reads every block: slow, use it when Scan\nmisses something.
+;
+MSG_PV_RESCUE_GADGETS
+Scan|Deep Scan|Cancel
+;
+MSG_PV_RESCUE_SCANNING
+Scanning for lost partitions
+;
+MSG_PV_RESCUE_LOAD_FMT
+%lu entries can be added to the partition table.\n\nLoad them into the editor?\nNothing is written to the disk until you write the\npartition table yourself.
+;
+MSG_PV_RESCUE_LOAD_GADGETS
+Load|Cancel
+;
+MSG_SCR_RESCUE_USAGE
+RESCUE: usage: RESCUE [DEEP] [REPORT]
+;
+MSG_SCR_RESCUE_LOADED
+RESCUE: the rebuilt table is in memory - WRITE commits it.\n
+;
+;
+MSG_PV_RESCUE_BTN_LOAD
+Load into DiskSetup
+;
+MSG_PV_RESCUE_HINT1_FMT
+%lu entries can be loaded into DiskSetup with the button below.
+;
+MSG_PV_RESCUE_HINT2
+They are added to the partition table in memory only: nothing is
+;
+MSG_PV_RESCUE_HINT3
+written to the disk until you press Write in the main window.
+;
+MSG_PV_RESCUE_NOTHING
+Nothing was found that can be added to the partition table.
+;
+MSG_DLG_ABOUT_NOBACKUP
+\n\nI take no responsibility for lost data.\nMake a backup before you change a disk.
+;
+MSG_FS_BUILTIN_PFS3AIO
+<built-in pfs3aio>
+;
+MSG_PV_WRITE_FIRST_BODY
+This operation writes a partition table straight to disk.\nYou have unsaved changes: press Write (or Undo All) first,\nthen try again.
+;
+MSG_CLI_SAVE_WITH_WIPE
+BACKUP, BACKUPEXT and IMAGEOUT cannot share a command line with INIT or\nCLEARRDB: the wipe would run first and the old state would not be saved.\nRun the backup as its own command first.\n
+;
+MSG_SCR_INIT_MBR_PENDING
+Empty MBR for block 0 prepared (RDB at block 1) - written by WRITE.\n
+;
+MSG_SCR_DESTROY_NOW_ASK_FMT
+%s overwrites data on the disk at once (not at WRITE). Continue?
+;
+MSG_SCR_REBOOT_DRYRUN
+DRYRUN: would reboot.\n
+;
+MSG_SCR_CREATE_EXISTS_DRYRUN_FMT
+DRYRUN: "%s" already exists - CREATE FILE would erase it. Not done;\nthe existing file is used for the rest of the dry run.\n
+;
+MSG_PC_DUMP_CYLSIZE_FMT
+The dump uses %lu blocks per cylinder, %s on this disk uses %lu.\nA dump can only be restored where the cylinder size is the same.\n
+;
+MSG_PM_MOUNTED_BUSY_FMT
+%s is mounted and cannot be taken offline (%s).\nClose everything that uses it, or boot from another disk, then try again.
+;
+MSG_DLG_ABOUT_PFS3AIO
+\n\nBuilt-in filesystem driver: pfs3aio by Toni Wilen.\nThis product includes software developed by Michiel Pelt.
+;
+MSG_PV_RESIZE_PENDING_BODY
+Resizing, moving or restoring a filesystem writes the partition\ntable to disk at once - together with every other change you\nhave made but not written yet.\n\nPress Write (or Undo All) first, then do this again.\nThe partition has been left as it was.
+;
+MSG_SCR_PENDING_WRITE_FIRST_FMT
+%s writes the partition table at once, which would also commit the\nchanges made since the last WRITE. Put a WRITE before it.
+;
+MSG_CLI_ADDPART_NAME_USED_FMT
+ADDPART: this disk already has a partition named %s.\n
+;
+MSG_RESIZE_NO_WARRANTY
+NO WARRANTY: resizing a filesystem can go wrong and destroy\nthe data on this disk. Have a backup before you continue.
+;
+;==========================================================================
+; atacmd.c - why an ATA command (IDENTIFY, SMART) could not be sent.
+; GUI lines, no trailing \n - the CLI adds it.  Keep them <= 79 characters.
+;==========================================================================
+MSG_ATA_DIAG_DRIVER_FMT
+  Driver: %s unit %lu
+;
+MSG_ATA_DIAG_PT_NOCMD
+  The driver has no HD_SCSICMD, so no ATA pass-through.
+;
+MSG_ATA_DIAG_PT_REFUSED_FMT
+  Driver refused ATA pass-through (error %ld, status %lu, sense %s).
+;
+MSG_ATA_DIAG_NO_PT
+  SMART and drive identification need ATA pass-through in the driver.
+;
+MSG_PV_WRITE_CONFIRM_SAFE_BODY
+Write partition table to disk?\n\nNo existing partition is moved, resized or\nreformatted, so no data will be lost.
+;
+MSG_CLI_UNKNOWN_ARG_FMT
+Unknown argument "%s".\n
+;
+MSG_CLI_STRAY_ARG_FMT
+Unknown argument "%s" (GROW needs <drive> <size[KMG]|END>).\n
+;==========================================================================
+; Disk size checks: MBR / RDB / partitions past the end of the device
+;==========================================================================
+MSG_MBR_PAST_END_FMT
+The partition would end past the end of the disk.\nThe last whole cylinder is %lu.
+;
+MSG_CLI_ADDMBR_PAST_END_FMT
+ADDMBR: partition would end past the end of the disk (last cylinder %lu).\n
+;
+MSG_SCR_ADDMBR_PAST_END_FMT
+ADDMBR: partition would end past the end of the disk (last cylinder %lu).
+;
+MSG_RDBC_ERR_HICYL_PAST_DEVICE
+  ERROR: hi_cyl %lu is past the end of the device (last whole cylinder %lu)
+;
+MSG_RDBC_ERR_PART_PAST_DEVICE
+    ERROR: ends at block %lu, past the end of the device (%lu blocks)
+;
+MSG_PV_PAST_END_TITLE
+Disk size mismatch
+;
+MSG_PV_PAST_END_BODY_FMT
+This device has %s (last block %lu), but\nthese reach past its end:\n\n%s\nBlocks past the end can't be read or written,\nso a partition there won't work properly.\nThe layout may have been made for a larger disk.%s
+;
+MSG_PV_PAST_END_RDB_FMT
+RDB: up to cylinder %lu (last whole cylinder: %lu)\n
+;
+MSG_PV_PAST_END_PART_FMT
+%s: cylinders %lu-%lu (last block %lu)\n
+;
+MSG_PV_PAST_END_MBR_FMT
+%s (type $%02lx): blocks %lu-%lu\n
+;
+MSG_PV_PAST_END_MBR_HINT
+\n\nOn Emu68, an MBR partition of type $76 becomes its\nown unit of exactly that size - shrink the MBR\nentry (double-click it) before using that unit.
+;
+MSG_CLI_INFO_MBR_PAST_END
+PAST END OF DISK
+;
+;==========================================================================
+; Partition dialog: Start / End cylinder, blocks; PFS3 max. name length
+;==========================================================================
+MSG_DLG_START_CYL
+Start cylinder
+;
+MSG_DLG_END_CYL
+End cylinder
+;
+MSG_DLG_BLOCKS
+Blocks
+;
+MSG_DLG_BLOCKS_FMT
+%lu - %lu  (%lu)
+;
+MSG_DLG_FNSIZE
+Max. name length
+;
+MSG_DLG_CYL_RANGE_FMT
+The partition must lie within cylinders %lu-%lu,\nand its start can't be after its end.
+;
+MSG_DLG_CYL_OVERLAP_FMT
+Cylinders %lu-%lu overlap partition %s (%lu-%lu).
+;
+MSG_DLG_START_MOVED_BODY
+Moving the start of %s makes the data on it\nunreadable - the filesystem stays where it was.\nUse Move in the main window to move a partition\ntogether with its data.\n\nChange the start anyway?
+;
+MSG_DLG_START_MOVED_GADGETS
+Change start|Cancel
+;
+MSG_DLG_FNSIZE_RANGE
+The max. name length must be between 30 and 107\n(names can be one character shorter than that).
+;
+MSG_DLG_FNSIZE_LOWER_FMT
+PFS3 can't lower the max. name length.\n%s: is at %ld - enter %ld or more.
+;
+MSG_DLG_FNSIZE_CONFIRM_FMT
+Raise the max. name length of %s: from %ld to %ld?\n\nThis changes the mounted volume right away\nand can't be lowered again later.
+;
+MSG_DLG_FNSIZE_CONFIRM_GADGETS
+Raise|Cancel
+;
+MSG_DLG_FNSIZE_FAIL_FMT
+Could not change the max. name length of %s: (error %ld).
+;
+MSG_QF_PFS3_FNSIZE_OK_FMT
+PFS3: long filenames enabled (max %ld)
+;
+MSG_QF_PFS3_FNSIZE_KEPT_FMT
+PFS3: max. filename size %ld (handler default)
+;
+MSG_CLI_FNSIZE_RANGE
+FNSIZE must be between 30 and 107.\n
+;
+MSG_SCR_FNSIZE_RANGE
+ADDPART: FNSIZE must be between 30 and 107.
+;
+MSG_SCR_FNSIZE_NEEDS_VOLNAME
+FNSIZE has no effect without VOLNAME (partition is not formatted)
+;
+MSG_PFSFN_VIA_FMT
+%s unit %lu, block %lu
+;
+MSG_DLG_FNSIZE_NOT_MOUNTED_FMT
+%s: is not mounted.\nThe max. name length can only be raised on a\nmounted volume - mount it and try again.
+;
+MSG_DLG_FNSIZE_OTHER_FMT
+%s: is mounted, but from somewhere else:\n%s\nThe max. name length was not changed.
+;
+MSG_DLG_FNSIZE_NO_ANSWER_FMT
+The filesystem of %s: did not answer the PFS3\nname length request (error %ld).\nThe max. name length was not changed.
+;
+MSG_CLI_INFO_PFSFN_FMT
+        PFS3 max. name length: %s on disk, %s\n
+;
+MSG_CLI_INFO_PFSFN_LIVE_FMT
+mounted as %s:, volume says %ld (can be raised)
+;
+MSG_CLI_INFO_PFSFN_NOT_MOUNTED
+not mounted
+;
+MSG_CLI_INFO_PFSFN_OTHER_FMT
+%s: is mounted from elsewhere (%s)
+;
+MSG_CLI_INFO_PFSFN_NO_ANSWER_FMT
+mounted as %s:, the handler did not answer (error %ld)
+;
+;
+;==========================================================================
+; Stale PC partition table entries on top of Amiga partitions
+;==========================================================================
+MSG_PV_MBR_OVERLAP_TITLE
+Old PC partition table
+;
+MSG_PV_MBR_OVERLAP_LINE_FMT
+  %s (%s), blocks %lu-%lu:\n    same blocks as %s\n
+;
+MSG_PV_MBR_OVERLAP_BODY_FMT
+Block 0 of this disk still holds a PC partition table\n(MBR) from before the disk was set up for the Amiga.\nThis looks like traces of buggy third-party software\nthat wrote the RDB without clearing the old table.\nIt lists a partition on blocks that an Amiga partition\nnow uses:\n\n%s\nA PC, Mac or Linux machine will take the disk for a PC\ndisk, mount the old partition and may write into the\nAmiga partition.\n\nRemove these entries from the PC partition table?\nOnly block 0 is changed. The RDB and the Amiga\npartitions are not touched.
+;
+MSG_PV_MBR_OVERLAP_GADGETS
+Remove|Keep
+;
+MSG_PV_MBR_OVERLAP_FAILED
+Could not write block 0.\nThe PC partition table is unchanged.
+;
+MSG_PV_MBR_OVERLAP_TAG
+ OVERLAP
+;
+MSG_CLI_INFO_MBR_OVERLAP_FMT
+SAME BLOCKS AS %s
+;
+MSG_CLI_INFO_MBR_OVERLAP_WARN
+WARNING: the PC partition table (MBR) lists a partition on the blocks of\nan Amiga partition - a leftover from before the RDB was written, which\nlooks like traces of buggy third-party software. A PC will mount it and\nmay write into the Amiga partition. Remove the entry with DELMBR NAME=MBRn.\n
+;
+MSG_RDBC_ERR_META_IN_PART_FMT
+  ERROR: RDB blocks reach block %lu, but partition %s starts at block %lu
+;
+MSG_RESIZE_PRECHECK_FMT
+The partition table would be refused afterwards -\nnothing was changed.\n%s
+;
+MSG_PM_BEYOND_32BIT
+The partition reaches past block 4294967295 (2 TB).\nThis operation cannot address it.
+;
+MSG_MOVE_BAD_CYL
+Enter the new start cylinder as a plain number.
+;
+MSG_QF_NO_GEOMETRY
+No heads / sectors known for this partition - cannot mount it.
+;
+MSG_QF_RANGE_IN_USE_FMT
+its blocks are still in use by the mounted device\n%s - reboot first
+;
+MSG_PM_RSZ_OTHER_NAME_FMT
+%s is mounted as %s and cannot be\ntaken offline for the resize.\n%s
+;
+MSG_PM_RSZ_NAME_ELSEWHERE_FMT
+Another mounted device is also called %s.\nThe resize would lock that one instead of this partition.\nGive this partition another name first, then resize %s.
+;
+MSG_ZERO_PENDING_BODY
+There are changes that are not written yet, so the\npartitions shown may not be where the disk has them.\n\nPress Write (or Undo All) first, then zero the partition.
+;
+MSG_PC_SRC_LIVE_FMT
+Source %s is mounted and in use (%s).\nA copy taken now can be inconsistent. Close everything that\nuses it, or boot from another disk, then try again.
+;
+MSG_PCP_SRC_LIVE_ASK_FMT
+Source %s is mounted and in use (%s).\nFiles written while the copy runs can be damaged in the copy.\n\nClose all programs that write to it, then copy anyway?
+;
+MSG_PCP_SRC_LIVE_GADGETS
+Copy anyway|Cancel
+;
+MSG_PC_SRC_NOT_REMOUNTED_FMT
+Note: source %s was unmounted for the copy and could not be\nmounted again (%s) - reboot to get it back.\n
+;
+MSG_PV_INIT_MOUNTED_FMT
+This disk has MOUNTED partitions:\n%s\n\nTheir handlers still hold the old layout; a new table\nunderneath them can corrupt or crash.\nReboot without them first.
+;
+MSG_CLI_DELPART_REBOOT
+The table is written, but the deleted partition is still mounted.\nReboot before the disk is used again.\n
+;
+MSG_RDBFAIL_OVERFLOW_MBR_FMT
+ERROR: metadata overflow: the RDB needs blocks up to %lu,\nbut PC partition MBR%lu starts at block %lu.\nDelete MBR%lu (CLI: DELMBR) or remove a filesystem from the RDB.\n
+;
+MSG_PV_OVERFLOW_MBR_FMT
+Metadata overflow: the partition table needs %lu blocks,\nbut PC partition MBR%lu starts at block %lu.\n\nNothing was written. Delete that PC partition, or\nremove a filesystem from the RDB, then write again.
+;
+MSG_MBR_ON_RDB_NAME
+the Amiga partition table (RDB)
+;
+MSG_CLI_INFO_MBR_ON_RDB
+ON THE RDB BLOCKS
+;
+MSG_CLI_INFO_MBR_ON_RDB_WARN
+WARNING: a PC partition (MBR) covers blocks the Amiga partition table\n(RDB) itself uses. A PC that writes to it destroys the table. Remove the\nentry with DELMBR NAME=MBRn.\n
+;
+MSG_ZERO_MBR_CONFIRM_FMT
+Zero ALL data on PC partition %s?\nBlocks %lu-%lu (%lu blocks) will be\noverwritten with zeros.\n\nALL DATA WILL BE PERMANENTLY DESTROYED!
+;
+MSG_ZERO_MBR_REFUSED_RDB_FMT
+%s (blocks %lu-%lu) covers block 0 or blocks of\nthe Amiga partition table (RDB).\nZeroing it would destroy the table.\n\nNothing was zeroed. Delete or correct the PC partition.
+;
+MSG_ZERO_MBR_REFUSED_PART_FMT
+%s (blocks %lu-%lu) lies on the blocks of\nAmiga partition %s.\nZeroing it would destroy that partition.\n\nNothing was zeroed. Delete or correct the PC partition.
+;
+MSG_ZERO_MBR_REFUSED_END_FMT
+%s (blocks %lu-%lu) runs past the end of the disk.\n\nNothing was zeroed. Correct the PC partition first.
+;
+MSG_CLI_ADDMBR_ASK_FMT
+Add a %s PC partition on cyls %lu-%lu?\nBlock 0 (the MBR) is written at once.
+;
+MSG_CLI_DELMBR_ASK_FMT
+Remove PC partition %s (blocks %lu-%lu) from the MBR?\nBlock 0 is written at once.
+;
+MSG_SCR_MBR_NOW_ASK_FMT
+%s writes the PC partition table (block 0) at once, not at WRITE.\nContinue?
+;
+MSG_RSTCHK_NOT_RDSK
+The file is not an RDB header\n(RDSK block with a valid checksum).
+;
+MSG_RSTCHK_HOME_FMT
+The saved RDB header belongs at block %lu,\noutside blocks 0-%lu where the Amiga looks for it.
+;
+MSG_RSTCHK_LO_FMT
+The backup says it starts at block %lu,\nbut its RDB header belongs at block %lu.
+;
+MSG_RSTCHK_RANGE_FMT
+The backup covers blocks %lu-%lu,\nbut its RDB reserves only blocks up to %lu.
+;
+MSG_RSTCHK_DEVICE_FMT
+The backup covers blocks %lu-%lu,\npast the end of this disk (%lu blocks).
+;
+MSG_CLI_RESTORE_REFUSED_FMT
+REFUSED: %s\nNothing was written.\n
+;
+MSG_CLI_LAST_CHANCE_BLOCKN_FMT
+LAST CHANCE: Write backup to block %lu of %s unit %lu?
+;
+MSG_CLI_WRITING_BLOCKN_FMT
+Writing block %lu... 
+;
+MSG_SCR_RESTORE_OK_FMT
+RESTORE: Block %lu written. Reboot required for the OS to see it.\n
+;
+MSG_SCR_RESTORE_DRYRUN_FMT
+DRYRUN: would write backup to block %lu.\n
+;
+MSG_RDB_RESTORE_REFUSED_FMT
+%s\n\nNothing was written.
+;
+MSG_RDB_LAST_CHANCE_BLOCKN_FMT
+LAST CHANCE\n\nWrite backup to block %lu of\n%s unit %lu ?\n\nThis CANNOT be undone.
+;
+MSG_RDB_BLOCK_RESTORED_FMT
+RDB block restored to block %lu.\nPlease reboot for changes to take effect.
+;
+MSG_IC_OVER_2TB
+Disk has more than 4294967295 blocks (2 TB): not supported here.
+;
+MSG_IC_IMAGE_TOO_LARGE_FMT
+Image is larger than the destination\n(%lu MB, destination %lu MB). Nothing was written.
+;
+MSG_PC_FILE_SIZE_FMT
+Dump file is truncated or damaged: its header says %lu blocks,\nthe file size does not match. Nothing was written.\n
+;
+MSG_SCR_LINE_TOO_LONG_FMT
+Line is longer than %lu characters.
+;
+MSG_SCR_TOO_MANY_WORDS_FMT
+More than %lu words on the line.
+;
+MSG_SCR_UNKNOWN_WORD_FMT
+Unknown word "%s" for %s.
+;
+MSG_SCR_WORD_TWICE_FMT
+"%s" is given twice.
+;
+MSG_CLI_DRYRUN_NEEDS_SCRIPT
+DRYRUN only works together with SCRIPT=<file>. Nothing was done.\n
+;
+MSG_ARG_TYPE_FMT
+TYPE "%s" is not valid. Use a name of 3 characters and a digit (DOS3,\npfs3, SFS0, FAT1) or 0x and 8 hex digits (0x444F5303).
+;
+MSG_ARG_RANGE_FMT
+%s must be a whole number from %ld to %ld, not "%s".
+;
+MSG_ARG_VERSION_FMT
+VERSION "%s" is not valid. Use 0x and 1 to 8 hex digits (0x00130004),\nor a decimal number.
+;
+MSG_ADDFS_NOT_LOADFILE
+FILE is not an AmigaDOS load file (no hunk header $000003F3):\nnot a filesystem handler.
+;
+MSG_ADDFS_REPLACING_FMT
+Replacing the existing filesystem entry for %s.\n
+;
+MSG_ADDFS_KEEP_CODE
+No FILE given: the handler code already in the RDB is kept.\n
+;
+MSG_NF_PFS_TOO_SMALL_FMT
+PFS3: partition too small for the internal formatter\n(%lu reserved blocks needed, %lu there).\nUse fewer DELDIR blocks or a larger partition.
+;
+MSG_CLR_TAIL_2TB_NOTE
+\n\nThe disk is larger than 2 TB: the backup GPT at\nits end is out of reach and is NOT erased.\nRemove it on a PC afterwards.
+;
+MSG_CLI_CLEARRDB_TAIL_2TB
+CLEARRDB: disk larger than 2 TB - the backup GPT at its end is out of\nreach and is NOT erased; remove it on a PC afterwards.\n
+;
+MSG_PV_FS_AHEAD_BODY
+A filesystem was already resized or moved on the disk,\nbut the partition table could not be written.\n\nIf you leave now, the table on disk still shows the old\nsize or place and that partition's data will not be\nreadable (DATA LOSS).\n\nWrite the partition table now?
+;
+MSG_PV_UNDO_FS_AHEAD_BODY
+A filesystem was already resized or moved on the disk,\nbut the partition table could not be written.\n\nUndo reloads the OLD table from the disk: that\npartition's data will not be readable (DATA LOSS).\nUse Write instead if you can.\n\nReally undo?
+;
+MSG_RDB_BADB_NOT_RDSK_FMT
+Block %lu does not hold a valid RDSK: the partition table\non disk is not the one shown. Nothing was changed there.
+;
+MSG_RSZ_NOT_LARGER_FMT
+New size (%lu blocks) is not larger than\nthe filesystem (%lu blocks).
+;
+MSG_RSZ_UNDO_WARN
+\nWARNING: could not undo all changes - check the volume.
+;
+MSG_RSZ_IN_USE_FMT
+%s is in use and cannot be locked for the resize.
+;
+MSG_PFS_DISKSIZE_MISMATCH_FMT
+PFS3 disksize (%lu) does not match the partition (%lu blocks).\nThe volume and the partition table disagree.
+;
+MSG_SFS_SIZE_LARGER_FMT
+SFS size (%lu blocks) is larger than the partition (%lu blocks).
+;
+MSG_SFS_POSTCOMMIT_WARN
+WARNING: free-block count or old root block not updated - run SFScheck.
+;
+MSG_SFS_READBACK_WARN
+WARNING: the new SFS root block could not be read back - run SFScheck.
+;
+MSG_FFS_RP_UNREADABLE
+cannot be read
+;
+MSG_FFS_RP_NOT_HEADER
+is not a header block
+;
+MSG_FFS_RP_BAD_CHECKSUM
+has a bad checksum
+;
+MSG_FFS_RP_OTHER_PARENT
+names another parent directory
+;
+MSG_FFS_RP_CHAIN_LOOPS
+is on a hash chain that loops
+;
+MSG_FFS_RP_OUTSIDE
+lies outside the volume
+;
+MSG_FFS_RP_UNWRITABLE
+cannot be written
+;
+MSG_FFS_RP_ENTRY_FMT
+Root directory entry at block %lu %s.\nNothing was changed - repair the volume first.
+;
+MSG_FFS_BM_CHAIN_LOOPS_FMT
+Bitmap extension chain loops or is longer than %u blocks.
+;
+MSG_FFS_BM_PTR_OUTSIDE_FMT
+Bitmap pointer %lu lies outside the volume (%lu blocks).
+;
+MSG_FFS_TWO_ROOTS_FMT
+Two root blocks found (%lu from the partition size,\n%lu in the boot block) and the volume is empty:\ncannot tell which one is current.
+;
+MSG_FFS_RP_SKIPPED_WARN_FMT
+WARNING: %lu root directory entries not updated\n(block %lu) - check the volume.
+;
+MSG_RDB_TRUNC_DRIVEINIT
+the RDSK has drive-init code, which DiskSetup cannot keep
+;
+MSG_CLI_DRIVEINIT_WARN_FMT
+WARNING: this RDB has drive-init code (rdb_DriveInit, block %lu).\nDiskSetup cannot keep it: writing the RDB REMOVES it from the table.\nBack up the RDB (BACKUPEXT) first. FORCE writes anyway.\n
+;
+MSG_CLI_DRIVEINIT_REFUSED
+ERROR: RDB write refused - it would remove the drive-init code (see\nwarning above). Add FORCE to write anyway.\n
+;
+MSG_PV_DRIVEINIT_TITLE
+Drive-init code
+;
+MSG_PV_DRIVEINIT_BODY_FMT
+The RDB on\n%s unit %lu\nhas drive-init code (rdb_DriveInit, block %lu).\n\nDiskSetup cannot keep it: writing the RDB\nwill REMOVE it from the table.\n\nBack up the RDB first (Advanced menu). Continue?
+;
+MSG_PV_DRIVEINIT_REFUSED_BODY
+Write refused: it would remove the drive-init code\nfrom the RDB.  Reopen the disk and choose\n"Continue (writes allowed)" to override, after\nbacking up the RDB.
+;
+MSG_CLI_BLOCKBYTES_FMT
+WARNING: the RDSK at block %lu says %lu bytes per block.\nDiskSetup treats the table as 512-byte blocks and will write 512 into\nthat field.\n
+;
+MSG_PV_BLOCKBYTES_BODY_FMT
+The RDSK at block %lu of\n%s unit %lu\nsays %lu bytes per block.\n\nDiskSetup treats the table as 512-byte blocks\nand will write 512 into that field.
+;
+MSG_CLI_BADB_LOST_FMT
+WARNING: the bad-block list (block %lu) was in the way of the larger\ntable and is no longer in the RDB. Run the bad block scan again to\nrecord it.\n
+;
+MSG_PV_BADB_LOST_BODY_FMT
+The bad-block list (block %lu) was in the way\nof the larger table and is no longer in the RDB.\n\nRun the bad block scan again to record it.
+;
+MSG_FS_NOT_LOADFILE
+This is not an AmigaDOS load file (no hunk\nheader $000003F3): not a filesystem handler.
+;
+MSG_ATA_CAPACITY_S_FMT
+  %s LBA sectors = %s  (%s)
+;
+MSG_RSTCHK_MBR0
+This disk has no RDB, block 0 holds a PC partition table (MBR),\nand the saved RDB header belongs at block 0: it would replace the MBR.
+;
+MSG_SCR_BAD_QUOTE
+A double quote (") is not closed.
+;
+MSG_PV_WRITE_FS_AHEAD_BODY
+Write partition table to disk?\n\nA filesystem was already resized or moved on the\ndisk; the table has to be written to match it.
+;
+MSG_PV_MBR_SHARED_TAG
+ SHARED
+;
+MSG_CLI_INFO_MBR_SHARED_FMT
+SHARED WITH %s
+;
+MSG_MIRROR_NO_MBR_FMT
+%s is to be listed in the PC partition table (MBR)\nas well, but this disk has none beside the RDB
+;
+MSG_MIRROR_NO_SLOT_FMT
+%s cannot be listed in the PC partition table (MBR):\nall four entries are in use
+;
+MSG_MIRROR_TOO_BIG_FMT
+%s cannot be listed in the PC partition table (MBR):\nit reaches past block 4294967295 (2 TB)
+;
+MSG_MIRROR_CONFLICT_FMT
+%s cannot be listed in the PC partition table (MBR):\nPC partition MBR%lu uses some of its blocks
+;
+MSG_MIRROR_TYPE_FMT
+%s is listed in the PC partition table (MBR) as\n%s, but has an Amiga filesystem: a PC would take\nit for its own
+;
+MSG_PV_MIRROR_TAG
+ +MBR
+;
+MSG_PV_MENU_MBRSHARE
+List in PC Table (MBR)...
+;
+MSG_PV_MIRROR_TITLE
+Partition in the PC table (MBR)
+;
+MSG_PV_MIRROR_ON_BODY_FMT
+List %s in the PC partition table (MBR) as well?\n\nThe same blocks are then entered in block 0's table\nas type %s, so a PC finds the partition too. This\nis meant for a filesystem both sides can read (FAT).\nDiskSetup keeps the two entries in step when the\npartition is resized, moved or deleted.\n\nNothing is written before the next Write.
+;
+MSG_PV_MIRROR_ON_GADGETS
+List|Cancel
+;
+MSG_PV_MIRROR_OFF_BODY_FMT
+%s is also listed in the PC partition table (MBR).\n\nTake it out of the PC table? The Amiga partition\nand its data are not touched.\n\nNothing is written before the next Write.
+;
+MSG_PV_MIRROR_OFF_GADGETS
+Remove|Cancel
+;
+MSG_PV_MIRROR_NO_MBR
+This disk has no PC partition table (MBR) beside\nthe RDB. Only a disk that was initialised with\nan MBR (Init RDB: "Yes (MBR+RDB)") can list a\npartition in both tables.
+;
+MSG_PV_MIRROR_NO_SEL
+Select an Amiga partition in the list first.
+;
+MSG_PV_MIRROR_REFUSED_FMT
+%s.
+;
+MSG_MBRSHARE_USAGE
+MBRSHARE requires NAME=<drive>; the type is optional (FAT16 FAT32\nFAT32LBA LINUX LINUXSWAP).
+;
+MSG_MBRUNSHARE_USAGE
+MBRUNSHARE requires NAME=<drive>.
+;
+MSG_MBRSHARE_NOT_FOUND_FMT
+No partition named "%s" on this disk.
+;
+MSG_MBRSHARE_BAD_TYPE
+MBRSHARE: unknown partition type. Valid: FAT32 FAT32LBA FAT16 LINUX\nLINUXSWAP
+;
+MSG_MBRSHARE_NO_MBR
+MBRSHARE: this disk has no PC partition table (MBR) beside the RDB.\nINIT NEW MBR makes a disk with both.
+;
+MSG_MBRSHARE_TYPE_REFUSED_FMT
+MBRSHARE: %s has an Amiga filesystem and cannot be listed as %s -\na PC would take it for its own. LINUX is allowed.
+;
+MSG_MBRSHARE_ALREADY_FMT
+%s is already listed in the PC partition table (MBR).
+;
+MSG_MBRSHARE_NOT_SHARED_FMT
+%s is not listed in the PC partition table (MBR).
+;
+MSG_MBRSHARE_PENDING_FMT
+%s: will also be listed in the PC partition table (MBR) as %s.
+;
+MSG_MBRUNSHARE_PENDING_FMT
+%s: will be taken out of the PC partition table (MBR).
+;
+MSG_MBRSHARE_DONE_FMT
+%s is now also listed in the PC partition table (MBR) as %s.
+;
+MSG_MBRUNSHARE_DONE_FMT
+%s is no longer listed in the PC partition table (MBR).
+;
+MSG_MBRSHARE_CONFIRM_FMT
+List %s in the PC partition table (MBR) as %s?
+;
+MSG_MBRUNSHARE_CONFIRM_FMT
+Take %s out of the PC partition table (MBR)?
+;
+MSG_INFO_MIRROR_NOTE_FMT
+      also listed in the PC partition table (MBR)%s\n
+;
+MSG_INFO_MIRROR_PENDING
+ - not written yet
+;
+MSG_MBR_RESIZE_TITLE
+Resize PC Partition
+;
+MSG_MBR_RESIZE_WARN_FMT
+Resize %s (%s) from %s to %s?\n\nOnly the entry in the PC partition table (MBR) is changed.\nThe filesystem inside is NOT resized: the data in this\npartition WILL BE LOST and it must be formatted again.\n\nThe partition table is written to disk immediately.
+;
+MSG_MBR_RESIZE_GADGETS
+Resize|Cancel
+;
+MSG_PV_GPT_TITLE
+GPT Disk
+;
+MSG_PV_GPT_BODY
+This disk has a GPT partition table (from a PC or NAS).\nDiskSetup can't show or change its partitions.\n\nTo use it as an Amiga disk, first run\nAdvanced > Clear RDB and MBR.\nEverything on the disk will then be lost.
+;
+MSG_MBR_NORDB_GPT
+This disk has a GPT partition table (from a PC or NAS).\nDiskSetup can't add or change partitions in it.
+;
+MSG_MBR_NORDB_BAD_RDB
+There may be a damaged RDB on this disk: blocks 0-15 hold one\nthat is not valid, or could not be read.\nIts partitions are unknown, so the PC partition table\ncan't be changed safely.
+;
+MSG_INIT_LOSS_GPT
+WARNING: this disk has a GPT partition table (from a PC or NAS).\nAll its partitions will be lost.\n
+;
+MSG_INIT_LOSS_FAT
+WARNING: this disk has a FAT filesystem (from a PC or camera).\nEverything on it will be lost.\n
+;
+MSG_INIT_LOSS_MBR_FMT
+WARNING: this disk has a PC partition table (MBR) with\n%u partition(s). They will all be lost.\n
+;
+MSG_DLG_PFS_BLOCKSIZE
+PFS3 needs Block Size 512 when AmiPart formats it.\n\nSet Block Size to 512, or tick "OS format" if your\nPFS3 version supports larger blocks.
+;

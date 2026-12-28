@@ -1,0 +1,167 @@
+@case date
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w19 ALL QUIET
+C:MakeDir RAM:w19
+C:Assign W: RAM:w19
+Prompt "%R> "
+Date 24-Dec-92 12:34:56
+Date TO W:d
+C:Type W:d
+Date 24-Dec-92 12:34:56 TO W:d2
+C:Type W:d2
+Date 24-Dec-92 12:34:56
+Date Thursday
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 1-Jan-93
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 0:0
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 29-Feb-93
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Echo $Result2
+Date 25:00
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date rubbish
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Echo $Result2
+Date 24-Dec-92 12:34 extra
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date tomorrow
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 24-Dec-92
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 12:00
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+C:List W: DATES LFORMAT "%n %d"
+Date VER W:nodir/x
+Echo $Result2
+Date 24-Dec-1992
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date Thursday 24-Dec-92 12:00
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date Friday 24-Dec-92 12:00
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 24-Dec-92 Thursday 12:00
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 24-12-92
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date today
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date yesterday
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date monday
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date ""
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 12:00 24-Dec-92
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 1-Jan-78
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 31-Dec-45
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date 24-Dec-92 12:00:59
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date Saturday
+Date Thursday
+Date 25-Dec-92 friday
+Date wed
+Echo x >W:x
+C:List W:x DATES LFORMAT "%d"
+Date ?
+^\
+@case setdate
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w20 ALL QUIET
+C:MakeDir RAM:w20
+C:Assign W: RAM:w20
+Prompt "%R> "
+Echo x >W:f1
+Echo x >W:f2
+MakeDir W:d
+Echo x >W:d/f3
+SetDate W:f1 24-Dec-92 12:34:56
+C:List W:f1 LFORMAT "%n %d %t"
+SetDate W:f1 1-Jan-90
+C:List W:f1 LFORMAT "%n %d"
+SetDate W:f1 5:06
+C:List W:f1 LFORMAT "%n %d %t"
+SetDate W:f#? 3-Mar-93 1:00
+C:List W: ALL LFORMAT "%n %d %t"
+SetDate W:d 4-Mar-93 1:00 ALL
+C:List W: ALL LFORMAT "%n %d %t"
+SetDate W:nothere 4-Mar-93
+Echo $Result2
+SetDate W:z#? 4-Mar-93
+Echo $Result2
+SetDate W:f1 rubbish
+Echo $Result2
+SetDate W:f1 32-Mar-93
+SetDate W:f1 4-Mar-93 25:00
+SetDate W: 4-Mar-93
+SetDate
+SetDate W:f1 Thursday 24-Dec-92 12:00
+SetDate W:f1 24-Dec-92 12:00 Thursday
+C:List W: ALL LFORMAT "%n %d %t"
+@case wait
+@con FROM NIL:
+CD RAM:
+C:Assign >NIL: W:
+C:Delete >NIL: RAM:w21 ALL QUIET
+C:MakeDir RAM:w21
+C:Assign W: RAM:w21
+Prompt "%R> "
+Wait 0
+Wait
+Wait 1 SEC
+Wait 1 SECS
+Wait x
+Wait -1
+Wait UNTIL rubbish
+Wait UNTIL 25:00
+Echo $Result2
+Date 24-Dec-92 12:34:58
+Wait UNTIL 12:35
+Wait 0 MINS
+Run >NIL: Wait 30
+Run >NIL: Wait 1 MIN
+C:Status
+Break 5
+Break 6 D
+C:Wait 1
+C:Status
+Break 6
+Wait UNTIL 1:2:3
+Wait UNTIL ""
+Wait 0 SEC MIN
+Wait ?
+0
+C:Date 24-Dec-92 12:59:58
+Wait UNTIL 13:0
+Echo "midnight $Result2"
