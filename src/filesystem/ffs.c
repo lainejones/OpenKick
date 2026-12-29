@@ -1015,7 +1015,7 @@ static LONG countused(struct G *g)
         }
         g->bmkey[p] = key; g->bmfree[p++] = f; free += f; n -= bits;
     }
-    n = g->total - g->reserved - 1;             /* without the root, as 3.1 */
+    n = g->total - g->reserved;
     return g->used = free > n ? 0 : n - free;
 }
 static LONG info(struct G *g, BPTR to)
@@ -1501,7 +1501,7 @@ static LONG writefile(struct G *g, struct File *f, const UBYTE *from, LONG len)
             if (!g->ffs && blk) { if (!(b = get(g, last))) goto bad; b[B_NEXTDATA] = key; touch(g, b, SUM); }
         }
         m = left >> g->shift; if (m > k) m = k;
-        if (g->ffs && !from) { n = k << g->shift; if (n > left) n = left; f->pos += n; left -= n; k = 0; }
+        if (g->ffs && !from) { n = (k << g->shift) - in; if (n > left) n = left; f->pos += n; left -= n; k = 0; }
         else if (g->ffs && !in && m >= (g->row > AHEAD ? 2 * g->row : AHEAD / 2) && !(((ULONG)from | (ULONG)from + (m << g->shift) - 1) & ~g->mask & ~1UL) && !((ULONG)from & 1)) {      /* whole blocks: straight from where they are */
             if (!direct(g, &wait)) goto bad;            /* one piece waits until the next has its place: then its list block is complete */
             wait.key = key; wait.n = m; wait.list = f->list; wait.from = from; wait.size = h->size;

@@ -279,6 +279,18 @@ static void files(void)
     fh = &f2; open_(ACTION_FINDINPUT, 0, "size976"); b = f2.fh_Arg1; fh = k; for (i = 0; i < 3; i++) { static const LONG t[] = { ACTION_FINDINPUT, ACTION_FINDUPDATE, ACTION_FINDOUTPUT }; open_(t[i], 0, "size976"); printf("while open, %ld: %ld/%ld\n", t[i], r1, r2); if (r1) P(ACTION_END, fh->fh_Arg1, 0, 0, 0); } P(ACTION_END, b, 0, 0, 0);
     fh = &f2; open_(ACTION_FINDOUTPUT, 0, "size976"); b = f2.fh_Arg1; fh = k; for (i = 0; i < 3; i++) { static const LONG t[] = { ACTION_FINDINPUT, ACTION_FINDUPDATE, ACTION_FINDOUTPUT }; open_(t[i], 0, "size976"); printf("while written, %ld: %ld/%ld\n", t[i], r1, r2); if (r1) P(ACTION_END, fh->fh_Arg1, 0, 0, 0); } printf("lock: %d", (int)(a = lock(0, "size976", -2)) != 0); printf(" %ld\n", r2); unlock(a); P(ACTION_END, b, 0, 0, 0);
 }
+/* a file gets longer, its old end in the middle of a block, at the end of one, in the last one of a list block; what stands in the new part nobody promises */
+static void del(const char *n);
+static void grow(void)
+{
+    static const LONG o[] = { 0, 1, 300, 487, 488, 489, 511, 512, 513, 1315, 35100, 36800, 36864 }, by[] = { 1, 300, 512, 3625, 40000 }; int i, k; LONG a, x;
+    for (i = 0; i < 13; i++) for (k = 0; k < 5; k++) {
+        del("grown"); open_(ACTION_FINDOUTPUT, 0, "grown"); printf("%ld + %ld: open %ld", o[i], by[k], r1); if (!r1) { printf("\n"); return; } a = fh->fh_Arg1;
+        if (o[i]) wt(a, o[i], i); sz(a, o[i] + by[k], -1); sk(a, 0, 0); sk(a, -1, 1); wt(a, 700, 77); sk(a, 0, -1);
+        P(ACTION_READ, a, (LONG)buf, o[i], 0); printf(" read %ld sum %lx", r1, sum(buf, r1 > 0 ? r1 : 0)); sk(a, -700, 1); P(ACTION_READ, a, (LONG)buf, 1000, 0); printf(" end %ld sum %lx", r1, sum(buf, r1 > 0 ? r1 : 0));
+        P(ACTION_END, a, 0, 0, 0); P(ACTION_EXAMINE_OBJECT, x = lock(0, "grown", -2), MKBADDR(fib), 0, 0); printf(", size %ld blocks %ld\n", fib->fib_Size, fib->fib_NumBlocks); unlock(x); if (i == 12 && k == 4) del("grown");
+    }
+}
 static void del(const char *n) { P(ACTION_DELETE_OBJECT, 0, bstr(n), 0, 0); printf("delete \"%s\": %ld err %ld\n", n, r1, r1 ? 0 : r2); }
 static void ren(const char *a, const char *b) { P(ACTION_RENAME_OBJECT, 0, bstr(a), 0, bstr(b)); printf("rename \"%s\" \"%s\": %ld err %ld\n", a, b, r1, r2); }
 static void dir(const char *n) { BPTR l = P(ACTION_CREATE_DIR, 0, bstr(n), 0, 0); printf("makedir \"%s\": %s err %ld", n, l ? "yes" : "no", r2); if (l) { printf(" access %ld", ((struct FileLock *)BADDR(l))->fl_Access); unlock(l); } printf("\n"); }
@@ -566,7 +578,7 @@ int main(int c, char **v)
     for (i = 3; i < c; i++) {
         printf("== %s\n", v[i]); if (!strcmp(v[i], "io")) { logio = 1; continue; } ios = 0;
         if (!strcmp(v[i], "make")) make(); if (!strcmp(v[i], "info")) info(); if (!strcmp(v[i], "walk")) walk(); if (!strcmp(v[i], "locate")) locate(); if (!strcmp(v[i], "read")) read_(); if (!strcmp(v[i], "exall")) exall(); if (!strcmp(v[i], "speed")) speed(); if (!strcmp(v[i], "w")) { nokey = TRUE; ((struct Process *)port->mp_SigTask)->pr_WindowPtr = (APTR)-1; DateStamp(&start_); } if (!strcmp(v[i], "save")) save(); if (!strcmp(v[i], "repair") && i + 1 < c) repair(atoi(v[++i])); if (!strcmp(v[i], "wspeed")) wspeed(); if (!strcmp(v[i], "swap")) swap(); if (!strcmp(v[i], "big")) big(); if (!strcmp(v[i], "snap") && i + 1 < c) { shadow = AllocMem(size, 0); CopyMem(disk, shadow, size); snapat = atoi(v[++i]); }
-        if (!strcmp(v[i], "files")) files(); if (!strcmp(v[i], "dirs")) dirs(); if (!strcmp(v[i], "attrs")) attrs(); if (!strcmp(v[i], "links")) links(); if (!strcmp(v[i], "full")) full(); if (!strcmp(v[i], "label")) label(); if (!strcmp(v[i], "modes")) modes();
+        if (!strcmp(v[i], "files")) files(); if (!strcmp(v[i], "grow")) grow(); if (!strcmp(v[i], "dirs")) dirs(); if (!strcmp(v[i], "attrs")) attrs(); if (!strcmp(v[i], "links")) links(); if (!strcmp(v[i], "full")) full(); if (!strcmp(v[i], "label")) label(); if (!strcmp(v[i], "modes")) modes();
         if (!strcmp(v[i], "rndw") && i + 1 < c) rndwrite(atoi(v[++i]), 400, FALSE); if (!strcmp(v[i], "rndl") && i + 1 < c) rndwrite(atoi(v[++i]), 400, TRUE); if (!strcmp(v[i], "small")) small(); if (!strcmp(v[i], "states")) states(FALSE); if (!strcmp(v[i], "badroot")) badroot(); if (!strcmp(v[i], "held")) states(TRUE); if (!strcmp(v[i], "locks")) locks(); if (!strcmp(v[i], "odd")) odd();
         if (!strcmp(v[i], "lost")) lost(); if (!strcmp(v[i], "watched") && i + 1 < c) watched(atoi(v[++i]));
         if (!strcmp(v[i], "notify")) notify(); if (!strcmp(v[i], "notdisk")) notdisk(); if (!strcmp(v[i], "notkind")) notkind(); if (!strcmp(v[i], "records")) records();

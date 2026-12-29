@@ -1,4 +1,4 @@
-| SPDX-License-Identifier: MPL-2.0
+| SPDX-License-Identifier: MPL-2.0 AND GPL-3.0-only
 | A module that lies packed in the ROM and is unpacked into RAM when it is started. tools/packrom.py fills in the ROMTag and puts the
 | packed module behind this code. PC-relative but for the ROMTag. 68000.
 | Unpack comes from IDESCSI (rom/loader.S; GPL-3.0-only), the format is described in IDESCSI's tools/pack.py.

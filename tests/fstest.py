@@ -15,7 +15,7 @@ import fscheck
 
 ROM = os.path.join(b.OUT, "..", "roms", "A4000.40.68.rom")
 OUT = os.path.join(b.OUT, "fs")
-WRITE = "files dirs attrs links full label modes repair swap rndw rndl watched notify notdisk notkind records lost".split()
+WRITE = "files grow dirs attrs links full label modes repair swap rndw rndl watched notify notdisk notkind records lost".split()
 EXPECT = "notify notdisk notkind records lost".split()      # 3.1 and 3.2.3 have faults here: compared with tests/fsnotify/, looked through line by line; only the disk with 3.1
 GROUPS = "info walk locate read exall locks odd states held".split() + ["rnd 1", "rnd 2"]
 
@@ -64,7 +64,7 @@ def main():
     types = [x for x in a if x[0] != ":"] or list("012345")
     groups = [x[1:].replace("_", " ") for x in a if x[0] == ":"] or GROUPS
     if groups == ["write"]:
-        groups = WRITE[:7] + ["repair 0", "repair 1", "repair 2"] + ["rndw 1", "rndw 2", "rndw 3", "watched 1", "watched 2"] + EXPECT
+        groups = WRITE[:8] + ["repair 0", "repair 1", "repair 2"] + ["rndw 1", "rndw 2", "rndw 3", "watched 1", "watched 2"] + EXPECT
     with cf.ThreadPoolExecutor(8) as ex:
         if mode == "make":
             for n, (t, x) in zip(types, ex.map(lambda n: one("ref", "DOS" + n, ["make"]), types)):

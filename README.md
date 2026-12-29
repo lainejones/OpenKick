@@ -134,4 +134,15 @@ machines or WinUAE set-ups and not in this copy.
   DiskSetup is built from both: whoever gets it must get the notices too.
 - `src/cpu040/skel040.S`: a changed version of a Motorola file, under Motorola's notice, which stands in the file.
 
+**If you pass on a ROM image, an EPROM or a card with OpenKick in it:** the image is a collection of separate modules, and one of them, `scsi.device`
+from the IDESCSI project, is under GPL-3.0. Give these along with it:
+
+- both licence texts, MPL-2.0 and GPL-3.0;
+- where to get the source: this repository and IDESCSI, each at the version the image was built from;
+- how to put a changed version in, if the ROM can be written again: [docs/testing.md](docs/testing.md) and [rommaker](rommaker/README.md);
+- no terms of your own that forbid copying or changing `scsi.device`.
+
+The few lines that unpack a packed module when it starts (`src/packed/entry.S`) come from IDESCSI too, so this also holds for images with
+packed modules and no `scsi.device`. This is a summary, not legal advice; the licences count.
+
 Not connected with or approved by the owners of the Amiga and Kickstart names.
