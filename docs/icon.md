@@ -24,6 +24,7 @@ version in `LIBS:` does nothing and can go. RAM is taken only once a colour icon
 
 - 16 colours or more; with fewer the classic image is shown (a PNG icon has none).
 - Pens: pictures with a palette get exact ones, up to 5 of 8 of the screen's (216 on a screen of more than 8 bits), less exact as they run out, so that one icon does not take them all; true colour is dithered. In 16 and 32 colours all icons share one fixed set. The pens stay taken until the screen closes.
+- With 64 colours and more the last four pens are never taken: they are the inverse of the first four and have their colours from Prefs.
 - Without a selected picture the icon gets a darker one.
 - A NewIcon's picture lines are hidden from Workbench's information window and written back behind the others.
 - Partly transparent pixels are mixed with the colour of pen 0, not with a backdrop picture.

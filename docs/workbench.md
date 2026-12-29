@@ -23,6 +23,7 @@ Everything below was seen from outside in Copperline: `tests/wbspy.c` (calls int
 Shift, opening and closing a window six times, and the plain Workbench: no pixel different. After three and after six openings the same memory is free.
 
 - Differences left: the numbers in the title of a volume over 4 GB (3.1's overflow, ours are right), and one pixel of the scroll bar's knob.
+- On purpose: a selected icon without a second picture, on a screen with more than 8 colours, has only its first four colours swapped, as with 4 colours and as 3.2 shows it. 3.1 inverts the whole colour number, which gives the last colours of the screen.
 - The frame is the image plus 4 left and right, 3 above and 2 below; the line above and left has the corner pixels. Names start at half the difference, rounded down, plus 1.
 - NewIcons leaves the frame out if its user wants that. It knows a frame by the calls (`Draw` and `RectFill` in a window with `WFLG_WBENCHWINDOW`) and by an 8 on the stack, 4 bytes behind the
   return address, where 3.1's Workbench happens to have one. Ours puts one there. `tests/framespy.c`.

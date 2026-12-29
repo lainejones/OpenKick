@@ -72,12 +72,13 @@ const char *w_text(W, LONG n); void w_language(W), w_nolanguage(W); void w_forma
 char *w_prints(W, char *to, LONG size, const char *fmt, ...);
 char *w_number(W, char *to, ULONG n);
 /* icons.c */
-void w_volumes(W, struct Dir *d), w_read(W, struct Dir *d), w_freeicons(W, struct Dir *d), w_measure(W, struct Ico *i), w_drawicon(W, struct Dir *d, struct Ico *i), w_place(W, struct Dir *d), w_extent(struct Dir *d), w_drop(W, struct Ico *i), w_tell(W, BPTR lock, const char *name, BOOL there), w_cleanup(W, struct Dir *d), w_show(W, struct Dir *d), w_leftout(W, BPTR lock, const char *name);
+void w_volumes(W, struct Dir *d), w_read(W, struct Dir *d), w_freeicons(W, struct Dir *d), w_measure(W, struct Ico *i), w_drawicon(W, struct Dir *d, struct Ico *i), w_turned(W, struct RastPort *r, struct Image *im, LONG x, LONG y, LONG w, LONG h), w_place(W, struct Dir *d), w_extent(struct Dir *d), w_drop(W, struct Ico *i), w_tell(W, BPTR lock, const char *name, BOOL there), w_cleanup(W, struct Dir *d), w_show(W, struct Dir *d), w_leftout(W, BPTR lock, const char *name);
 struct Ico *w_add(W, struct Dir *d, BPTR home, const char *name); BPTR w_home(struct Ico *i); struct Dir *w_root(W);
 struct Ico *w_at(W, struct Dir *d, LONG x, LONG y);
 struct Ico *w_take(W, struct Dir *d, const char *name, struct DiskObject *o); BOOL w_isout(W, BPTR home, const char *name);
 /* list.c */
 void w_stat(W, BPTR home, struct Ico *i), w_list(W, struct Dir *d), w_unlist(W, struct Ico *i), w_line(W, struct Dir *d, struct Ico *i, LONG x, LONG y), w_view(W, struct Dir *d, WORD v), w_all(W, struct Dir *d, BOOL all), w_howto(struct Dir *d, struct DiskObject *o);
+LONG w_reach(struct Image *i, BOOL v);
 /* window.c */
 struct Dir *w_opendir(W, struct Ico *from, BPTR lock); void w_update(W, struct Dir *d), w_select(W, struct Dir *d, struct Ico *i, BOOL on), w_unselect(W, struct Ico *but), w_poll(W); void w_closedir(W, struct Dir *d), w_draw(W, struct Dir *d), w_one(W, struct Dir *d, struct Ico *i), w_scrollbars(W, struct Dir *d), w_memory(W), w_message(W, struct Dir *d, struct IntuiMessage *m), w_inner(struct Dir *d, struct Rectangle *r), w_patch(W, struct Dir *d, struct Ico *i, LONG x, LONG y), w_busy(W, BOOL on), w_title(W, struct Dir *d, BOOL disk);
 /* menu.c */

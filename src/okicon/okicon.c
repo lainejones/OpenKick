@@ -98,6 +98,8 @@ static BOOL screen(struct State *s, struct Screen *scr)
         for (i = 0; i < 4096; i++) s->direct[i] = 0;
         for (i = 0; i < CACHE; i++) s->key[i] = 0;
         for (i = 0; i < 32; i++) s->seen[i] = 0;
+        /* the last four are the inverse of the first four and have colours from Prefs: not for icons */
+        if (d > 5) for (i = s->colours - 4; i < s->colours; i++) { GetRGB32(cm, i, 1, rgb); ObtainPen(cm, i, rgb[0], rgb[1], rgb[2], PENF_NO_SETCOLOR); }
         if (d == 4 || d == 5) for (i = 0; i < sizeof(spread) && s->mine < (1 << d); i += 3) match(s, spread[i], spread[i + 1], spread[i + 2], TRUE);
     }
     GetRGB32(cm, 0, 1, rgb);

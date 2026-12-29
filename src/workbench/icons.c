@@ -177,6 +177,17 @@ static void name(W, struct RastPort *r, LONG a, LONG b, LONG c, LONG d) \
 }
 FRAMECALL(line, -246)
 FRAMECALL(fill, -306)
+/* draws im, the only picture of an icon that is selected. 3.1 turns every plane over: right with 4 or 8 colours, with more it gives colours nobody chose. Then only the first four pens
+ * change places, as with 4 colours and with 3.2 */
+void w_turned(W, struct RastPort *r, struct Image *im, LONG x, LONG y, LONG w, LONG h)
+{
+    LONG d = GetBitMapAttr(wb->scr->RastPort.BitMap, BMA_DEPTH), a = im ? w_reach(im, FALSE) : 0, b = im ? w_reach(im, TRUE) : 0; struct BitMap *bm = NULL; struct RastPort t; if (w <= 0 || h <= 0) return;
+    if (d > 3 && a < 2000 && b < 2000 && (bm = AllocBitMap(a > w ? a : w, b > h ? b : h, d > 8 ? 8 : d, BMF_CLEAR, NULL))) {
+        if (a > w || b > h) DrawImage(r, im, x, y);
+        InitRastPort(&t); t.BitMap = bm; if (im) DrawImage(&t, im, 0, 0); BltBitMap(bm, 0, 0, bm, 0, 0, w, h, 0x50, 3, NULL); BltBitMapRastPort(bm, 0, 0, r, x, y, w, h, 0xc0); WaitBlit(); FreeBitMap(bm); return;
+    }
+    if (im) DrawImage(r, im, x, y); SetDrMd(r, COMPLEMENT); RectFill(r, x, y, x + w - 1, y + h - 1); SetDrMd(r, JAM1);
+}
 /* the caller has put the clip region in place */
 void w_drawicon(W, struct Dir *d, struct Ico *i)
 {
@@ -192,8 +203,8 @@ void w_drawicon(W, struct Dir *d, struct Ico *i)
     SetAPen(r, wb->di->dri_Pens[i->sel ? SHADOWPEN : SHINEPEN]); line(wb, r, x, y, 0, 0); line(wb, r, x + i->w - 1, y, 0, 0);
     SetAPen(r, 0); fill(wb, r, x + 1, y + 1, x + i->w - 2, y + i->h - 2);
     if (i->sel && !comp) im = g->SelectRender;
-    if (im) DrawImage(r, im, x + EDGEX, y + EDGEY);
-    if (comp) { SetDrMd(r, COMPLEMENT); RectFill(r, x + EDGEX, y + EDGEY, x + i->w - EDGEX - 1, y + i->h - EDGEY - 1); SetDrMd(r, JAM1); }
+    if (im && !comp) DrawImage(r, im, x + EDGEX, y + EDGEY);
+    if (comp) w_turned(wb, r, im, x + EDGEX, y + EDGEY, i->w - 2 * EDGEX, i->h - 2 * EDGEY);
     SetFont(r, wb->font); SetAPen(r, wb->di->dri_Pens[TEXTPEN]); SetBPen(r, 0); SetDrMd(r, JAM2); Move(r, x + NAMEX(i), y + i->h + 1 + wb->font->tf_Baseline); Text(r, i->name, i->len);
 out:if (i->app) ReleaseSemaphore(&wb->sem);
 }

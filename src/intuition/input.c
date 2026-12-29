@@ -20,7 +20,7 @@ BOOL i_key(struct IntBase *ib, struct InputEvent *e, UBYTE *c) { UBYTE b[8]; if 
 static UBYTE upper(UBYTE c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
 
 /* ---- where the pointer is: it counts points of a hires interlaced screen ---- */
-void i_scale(const struct Screen *s, WORD *x, WORD *y) { const struct DrawInfo *d = &SCR(s)->di; *x = d->dri_Resolution.X > 33 ? 1 : d->dri_Resolution.X < 16 ? -1 : 0; *y = d->dri_Resolution.Y > 33 ? 1 : 0; }
+void i_scale(const struct Screen *s, WORD *x, WORD *y) { const struct DrawInfo *d = &SCR(s)->di; *x = d->dri_Resolution.X > 33 ? 1 : d->dri_Resolution.X < 16 && !SCR(s)->fine ? -1 : 0; *y = d->dri_Resolution.Y > 33 ? 1 : 0; }
 static WORD down(WORD v, WORD by) { return by < 0 ? v << -by : i_shr(v, by); }
 static WORD up(WORD v, WORD by) { return by < 0 ? v >> -by : v << by; }
 static struct Screen *below(struct IntBase *ib) { struct Screen *s; WORD x, y, m; for (s = ib->pub.FirstScreen; s; s = s->NextScreen) { i_scale(s, &x, &y); m = down(ib->pub.MouseY, y); if (m >= s->TopEdge && m < s->TopEdge + s->Height) return s; } return ib->pub.FirstScreen; }

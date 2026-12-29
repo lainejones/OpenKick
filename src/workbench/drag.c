@@ -29,7 +29,7 @@ void w_dragshow(W, BOOL on)
     if (on) { g->dx = dx; g->dy = dy; for (k = 0; k < g->parts; k++) { blit(wb, g, &g->p[k], g->p[k].row + g->rows, FALSE); blit(wb, g, &g->p[k], g->p[k].row, TRUE); } }
     g->shown = on; UnlockLayers(&g->s->LayerInfo); if (on) WaitBlit();
 }
-static LONG reach(struct Image *i, BOOL v) { LONG m = 0, e; for (; i; i = i->NextImage) { if (i->LeftEdge < 0 || i->TopEdge < 0) return 20000; e = v ? i->TopEdge + i->Height : i->LeftEdge + i->Width; if (e > m) m = e; } return m; }
+LONG w_reach(struct Image *i, BOOL v) { LONG m = 0, e; for (; i; i = i->NextImage) { if (i->LeftEdge < 0 || i->TopEdge < 0) return 20000; e = v ? i->TopEdge + i->Height : i->LeftEdge + i->Width; if (e > m) m = e; } return m; }
 static void start(W)
 {
     struct Drag *g; LONG n, k, w = 0, a, b; struct Ico **l = w_selected(wb, &n), *i; if (!l) return;
@@ -38,16 +38,15 @@ static void start(W)
     for (k = 0; k < n && g->parts < MOST; k++) {
         struct Rectangle o; struct Part *p = &g->p[g->parts]; struct Gadget *q; if ((i = l[k])->app && i->app->gone) continue;
         q = &i->d->do_Gadget; o = org(i->in); p->x = o.MinX + i->x - i->in->ox + EDGEX; p->y = o.MinY + i->y - i->in->oy + EDGEY; p->w = q->Width; p->h = q->Height - 1; p->row = g->rows;
-        a = reach(q->GadgetRender, FALSE); b = reach(q->SelectRender, FALSE); if (b > a) a = b; if (p->w > a) a = p->w; if (a > w && a < 2000) w = a; if (a >= 2000) continue;
-        a = reach(q->GadgetRender, TRUE); b = reach(q->SelectRender, TRUE); if (b > a) a = b; if (q->Height > a) a = q->Height; if (g->rows + a > 8000) break;
+        a = w_reach(q->GadgetRender, FALSE); b = w_reach(q->SelectRender, FALSE); if (b > a) a = b; if (p->w > a) a = p->w; if (a > w && a < 2000) w = a; if (a >= 2000) continue;
+        a = w_reach(q->GadgetRender, TRUE); b = w_reach(q->SelectRender, TRUE); if (b > a) a = b; if (q->Height > a) a = q->Height; if (g->rows + a > 8000) break;
         g->rows += a; l[k]->drawn = 2 + 0; g->parts++; g->p[g->parts - 1].row = g->rows - a;
     }
     if (g->parts && (g->bm = AllocBitMap(w, 2 * g->rows, GetBitMapAttr(g->s->RastPort.BitMap, BMA_DEPTH), BMF_CLEAR, g->s->RastPort.BitMap))) {
         LONG part = 0; InitRastPort(&g->rp); g->rp.BitMap = g->bm;
         for (k = 0; k < n && part < g->parts; k++) if (l[k]->drawn == 2) {
             struct Part *p = &g->p[part++]; struct Gadget *q = &l[k]->d->do_Gadget; struct Image *im = q->GadgetRender; BOOL sel = (q->Flags & GFLG_GADGHIGHBITS) == GFLG_GADGHIMAGE && q->SelectRender; l[k]->drawn = 1;
-            if (sel) im = q->SelectRender; if (im) DrawImage(&g->rp, im, 0, p->row);
-            if (!sel) { SetDrMd(&g->rp, COMPLEMENT); RectFill(&g->rp, 0, p->row, p->w - 1, p->row + p->h - 1); SetDrMd(&g->rp, JAM1); }
+            if (sel) im = q->SelectRender; if (sel) DrawImage(&g->rp, im, 0, p->row); else w_turned(wb, &g->rp, im, 0, p->row, p->w, p->h);
         }
         WaitBlit();
     }
