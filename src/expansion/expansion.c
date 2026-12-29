@@ -267,8 +267,16 @@ ULONG k_cfgboard(ARGS)
         size = !type ? n : type == 1 ? 0 : type <= 8 ? 1 << (type - 2) : type < 14 ? (type - 6) << 5 : 0;
         if (type >= 14)
             size = n;
-        if (s != NONE)
-            k_writeword(b, a0, 0, ECOFFSET(ec_Z3_HighBase), s);
+        if (s != NONE) {
+            /* WinUAE and what comes from it may put a board somewhere else ("UAE" Zorro III mapping). It then writes the address into the ConfigDev
+               that a3 points to while the board gets its address, as it does in 3.1, and nothing else tells where the board is */
+            register struct ConfigDev *a3 __asm("a3") = cd;
+
+            cd->cd_BoardAddr = (APTR)(s << 16);
+            cd->cd_SlotAddr = s;
+            __asm volatile ("move.b %0,4(%1)\n\tmove.w %0,(%1)" : : "d" (s), "a" (a0 + 4 * ECOFFSET(ec_Z3_HighBase)), "a" (a3) : "memory");       /* as k_writeword */
+            s = cd->cd_SlotAddr;
+        }
     }
     cd->cd_SlotSize = n;
     if (s != NONE) {

@@ -5,6 +5,7 @@
 | for the beam, 0x40 it is free for a task that is on its way into the list. All calls keep d0, d1, a0, a1.
 	.text
 	.even
+	.globl	_g_ownload, _g_ownmerge, _g_ask, _g_build
 	.globl	_g_OwnBlitter, _g_DisownBlitter, _g_WaitBlit, _g_QBlit, _g_QBSBlit, _g_blitint, _g_beamint, _g_frameint
 	blthd = 0x3a
 	blttl = 0x3e
@@ -19,6 +20,41 @@
 	Wait = -318
 	Signal = -324
 	SetSignal = -306
+
+| what a MonitorSpec has in ms_LoadView and ms_MrgCop: the view is on the stack, GfxBase in a6
+_g_ownload:
+	move.l	4(%sp),%a1
+	jsr	_g_loadview
+	moveq	#0,%d0
+	rts
+_g_ownmerge:
+	move.l	4(%sp),%a1
+	jmp	_g_mrgcop
+
+| a routine of a graphics card's driver: all registers are kept, except for the answer
+_g_ask:
+	movem.l	%d2-%d7/%a2-%a6,-(%sp)
+	move.l	48(%sp),%a3
+	movem.l	52(%sp),%a0-%a1
+	movem.l	60(%sp),%d0-%d1
+	move.l	68(%sp),%a6
+	move.l	%a0,%a2
+	jsr	(%a3)
+	movem.l	(%sp)+,%d2-%d7/%a2-%a6
+	rts
+_g_build:
+	movem.l	%d2-%d7/%a2-%a6,-(%sp)
+	move.l	48(%sp),%a3
+	move.l	68(%sp),%a6
+	move.l	56(%sp),%a4
+	move.l	64(%sp),-(%sp)
+	move.l	64(%sp),-(%sp)
+	move.l	64(%sp),-(%sp)
+	move.l	64(%sp),-(%sp)
+	jsr	(%a3)
+	lea	16(%sp),%sp
+	movem.l	(%sp)+,%d2-%d7/%a2-%a6
+	rts
 
 | the server for the vertical blank: a1 = GfxBase
 _g_frameint:

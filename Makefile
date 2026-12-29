@@ -141,7 +141,7 @@ out/gfx_topaz.o: out/gfx_topaz.c
 	$(CC) $(MODFLAGS) -m68000 -c -o $@ $<
 out/graphics.raw: src/graphics/entry.S src/graphics/vectors.c src/graphics/end.S src/graphics/muldi.S src/intuition/math.S src/graphics/calls.h $(GFXO) out/gfx_font.o out/gfx_topaz.o
 	$(CC) $(MODFLAGS) -m68000 -o $@ src/graphics/entry.S src/graphics/vectors.c out/gfx_font.o $(GFXO) out/gfx_topaz.o src/graphics/muldi.S src/intuition/math.S src/graphics/end.S
-out/big64 out/appstep out/oddstack out/wbwin out/winflags out/patched out/reqstack out/fills out/dmaon out/nullrect out/framespy out/ibpriv out/weighname out/tofwait out/fontflags out/rdcmp out/ldcmp out/grab out/gtcmp out/ptrhot out/sprdbl out/dualpf out/ptrpos out/sprres out/copinit out/shifts out/gfxkeep out/spralloc out/msinit out/omcall out/dilook out/gfxspy out/gfxlook out/intlook out/ipspy out/setcmp: out/%: tests/%.c
+out/big64 out/appstep out/oddstack out/wbwin out/winflags out/patched out/reqstack out/fills out/rtgscr out/rtgpen out/vechook out/vbchain out/cpuvecs out/devclose out/inherit out/sysout out/sysio out/gfxinner out/gfxtrace out/gfxmem out/cprlife out/monhook out/dmaon out/nullrect out/framespy out/ibpriv out/weighname out/tofwait out/fontflags out/rdcmp out/ldcmp out/grab out/gtcmp out/ptrhot out/sprdbl out/dualpf out/ptrpos out/sprres out/copinit out/shifts out/gfxkeep out/spralloc out/msinit out/omcall out/dilook out/gfxspy out/gfxlook out/intlook out/ipspy out/setcmp: out/%: tests/%.c
 	$(CC) $(CLIFLAGS) -Wno-misleading-indentation -o $@ $<
 out/intcmp: tests/intcmp.c src/intuition/calls.h $(INTO)
 	$(CC) $(CLIFLAGS) -fno-auto-inc-dec -Wno-misleading-indentation -Wno-parentheses -Wno-format -Wno-overflow -Wno-unused-variable -o $@ $< $(INTO)
@@ -277,6 +277,9 @@ out/strap.mod: src/strap/entry.S src/strap/strap.c src/strap/menu.c src/strap/sc
 	$(CC) $(MODFLAGS) -fno-strict-aliasing -fno-ivopts -Wno-misleading-indentation -m68000 -o $@ $(filter-out %.h,$^)
 
 EXEC = src/exec/entry.S src/exec/exec.c src/exec/fast.S src/exec/end.S
+out/whdquit.slave: tests/whdquit.S
+	$(CC) -nostdlib -m68000 -s -o $@ $<
+
 out/exec.mod: $(EXEC)
 	$(CC) $(MODFLAGS) -fno-strict-aliasing -fno-ivopts -fno-delete-null-pointer-checks -Wno-misleading-indentation -m68000 -o $@ $(EXEC)
 

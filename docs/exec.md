@@ -92,3 +92,9 @@ All in Copperline unless it says otherwise.
 - `tests/softtest.py` and `tests/softmodels.py`: SoftKick with these images, 68030, 68040 and 68060.
 - `out/sptest any`, 68030 and 68040: FPU registers of four tasks at once, as with 3.1. `out/irqlat t`: interrupts are off 3 us longer than with 3.1 (68030).
 - Not yet: real machines.
+
+## Seeing the first fault on a machine that goes silent
+
+Built with `-DTRAPSHOW`, exec does not go on after a fault in supervisor mode or a `FreeMem()` of nobody's memory, but writes registers, stack and the code around the place to COLOR00, for ever: `$C0nn` and `$C1nn` in the upper word say which word it is. A logic analyser or, on a TF4060, `tests/busseq.py` reads them. Coloured stripes on the screen are the sign that it has caught something. Not for normal images.
+
+`CloseDevice()` leaves `io_Device` and `io_Unit` as the device left them; some of 3.1's devices write 0 there, some -1, and ours the same as each of them.

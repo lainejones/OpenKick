@@ -259,7 +259,7 @@ The records of a monitor in the database keep 3.1's form, because the monitor fi
 - `CalcIVG` with `VTAG_FULLPALETTE`: 3.1 says 667 lines, ours 10.
 - The wait that brings the copper below line 255 stands at the end of the monitor's own line; 3.1 takes a place that monitors with short lines never reach.
 - Laced views with VSprites: in 3.1's merged list the beginning is sometimes missing, the bitplanes with it. Ours is complete.
-- Not tried: A2024. Its monitor file brings its own `ms_MrgCop` and `ms_LoadView`; ours call them for such a monitor only.
+- Not tried: A2024. Its monitor file brings its own `ms_MrgCop` and `ms_LoadView`; ours call them for every monitor (see below, graphics cards).
 
 Found out, and done the same:
 
@@ -269,6 +269,20 @@ Found out, and done the same:
 - Sprites: the first line is the one of the view's monitor. On monitors with doubled sprites (AGA) a sprite whose bit in `ScanDoubledSprites` is set is twice as many lines high, and bit 7 of its position says so. `GetSprite` always sets the bit, `GetExtSprite` with `GSTAG_SCANDOUBLED`; `ChangeExtSprite` sets or clears it by its own tags. 3.1 leaves the bit behind for the next sprite of that number, ours clears it in `FreeSprite`.
 - A server of the frame interrupt at priority 10 writes `COP2LC`: in a laced view the list of the field that begins now. CIA B counts the lines of a frame, its alarm is the one for `QBSBlit`; the counter is set to 0 there.
 - The database is the same byte for byte, private pointers left out (`dbcmp db`): on AGA, on ECS and as on the very first chips, with DblPAL, DblNTSC, Multiscan, Euro36, Euro72, Super72, A2024, NTSC and VGAOnly added.
+
+## What the driver of a graphics card needs (Picasso96)
+
+Picasso96 patches the public calls, but it also lives on what 3.1 does inside. All of this was found out by watching 3.1 from outside (`tests/vechook.c`, `monhook.c`, `gfxinner.c`, `gfxmem.c`, `cprlife.c`):
+
+- `LoadView` and `MrgCop` only call the monitor's own `ms_LoadView` and `ms_MrgCop`, for every monitor; the work itself is what these point to at first. The view is on the stack, GfxBase in a6, nothing is locked. `ms_KillView` gets the monitor that is left in a0, under `ActiViewCprSemaphore`.
+- A mode's `DTAG_VEC` record (`struct VecInfo`) leads to five entries: move a sprite; `ChangeSprite`; `ScrollVPort`; **a list, ended by 0,** of functions that `MakeVPort` calls with view, viewport, its extra and `Data` on the stack (the first and the last always, those between until one returns an error); colours have changed. The record is taken from `NormalDisplayInfo`, without one from `CoerceDisplayInfo`. The one for colours is called also if the colour stays the same.
+- Copper lists, `CopIns`, `cprlist` and `DBufInfo` come from `AllocMem` with 3.1's sizes: a driver frees or makes some itself.
+- `DBList`: each `DBufInfo` has two entries, link and counter in front of each message. Picasso96 has its own frame interrupt that reads this list, so the form counts. `FreeDBufInfo` takes the entries out.
+- `DrawEllipse` in a window is left to the ROM. 3.1 draws with the public `WritePixel`, ours does so if that is patched; else our dots would land in the card's bitmap as if it had planes, or in somebody else's memory.
+- `PATCHED(lvo)` in `graphics.h` asks whether a call still leads into the ROM; the fast ways inside are taken only then. `FAR(bitmap)`: not in chip memory.
+
+`tests/rtgscr.c` draws with every call in a partly covered window, in 8, 16 and 24 bit and in native modes, with two and three buffers, and prints sums. In WinUAE with its own card and Picasso96: the same as with 3.1. In native modes `Flood` leaves gaps by chance while Picasso96 is active, with 3.1 as well.
+At 16 and 24 bit `ReadPixel` gives random values with Picasso96, with 3.1 too, so the test reads the card's memory.
 
 ## Tests of part 7a
 

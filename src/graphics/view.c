@@ -9,6 +9,7 @@
 #include <graphics/view.h>
 #include <hardware/custom.h>
 #include "graphics.h"
+#include "view.h"
 #include <inline/graphics.h>
 #define hw ((volatile struct Custom *)0xdff000)
 static void clear(void *m, WORD words) { UWORD *p = m; while (words-- > 0) *p++ = 0; }
@@ -17,20 +18,21 @@ void g_InitView(register struct View *v R(a1)) { clear(v, sizeof(*v) / 2); v->Dy
 void g_InitVPort(register struct ViewPort *v R(a0)) { clear(v, sizeof(*v) / 2); v->SpritePriorities = 0x24; }
 /* the line can change between the two halves */
 LONG g_VBeamPos(void) { UWORD a, b; do { a = hw->vposr & 7; b = hw->vhposr >> 8; } while (a != (hw->vposr & 7)); return a << 8 | b; }
-struct DBufInfo *g_AllocDBufInfo(register struct ViewPort *vp R(a0)) { return AllocVec(sizeof(struct DBufInfo), MEMF_PUBLIC | MEMF_CLEAR); }
-void g_FreeDBufInfo(register struct DBufInfo *d R(a1)) { FreeVec(d); }
+struct DBufInfo *g_AllocDBufInfo(register struct ViewPort *vp R(a0)) { return AllocMem(sizeof(struct DBufInfo), MEMF_PUBLIC | MEMF_CLEAR); }
+/* it may still wait for its frame */
+void g_FreeDBufInfo(register struct DBufInfo *x0 R(a1), register struct GfxBase *x1 R(a6)) { struct DBufInfo *d = x0; if (d) { g_notlater(x1, d); FreeMem(d, sizeof(*d)); } }
 
 /* ---- user copper lists ---- */
 static struct CopList *block(WORD n)
 {
-    struct CopList *c = AllocVec(sizeof(struct CopList), MEMF_PUBLIC | MEMF_CLEAR); if (!c) return NULL; if (!(c->CopIns = c->CopPtr = AllocVec((UWORD)n * (ULONG)sizeof(struct CopIns), MEMF_PUBLIC | MEMF_CLEAR))) { FreeVec(c); return NULL; } c->MaxCount = n; return c;
+    struct CopList *c = AllocMem(COPLIST, MEMF_PUBLIC | MEMF_CLEAR); if (!c) return NULL; if (!(c->CopIns = c->CopPtr = AllocMem(INSTR(n), MEMF_PUBLIC | MEMF_CLEAR))) { FreeMem(c, COPLIST); return NULL; } c->MaxCount = n; return c;
 }
-void g_FreeCopList(register struct CopList *x0 R(a0)) { struct CopList *c = x0, *n; for (; c; c = n) { n = c->Next; FreeVec(c->CopIns); FreeVec(c); } }
+void g_FreeCopList(register struct CopList *x0 R(a0)) { struct CopList *c = x0, *n; for (; c; c = n) { n = c->Next; if (c->CopIns) FreeMem(c->CopIns, INSTR(c->MaxCount)); FreeMem(c, COPLIST); } }
 struct CopList *g_UCopperListInit(register struct UCopList *x0 R(a0), register LONG x1 R(d0))
 {
     struct UCopList *u = x0; WORD n = x1; struct CopList *c; struct CopIns *i; if (!u || n <= 0) return NULL;
     if (!(c = u->FirstCopList)) { if (!(c = block(n))) return NULL; u->FirstCopList = c; }
-    else { if (n > c->MaxCount) { if (!(i = AllocVec((UWORD)n * (ULONG)sizeof(struct CopIns), MEMF_PUBLIC | MEMF_CLEAR))) return NULL; FreeVec(c->CopIns); c->CopIns = i; c->MaxCount = n; } c->CopPtr = c->CopIns; c->Count = 0; }
+    else { if (n > c->MaxCount) { if (!(i = AllocMem(INSTR(n), MEMF_PUBLIC | MEMF_CLEAR))) return NULL; if (c->CopIns) FreeMem(c->CopIns, INSTR(c->MaxCount)); c->CopIns = i; c->MaxCount = n; } c->CopPtr = c->CopIns; c->Count = 0; }
     return u->CopList = c;
 }
 /* a full block: the last instruction moves to the next one, the way there takes its place. Following blocks stay when a list is begun anew */

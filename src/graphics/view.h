@@ -11,7 +11,23 @@ struct QueryHeader *g_chunk(Record *r, ULONG tag);
 UWORD g_hardware(const struct ViewPort *vp);
 const struct MonitorSpec *g_monitor(struct GfxBase *GfxBase, const struct View *view);
 UBYTE g_chips(void);
+/* copper lists come from AllocMem() and go to FreeMem(), with 3.1's sizes: Picasso96 makes such lists itself and hands them to FreeCprList(). COPLIST: 3.1 has four pointers more in there */
+#define COPLIST 54
+#define INSTR(n) ((UWORD)(n) * (ULONG)sizeof(struct CopIns))
+#define CPR(n) ((UWORD)(n) * 4UL)
 void g_beam(struct GfxBase *GfxBase, struct MonitorSpec *m);
+/* the driver of a graphics card has its own routines for its modes, in a table that the modes' DTAG_VEC leads to: 0 a sprite's place (a0 viewport, a1 sprite, d0 d1 where), 1 its picture, 2 scroll (a0), 3 a list for MakeVPort, 4 the colours have changed (a2 viewport) */
+APTR *g_card(const struct ViewPort *vp);
+void g_ask(APTR f, struct ViewPort *vp, APTR sprite, LONG x, LONG y, struct GfxBase *GfxBase);
+LONG g_build(APTR f, struct View *view, struct ViewPort *vp, struct ViewPortExtra *ve, APTR data, struct GfxBase *GfxBase);
+APTR g_carddata(const struct ViewPort *vp);
+ULONG g_hook(struct GfxBase *GfxBase, APTR f, APTR about);
+LONG g_ownload(void); LONG g_ownmerge(void);        /* own.S: from the stack to the next two */
+void g_loadview(register struct View *v __asm("a1"), register struct GfxBase *GfxBase __asm("a6"));
+ULONG g_mrgcop(register struct View *v __asm("a1"), register struct GfxBase *GfxBase __asm("a6"));
+/* DBList: messages that wait for their frame. A DBufInfo has two of these, one behind the other. Picasso96 brings its own frame interrupt, which reads this list as 3.1 has it */
+typedef struct Later { struct Later *next; ULONG count; struct Message m; } Later;
+void g_notlater(struct GfxBase *GfxBase, struct DBufInfo *d);
 BOOL g_start(struct GfxBase *GfxBase, BOOL run);
 BOOL g_modes(struct GfxBase *GfxBase);
 struct TagItem *g_nexttag(struct TagItem **t);

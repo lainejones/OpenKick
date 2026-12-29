@@ -3,6 +3,13 @@
    (tied directions, narrow targets, too large for one blit, planes without memory) and all of it if this file were not there. For every 68000 */
 	.text
 	.even
+/* PATCHED() in graphics.h */
+	.macro	patched lvo, to
+	move.w	2-\lvo(%a6),%d7
+	sub.w	#0xf8,%d7
+	subq.w	#7,%d7
+	bhi	\to
+	.endm
 	.globl	_g_BltBitMap, _g_BltTemplate, _g_RectFill, _g_BltPattern, _g_BltClear, _g_Text, _g_Draw, _solid, _steps, _side, _dots
 
 	Own = -0x1c8
@@ -482,6 +489,7 @@ tdraw:	movem.l	T+S(%sp),%d0-%d5
    Without that memory: TextAny, which does everything itself */
 _g_Text:
 	movem.l	%d2-%d7/%a2-%a5,-(%sp)
+	patched	0x24, 9f
 	move.l	nreserved+12(%a6),%d7
 	beq	9f
 	move.l	%d7,%a5
@@ -794,6 +802,7 @@ fbox:	sub.w	%d3,%d5
 /* a1 RastPort, d0 x, d1 y, d2 X, d3 Y */
 _g_RectFill:
 	movem.l	%d2-%d7/%a2-%a5,-(%sp)
+	patched	0x138, 8f
 	tst.l	areaptrn(%a1)
 	bne.s	8f
 	btst	#3,rpflags+1(%a1)			/* AREAOUTLINE */

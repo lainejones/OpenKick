@@ -126,6 +126,8 @@ void g_DrawEllipse(register struct RastPort *x0 R(a1), register LONG x1 R(d0), r
 {
     struct GfxBase *GfxBase = x5; struct RastPort *rp = x0; WORD cx = x1, cy = x2, a = x3, b = x4; struct Walk w; struct Part p; LONG v;
     if (a < 0 || b < 0) return;
+    /* a graphics card: Picasso96 leaves ellipses in windows to this function, and has WritePixel() for the dots, which is what 3.1 calls */
+    if (PATCHED(0x144)) { struct Round r; LONG last = -1; setround(&r, a, b); do { if (rp->Flags & ONE_DOT && (!r.x || r.y == last)) continue; last = r.y; WritePixel(rp, cx + r.x, cy + r.y); if (r.x) WritePixel(rp, cx - r.x, cy + r.y); if (r.y) { WritePixel(rp, cx + r.x, cy - r.y); if (r.x) WritePixel(rp, cx - r.x, cy - r.y); } } while (next(&r)); return; }
 #define EDGE(m, x) v = (x); w.all.m = v < -32768 ? -32768 : v > 32767 ? 32767 : v
     begin(&w, rp); EDGE(MinX, (LONG)cx - a); EDGE(MaxX, (LONG)cx + a); EDGE(MinY, (LONG)cy - b); EDGE(MaxY, (LONG)cy + b);
     OwnBlitter(); WaitBlit(); while (part(&w, rp, &p)) ellipse(&p, cx, cy, a, b, rp->Flags & ONE_DOT, rp->Mask, rp->minterms);

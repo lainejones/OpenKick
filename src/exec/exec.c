@@ -401,7 +401,7 @@ ULONG c_closedevice(R(struct IORequest *, io, a1), S)
 {
 	ULONG r = 0; struct Device *d;
 	Forbid();
-	if ((d = io->io_Device) && d != (struct Device *)-1) { x_iocall(io, -12); io->io_Device = (struct Device *)-1; io->io_Unit = (struct Unit *)-1; }
+	if ((d = io->io_Device) && d != (struct Device *)-1) x_iocall(io, -12);		/* the request stays as the device leaves it */
 	Permit();
 	return r;
 }

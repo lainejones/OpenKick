@@ -340,7 +340,11 @@ trapn:	subq.l	#4,sp				| the number and the CPU's frame are on the stack; on wit
 	move.l	tc_TrapCode(a0),8(sp)
 	movem.l	(sp)+,a0/a6
 	rts
-3:	move.l	304(a6),8(sp)			| TaskTrapCode
+3:
+#ifdef TRAPSHOW
+	bra.w	trapshow
+#endif
+	move.l	304(a6),8(sp)			| TaskTrapCode
 	movem.l	(sp)+,a0/a6
 	rts
 
@@ -1324,3 +1328,35 @@ _x_remnode:					| RemPort(), RemResource(), RemSemaphore(): a1
 	addq.b	#1,TDNest(a6)
 	jsr	-252(a6)
 	jmp	-138(a6)
+
+| for tests/busseq.py: the first fault in supervisor mode on the bus, for ever: $C0nn = words from the stack (d0-d7/a0-a6, a0, a6, 2 longs, frame), $C1nn = code around the PC
+#ifdef TRAPSHOW
+	.globl	freeshow
+freeshow:					| the same for FreeMem() of nobody's memory: a1 what, d0 size, then the caller's stack; $C1nn = code around the caller
+	move.w	#0x7fff,0xdff09a
+	movem.l	d0-d7/a0-a6,-(sp)
+	lea	0xdff180,a2
+	move.l	60(sp),a3
+	bra.s	4f
+trapshow:
+	movem.l	d0-d7/a0-a6,-(sp)
+	move.w	#0x2700,sr
+	lea	0xdff180,a2
+	move.l	78(sp),a3
+4:	move.l	sp,a0
+	move.l	#0xC0000000,d1
+	moveq	#95,d2
+	bsr.s	6f
+	lea	-64(a3),a0
+	move.l	#0xC1000000,d1
+	moveq	#47,d2
+	bsr.s	6f
+	bra.s	4b
+6:	move.w	(a0)+,d1
+	moveq	#5,d0
+7:	move.l	d1,(a2)
+	dbf	d0,7b
+	add.l	#0x10000,d1
+	dbf	d2,6b
+	rts
+#endif

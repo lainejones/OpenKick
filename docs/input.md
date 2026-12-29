@@ -28,6 +28,7 @@ Different, on purpose:
 | keys that wait | 30 | 127 for each opener (420 bytes each) |
 | a read of several events at once | hung in our test | works, linked by `ie_NextEvent` |
 | `CMD_FLUSH` | hangs | gives back the opener's reads |
+| `io_Unit` changed by the program | does not matter | does not matter: the opener is found by the request. WHDLoad closes the device with unit -1 (`tests/devclose.c`) |
 | a read shorter than one event | waits | `IOERR_BADLENGTH` |
 | `CMD_RESET`, `CMD_STOP` | `io_Error` is junk | 0 |
 | `ie_TimeStamp` | left as it was | 0, as documented |

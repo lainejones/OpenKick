@@ -45,13 +45,19 @@ LONG g_program(struct MonitorSpec *m)
     const struct SpecialMonitor *s = m->ms_Special; UWORD c = m->total_colorclocks, n = m->total_rows, a, b; if (!s) return 0; a = row(s->vblank.asi_Start, c); b = row(s->vblank.asi_Stop, c); a = a ? a - 1 : n + 1; b = b ? b - 1 : n;
     hw->htotal = c; hw->hbstrt = s->hblank.asi_Start; hw->hbstop = s->hblank.asi_Stop; hw->hsstrt = s->hsync.asi_Start; hw->hsstop = s->hsync.asi_Stop; hw->hcenter = s->hsync.asi_Start + (c >> 1); hw->vtotal = n; hw->vbstrt = a; hw->vbstop = b; hw->vsstrt = row(s->vsync.asi_Start, c); hw->vsstop = row(s->vsync.asi_Stop, c); return 0;
 }
+/* a function of the monitor's: what it is about on the stack and in a0, GfxBase in a6 */
+ULONG g_hook(struct GfxBase *GfxBase, APTR f, APTR about)
+{
+    register struct GfxBase *a6 __asm("a6") = GfxBase; register APTR a0 __asm("a0") = about, a1 __asm("a1") = f; register ULONG d0 __asm("d0") = 0;
+    __asm volatile ("move.l %0,-(%%sp)\n\tjsr (%1)\n\taddq.l #4,%%sp" : "+a" (a0), "+a" (a1), "+a" (a6), "+d" (d0) : : "d1", "cc", "memory"); return d0;
+}
 /* sets the chips to this monitor */
 void g_beam(struct GfxBase *GfxBase, struct MonitorSpec *m)
 {
-    struct SpecialMonitor *s = m->ms_Special; if (s && s->do_monitor) { LONG (*f)(struct MonitorSpec *) = (void *)s->do_monitor; UWORD c = m->total_colorclocks, a = row(s->vblank.asi_Start, c), b = row(s->vblank.asi_Stop, c); f(m); GfxBase->MonitorVBlank.asi_Start = a ? a - 1 : m->total_rows; GfxBase->MonitorVBlank.asi_Stop = b ? b - 1 : m->total_rows; }
+    struct SpecialMonitor *s = m->ms_Special; if (s && s->do_monitor && m->ms_Flags & MSF_REQUEST_SPECIAL && GfxBase->ActiView) { UWORD c = m->total_colorclocks, a = row(s->vblank.asi_Start, c), b = row(s->vblank.asi_Stop, c); g_hook(GfxBase, (void *)s->do_monitor, m); GfxBase->MonitorVBlank.asi_Start = a ? a - 1 : m->total_rows; GfxBase->MonitorVBlank.asi_Stop = b ? b - 1 : m->total_rows; }
     if (GfxBase->ChipRevBits0 & GFXF_HR_AGNUS) hw->beamcon0 = m->BeamCon0;
 }
-void g_newmonitor(struct MonitorSpec *m) { m->ms_transform = m->ms_translate = m->ms_scale = (void *)point; m->ms_maxoscan = (void *)maxoscan; m->ms_videoscan = (void *)videoscan; m->ms_MrgCop = m->ms_LoadView = (void *)nothing; m->ms_xoffset = STANDARD_XOFFSET; }
+void g_newmonitor(struct MonitorSpec *m) { m->ms_transform = m->ms_translate = m->ms_scale = (void *)point; m->ms_maxoscan = (void *)maxoscan; m->ms_videoscan = (void *)videoscan; m->ms_MrgCop = (void *)g_ownmerge; m->ms_LoadView = (void *)g_ownload; m->ms_xoffset = STANDARD_XOFFSET; }
 /* xln_Init of a new monitor: PAL or NTSC as a start, what is special comes from whoever makes the monitor (the files in DEVS:Monitors call this first). PAL and NTSC at once is NTSC, neither too. The answer: the flags */
 struct ExtendedNode *g_GfxNew(register ULONG x0 R(d0), register struct GfxBase *x1 R(a6));
 LONG g_initmonitor(register struct MonitorSpec *x0 R(a0), register ULONG x1 R(d0))

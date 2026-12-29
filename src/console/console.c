@@ -758,7 +758,7 @@ ULONG c_close(register struct IOStdReq *io REG(a1), register struct Dev *d REG(a
         Forbid(); Remove((APTR)&u->node); Permit(); ObtainSemaphore(&u->lock);
         drop(u); freemap(u); FreeMem(u, sizeof(*u));
     }
-    io->io_Unit = (APTR)-1; io->io_Device = (APTR)-1; d->lib.lib_OpenCnt--; return 0;
+    io->io_Unit = 0; io->io_Device = 0; d->lib.lib_OpenCnt--; return 0;
 }
 void c_beginio(register struct IOStdReq *io REG(a1), register struct Dev *d REG(a6))
 {

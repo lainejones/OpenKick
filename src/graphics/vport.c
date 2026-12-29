@@ -84,9 +84,14 @@ struct CopIns *g_fetch(const Geometry *g, struct CopIns *i)
     for (k = 0; k < g->planes; k++) { ULONG a = g->at[(ULONG)k]; UWORD r = 0xe0 + 4 * k; i = mv(i, r, a >> 16); if (g->lace) i[-1].OpCode |= CPR_NT_LOF; i = mv(i, r + 2, a); if (g->lace) { i[-1].OpCode |= CPR_NT_LOF; a += g->row[(ULONG)(k & g->dual)]; i = mv(i, r, a >> 16); i[-1].OpCode |= CPR_NT_SHT; i = mv(i, r + 2, a); i[-1].OpCode |= CPR_NT_SHT; } }
     return i;
 }
+/* the list of a driver: its first and its last function always, those between them until one has an error */
+static LONG build(struct GfxBase *GfxBase, struct View *view, struct ViewPort *vp, APTR *f)
+{
+    LONG err = 0, e; UWORD k; for (k = 0; f[(ULONG)k]; k++) if (!k || !err || !f[(ULONG)k + 1]) { e = g_build(f[(ULONG)k], view, vp, vp->ColorMap->cm_vpe, g_carddata(vp), GfxBase); if (!err) err = e; } return err;
+}
 ULONG g_MakeVPort(register struct View *x0 R(a0), register struct ViewPort *x1 R(a1), register struct GfxBase *x2 R(a6))
 {
-    struct View *view = x0; struct ViewPort *vp = x1; struct GfxBase *GfxBase = x2; struct ColorMap *cm = vp->ColorMap; struct ViewPortExtra *ve = cm ? cm->cm_vpe : NULL; struct CopList *cl; struct CopIns *i; Colours col; Geometry g; static const UWORD none[33] = { [32] = 1 }; const struct MonitorSpec *mon = g_monitor(GfxBase, view); UWORD modes = g_hardware(vp), res, lace, planes, depth, dual, n, k, con0, con2 = 0, con3 = 0x0c00, con4 = 0x0011, ivg; UBYTE aux = cm && cm->Type >= COLORMAP_TYPE_V36 ? cm->AuxFlags : 0; WORD d, top; LONG err = g_geometry(GfxBase, view, vp, &g);
+    struct View *view = x0; struct ViewPort *vp = x1; struct GfxBase *GfxBase = x2; struct ColorMap *cm = vp->ColorMap; struct ViewPortExtra *ve = cm ? cm->cm_vpe : NULL; struct CopList *cl; struct CopIns *i; Colours col; Geometry g; static const UWORD none[33] = { [32] = 1 }; const struct MonitorSpec *mon = g_monitor(GfxBase, view); UWORD modes = g_hardware(vp), res, lace, planes, depth, dual, n, k, con0, con2 = 0, con3 = 0x0c00, con4 = 0x0011, ivg; UBYTE aux = cm && cm->Type >= COLORMAP_TYPE_V36 ? cm->AuxFlags : 0; WORD d, top; LONG err; APTR *card = g_card(vp); if (card) return build(GfxBase, view, vp, card[3]); err = g_geometry(GfxBase, view, vp, &g);
     if (err) { if (err > 0) return err; g_FreeCopList(vp->DspIns); vp->DspIns = NULL; return MVP_OK; } res = g.res; lace = g.lace; planes = g.planes; dual = g.dual;
     if (mon->BeamCon0 & 8) con3 |= 1;                   /* the display has its own blanking */
     if (cm && cm->Type >= COLORMAP_TYPE_V36) { UBYTE f = cm->Flags; if (f & 1) con2 |= 0x400; if (f & 2) con2 |= 0x800 | (cm->TransparencyPlane & 7) << 12; if (GfxBase->ChipRevBits0 & GFXF_HR_DENISE) { if (f & 4) con3 |= 0x20; if (f & 8) con3 |= 0x10; }
@@ -97,7 +102,7 @@ ULONG g_MakeVPort(register struct View *x0 R(a0), register struct ViewPort *x1 R
     k = AGA ? 2 * ((n + 31 >> 5) + n + (col.sprites && n < 16 ? 16 : col.sprites && n < 32 ? 32 - n : 0)) + 17 : (OLD ? 16 : 15) + (res == 2 ? 32 : n + (col.sprites && n < 16 ? 16 : col.sprites && n < 32 ? 32 - n : 0)); k += planes * 2;
     /* laced: two sets of bitplane pointers */
     if (lace) k += planes * 2;
-    if (!(cl = vp->DspIns) || cl->MaxCount < k) { if (cl) { g_FreeCopList(cl); vp->DspIns = NULL; } if (!(cl = AllocVec(sizeof(*cl), MEMF_PUBLIC | MEMF_CLEAR))) return MVP_NO_MEM; if (!(cl->CopIns = AllocVec(k * (ULONG)sizeof(struct CopIns), MEMF_PUBLIC))) { FreeVec(cl); return MVP_NO_MEM; } cl->MaxCount = k; cl->_ViewPort = vp; vp->DspIns = cl; }
+    if (!(cl = vp->DspIns) || cl->MaxCount < k) { if (cl) { g_FreeCopList(cl); vp->DspIns = NULL; } if (!(cl = AllocMem(COPLIST, MEMF_PUBLIC | MEMF_CLEAR))) return MVP_NO_MEM; if (!(cl->CopIns = AllocMem(INSTR(k), MEMF_PUBLIC))) { FreeMem(cl, COPLIST); return MVP_NO_MEM; } cl->MaxCount = k; cl->_ViewPort = vp; vp->DspIns = cl; }
     ivg = g_lines(GfxBase, mon, lace ? k - 2 * planes : k, modes); top = OLD ? lace ? 2 * (g.top - view->DyOffset) - vp->DyOffset : g.top - view->DyOffset - vp->DyOffset : 0; i = wt(cl->CopIns, top - ivg, 0);
     if (AGA) { UWORD b; for (b = 0; b < n; b += 32) { i = mv(i, 0x106, b << 8 | con3); i = bank(i, &col, col.h, b); i = mv(i, 0x106, b << 8 | con3 | 0x200); i = bank(i, &col, col.l, b); } i = mv(i, 0x10c, con4); }
     else if (res == 2) { UWORD s; for (s = 0; s < 32; s++) { const UWORD *t = s & 16 ? cm && cm->Count >= 20 ? col.h + 16 : none : col.h; i = mv(i, 0x180 + 2 * s, pair(t[(ULONG)(s & 3)], t[(ULONG)(s >> 2 & 3)])); } }
@@ -141,7 +146,7 @@ BOOL g_rescroll(struct GfxBase *GfxBase, struct ViewPort *vp, Geometry *g)
         if (i > cl->CopIns && (i->OpCode & 3) == COPPER_MOVE && (i->DESTADDR & 0xfff) == 0x092) for (done = TRUE, l = s = i - cl->CopIns - (OLD ? 1 : 2); n < e; n++, i++) { if (n->DESTDATA != i->DESTDATA) { i->DESTDATA = n->DESTDATA; g_poke(cl, i, l, s); } if (!(i->OpCode & CPR_NT_SHT)) l++; if (!(i->OpCode & CPR_NT_LOF)) s++; } }
     ReleaseSemaphore(GfxBase->ActiViewCprSemaphore); return done;
 }
-void g_ScrollVPort(register struct ViewPort *vp R(a0), register struct GfxBase *GfxBase R(a6)) { Geometry g; g_rescroll(GfxBase, vp, &g); }
+void g_ScrollVPort(register struct ViewPort *vp R(a0), register struct GfxBase *GfxBase R(a6)) { Geometry g; APTR *card = g_card(vp); if (card) g_ask(card[2], vp, NULL, 0, 0, GfxBase); else g_rescroll(GfxBase, vp, &g); }
 /* the lines above the picture have colour 0 of the topmost viewport: it stands in the list the copper starts with */
 void g_above(struct GfxBase *GfxBase)
 {
@@ -153,7 +158,7 @@ void g_above(struct GfxBase *GfxBase)
 /* colours from..to of the colour map into the lists. A bank of 32 takes 66 instructions, only the last one can be shorter */
 static void colours(struct GfxBase *GfxBase, struct ViewPort *vp, UWORD from, UWORD to)
 {
-    struct ColorMap *cm = vp->ColorMap; struct CopList *cl; UWORD b; ObtainSemaphore(GfxBase->ActiViewCprSemaphore); g_mine(GfxBase, vp);
+    struct ColorMap *cm = vp->ColorMap; struct CopList *cl; UWORD b; APTR *card = g_card(vp); if (card) { g_ask(card[4], vp, NULL, 0, 0, GfxBase); return; } ObtainSemaphore(GfxBase->ActiViewCprSemaphore); g_mine(GfxBase, vp);
     if ((cl = vp->DspIns) && cl->Count > 2) { const UWORD *h = cm->ColorTable, *l = cm->LowColorBits ? cm->LowColorBits : cm->ColorTable;
         if (!AGA && (g_hardware(vp) & SUPERHIRES) == SUPERHIRES) { struct CopIns *i = cl->CopIns + 1, *e = cl->CopIns + cl->Count; UWORD n = 0; for (; i < e && !(i->OpCode & 3); i++, n++) { UWORD a = i->DESTADDR & 0xfff, c = a - 0x180 >> 1, v; const UWORD *t = c & 16 ? h + 16 : h; if (a < 0x180 || a >= 0x1c0 || c & 16 && cm->Count < 20) break; v = pair(t[(ULONG)(c & 3)], t[(ULONG)(c >> 2 & 3)]); if ((UWORD)i->DESTDATA != v) { i->DESTDATA = v; g_poke(cl, i, n, n); } } }
         else for (b = from & ~31; b <= to; b += 32) { UWORD n = 1 + (AGA ? (b >> 5) * 66 : 0), lo = 0x180, hi = 0x1be, k; struct CopIns *i = cl->CopIns + n, *e = cl->CopIns + cl->Count; const UBYTE *t = (const UBYTE *)(h + b) - 0x180;

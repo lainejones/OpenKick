@@ -311,7 +311,7 @@ LONG t_open(register ULONG unit REG(d0), register struct timerequest *io REG(a1)
 }
 ULONG t_close(register struct timerequest *io REG(a1), register struct Dev *d REG(a6))
 {
-    io->tr_node.io_Device = (APTR)-1; d->lib.lib_OpenCnt--;
+    io->tr_node.io_Device = (APTR)-1; io->tr_node.io_Unit = (APTR)-1; d->lib.lib_OpenCnt--;
     return 0;
 }
 

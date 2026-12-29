@@ -48,8 +48,9 @@ void g_FreeSprite(register WORD x0 R(d0), register struct GfxBase *x1 R(a6))
     WORD n = x0; struct GfxBase *GfxBase = x1; UBYTE m; if (n < 0 || n > 7) return; m = ~(1 << n); Forbid(); GfxBase->SpriteReserved &= m; GfxBase->SoftSprites &= m; GfxBase->ExtSprites &= m; GfxBase->ScanDoubledSprites &= m; GfxBase->SprMoveDisable &= m; if (GfxBase->SimpleSprites) GfxBase->SimpleSprites[(ULONG)n] = NULL; pointer(GfxBase, n, NULL);
     if (!(GfxBase->SpriteReserved & ~GfxBase->SoftSprites)) width(GfxBase, GfxBase->SpriteReserved && GfxBase->DefaultSpriteWidth ? GfxBase->DefaultSpriteWidth : 1); Permit();
 }
-void g_MoveSprite(register struct ViewPort *x0 R(a0), register struct SimpleSprite *x1 R(a1), register WORD x2 R(d0), register WORD x3 R(d1), register struct GfxBase *x4 R(a6)) { struct ViewPort *vp = x0; struct SimpleSprite *s = x1; struct GfxBase *GfxBase = x4; s->x = x2; s->y = x3; place(GfxBase, vp, s, wide(GfxBase, s)); }
-void g_ChangeSprite(register struct ViewPort *x0 R(a0), register struct SimpleSprite *x1 R(a1), register UWORD *x2 R(a2), register struct GfxBase *x3 R(a6)) { struct SimpleSprite *s = x1; struct GfxBase *GfxBase = x3; struct ViewPort *vp = x0; s->posctldata = x2; place(GfxBase, vp, s, wide(GfxBase, s)); }
+static void show(struct GfxBase *GfxBase, struct ViewPort *vp, struct SimpleSprite *s) { APTR *card = g_card(vp ? vp : GfxBase->ActiView ? GfxBase->ActiView->ViewPort : NULL); if (card) g_ask(card[0], vp, s, s->x, s->y, GfxBase); else place(GfxBase, vp, s, wide(GfxBase, s)); }
+void g_MoveSprite(register struct ViewPort *x0 R(a0), register struct SimpleSprite *x1 R(a1), register WORD x2 R(d0), register WORD x3 R(d1), register struct GfxBase *x4 R(a6)) { struct ViewPort *vp = x0; struct SimpleSprite *s = x1; struct GfxBase *GfxBase = x4; s->x = x2; s->y = x3; show(GfxBase, vp, s); }
+void g_ChangeSprite(register struct ViewPort *x0 R(a0), register struct SimpleSprite *x1 R(a1), register UWORD *x2 R(a2), register struct GfxBase *x3 R(a6)) { struct SimpleSprite *s = x1; struct GfxBase *GfxBase = x3; struct ViewPort *vp = x0; s->posctldata = x2; show(GfxBase, vp, s); }
 
 /* a sprite's picture out of a bitmap. One without lines is allowed: intuition's empty pointer is one */
 struct ExtSprite *g_AllocSpriteDataA(register struct BitMap *x0 R(a2), register struct TagItem *x1 R(a1), register struct GfxBase *x2 R(a6))

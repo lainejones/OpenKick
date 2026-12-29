@@ -169,6 +169,7 @@ What a Shell or a program that starts others has to know, found by tests:
 
 - `CliInitRun()`/`CliInitNewcli()` leave the packet's address in `IoErr()` when they worked, the process's address when not. Their answer is a set of flags with bit 31, or a value
   that is not negative: that one must not be 0, or 3.1's Shell never answers the packet and `Run` waits for ever.
+- `System()`: an input or output that is not given (`SYS_Input`, `SYS_Output`) is the caller's own; given as 0 it is a new one, `NIL:` and `*`. `*` leads nowhere when the input is `NIL:`. An `NP_WindowPtr` among the tags counts, without one an asynchronous command gets 0, not the caller's -1. `tests/sysio.c`, `sysout.c`, `inherit.c`.
 - `System()` and `Execute()` without a command (that is what `Run` does) print `[CLI n]` themselves. The new Shell opens an output `*` of its own; the caller's one stays the caller's.
 - The arguments of `RunCommand()` are also put into the buffer of `Input()`. All other fields of a file handle that holds a command text must be 0.
 - Every process that ends comes off the list of CLIs. The first Shell has no flags, as in 3.1, and needs care: its entry once pointed into freed memory. `tests/firstcli.c`.

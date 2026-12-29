@@ -23,6 +23,7 @@
 
 struct Opener {
     struct MinNode node;
+    struct IOStdReq *by;                /* opened with this one */
     UWORD in, out;                      /* they count on, QUEUE more is full */
     UWORD q[QUEUE];                     /* code, numeric pad as bit 8, */
     UBYTE sh[QUEUE];                    /* and the qualifier keys */
@@ -120,18 +121,25 @@ struct Library *k_init(register struct Dev *d REG(d0), register struct ExecBase 
     if (addicr(d, CIAICRB_SP, &d->sp)) return 0;
     return &d->lib;
 }
+/* whose request: by the unit, or by the request if the unit is not one of ours. WHDLoad closes with unit -1, and 3.1's device does not look at the unit at all */
+static struct Opener *opener(struct Dev *d, struct IOStdReq *io)
+{
+    struct Opener *o, *by = 0;
+    for (o = (APTR)d->openers.mlh_Head; o->node.mln_Succ; o = (APTR)o->node.mln_Succ) { if (o == (APTR)io->io_Unit) return o; if (o->by == io) by = o; }
+    return by;
+}
 LONG k_open(register struct IOStdReq *io REG(a1), register struct Dev *d REG(a6))
 {
     struct Opener *o = AllocMem(sizeof(*o), MEMF_PUBLIC | MEMF_CLEAR);
     if (!o) { io->io_Error = IOERR_OPENFAIL; return IOERR_OPENFAIL; }
-    Disable(); AddTail((APTR)&d->openers, (APTR)o); Enable();
+    o->by = io; Disable(); AddTail((APTR)&d->openers, (APTR)o); Enable();
     d->lib.lib_OpenCnt++; io->io_Device = (APTR)d; io->io_Unit = (APTR)o; io->io_Error = 0;
     return 0;
 }
 ULONG k_close(register struct IOStdReq *io REG(a1), register struct Dev *d REG(a6))
 {
-    struct Opener *o = (APTR)io->io_Unit;
-    Disable(); Remove((APTR)o); Enable(); FreeMem(o, sizeof(*o));
+    struct Opener *o;
+    Disable(); if ((o = opener(d, io))) Remove((APTR)o); Enable(); if (o) FreeMem(o, sizeof(*o));
     io->io_Unit = 0; io->io_Device = 0; d->lib.lib_OpenCnt--;
     return 0;
 }
@@ -140,7 +148,9 @@ LONG k_abortio(register struct IOStdReq *io REG(a1), register struct Dev *d REG(
 static LONG onlist(struct List *l, APTR n) { struct Node *x; for (x = l->lh_Head; x->ln_Succ; x = x->ln_Succ) if (x == n) return 1; return 0; }
 void k_beginio(register struct IOStdReq *io REG(a1), register struct Dev *d REG(a6))
 {
-    struct Opener *o = (APTR)io->io_Unit; UBYTE *to = io->io_Data; ULONG i; BYTE err = 0;
+    struct Opener *o; UBYTE *to = io->io_Data; ULONG i; BYTE err = 0;
+    Disable(); if (!(o = opener(d, io))) o = (APTR)d->openers.mlh_TailPred; Enable(); io->io_Unit = (APTR)o;       /* nobody's: the last one's keys, 3.1 has one queue for all */
+    if (o == (APTR)&d->openers) { io->io_Error = IOERR_NOCMD; if (!(io->io_Flags & IOF_QUICK)) ReplyMsg((APTR)io); return; }
     io->io_Message.mn_Node.ln_Type = NT_MESSAGE; io->io_Error = 0;
     switch (io->io_Command) {
     case KBD_READEVENT:

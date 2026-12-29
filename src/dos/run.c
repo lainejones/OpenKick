@@ -368,7 +368,7 @@ static LONG shell(LONG type, UBYTE *cmd, BPTR in, BPTR out, STRPTR which, struct
     }
     t[12].ti_Tag = TAG_DONE; for (i = 0; i < 12; i++) { t[i].ti_Tag = tag[i]; t[i].ti_Data = 0; }
     t[0].ti_Data = seg; t[1].ti_Data = (ULONG)"Background CLI"; t[2].ti_Data = 1; t[3].ti_Data = 3200; t[11].ti_Data = (ULONG)tags;
-    if (type == RUN_SYSTEM_ASYNCH) t[10].ti_Tag = NP_WindowPtr;
+    if (type == RUN_SYSTEM_ASYNCH) { struct TagItem *x, *at = tags; t[10].ti_Tag = NP_WindowPtr; while ((x = next(&at))) if (x->ti_Tag == NP_WindowPtr) t[10].ti_Data = x->ti_Data; }	/* not the parent's, but the caller's */
     if (!tags) t[11].ti_Tag = TAG_DONE;
     d->dp_Arg5 = me->pr_CurrentDir ? DupLock(me->pr_CurrentDir) : 0;
     if (!(p = CreateNewProc(t))) { e = me->pr_Result2; UnLock(d->dp_Arg5); FreeVec(f); seterr(e); return 0; }
@@ -388,7 +388,7 @@ LONG o_Execute(UBYTE *cmd, BPTR in, BPTR out, struct DosLibrary *DOSBase) { LONG
 
 LONG o_SystemTagList(UBYTE *cmd, struct TagItem *tags, struct DosLibrary *DOSBase)
 {
-    BPTR in = 0, out = 0; STRPTR which = 0; BOOL user = 0, async = 0; LONG r; struct TagItem *t, *at = tags;
+    BPTR in = Input(), out = Output(); STRPTR which = 0; BOOL user = 0, async = 0;      /* not given: the caller's. Given as 0: the Shell opens one */ LONG r; struct TagItem *t, *at = tags;
     while ((t = next(&at))) switch (t->ti_Tag) {
     case SYS_Input: in = t->ti_Data; break;
     case SYS_Output: out = t->ti_Data; break;
@@ -421,7 +421,7 @@ LONG o_CliInitRun(struct DosPacket *d, struct DosLibrary *DOSBase)
     struct Process *me = self(); struct CommandLineInterface *c = BADDR(me->pr_CLI), *pc = BADDR(d->dp_Arg1); LONG fn = 0, e; BPTR in = d->dp_Arg2, out = d->dp_Arg6 ? d->dp_Arg3 : 0; struct FileHandle *f = BADDR(in), *o; struct TagItem *t, *at = (struct TagItem *)d->dp_Arg7;
     if (!c) return failed(d, ERROR_NO_FREE_STORE, DOSBase);
     if (!d->dp_Arg6) { if ((o = BADDR(d->dp_Arg3)) && (o->fh_Port || !o->fh_Type && !(pc && d->dp_Arg3 == pc->cli_StandardOutput))) me->pr_ConsoleTask = o->fh_Type; }      /* Run >NIL: takes the window away, a Shell without one that calls Run does not */
-    else if (f && (f->fh_Port || d->dp_Type == RUN_SYSTEM_ASYNCH)) me->pr_ConsoleTask = f->fh_Port ? f->fh_Type : 0;
+    else if (f && (f->fh_Port || !f->fh_Type || d->dp_Type == RUN_SYSTEM_ASYNCH)) me->pr_ConsoleTask = f->fh_Port ? f->fh_Type : 0;
     if (!in && d->dp_Arg6 && !(in = Open("NIL:", MODE_NEWFILE))) return failed(d, me->pr_Result2, DOSBase);
     if (!out) {
         if (!(out = Open("*", MODE_NEWFILE)) && !(out = Open("NIL:", MODE_NEWFILE))) { e = me->pr_Result2; if (in && in != d->dp_Arg2) Close(in); return failed(d, e, DOSBase); }

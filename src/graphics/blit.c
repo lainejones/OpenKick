@@ -305,7 +305,7 @@ void g_ClipBlit(register struct RastPort *x0 R(a0), register LONG x1 R(d0), regi
 static BOOL blank(struct GfxBase *GfxBase, struct RastPort *rp, WORD x, WORD y, WORD X, WORD Y)
 {
     struct Walk w; struct Part p; UBYTE t[8], b = rp->BgPen; WORD i;
-    if (X - x > 960 || Y - y > 1000) return FALSE;
+    if (X - x > 960 || Y - y > 1000 || PATCHED(0x138)) return FALSE;
     if (x > X || y > Y) return TRUE;
     for (i = 0; i < 8; i++, b >>= 1) t[i] = b & 1 ? 0xf0 : 0;
     w.all.MinX = x; w.all.MinY = y; w.all.MaxX = X; w.all.MaxY = Y; begin(&w, rp); OwnBlitter(); while (part(&w, rp, &p)) solid(GfxBase, &p, rp->Mask, t); DisownBlitter(); end(&w); return TRUE;

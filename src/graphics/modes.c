@@ -108,6 +108,9 @@ static BOOL dims(struct GfxBase *GfxBase, Record *r, struct DimensionInfo *d, st
 }
 /* only whole rectangles are given out */
 static UWORD whole(UWORD n) { return n < 26 ? n : n >= 66 ? 66 : 26 + (n - 26 & ~7); }
+static struct VecInfo *vec(const struct ViewPort *vp) { const struct ColorMap *cm = vp ? vp->ColorMap : NULL; Record *r; if (!cm || cm->Type < COLORMAP_TYPE_V36 || !(r = cm->NormalDisplayInfo) && !(r = cm->CoerceDisplayInfo) || r->more == TAG_END) return NULL; return (struct VecInfo *)g_chunk(r, DTAG_VEC); }
+APTR *g_card(const struct ViewPort *vp) { struct VecInfo *v = vec(vp); return v ? v->Vec : NULL; }
+APTR g_carddata(const struct ViewPort *vp) { struct VecInfo *v = vec(vp); return v ? v->Data : NULL; }
 ULONG g_GetDisplayInfoData(register Record *x0 R(a0), register UBYTE *x1 R(a1), register ULONG x2 R(d0), register ULONG x3 R(d1), register ULONG x4 R(d2), register struct GfxBase *x5 R(a6))
 {
     Record *r = x0; UBYTE *buf = x1; ULONG n = x2, tag = x3, id = x4, len = 0; struct GfxBase *GfxBase = x5; union { struct DisplayInfo d; struct DimensionInfo m; ULONG vec[10]; } u; struct DisplayInfo i; const void *from = &u; Forbid();
@@ -132,7 +135,7 @@ ULONG g_AddDisplayInfoData(register Record *x0 R(a0), register const struct Quer
 ULONG g_SetDisplayInfoData(register Record *x0 R(a0), register const UBYTE *x1 R(a1), register ULONG x2 R(d0), register ULONG x3 R(d1), register ULONG x4 R(d2), register struct GfxBase *x5 R(a6))
 {
     Record *r = x0; const UBYTE *buf = x1; ULONG n = x2, tag = x3, len = 0; struct GfxBase *GfxBase = x5; struct QueryHeader *q; Forbid(); if (!r && !(r = find(GfxBase, x4))) { Permit(); return 0; }
-    if (!(q = g_chunk(r, tag)) && r->mine == MINE) { if (tag == DTAG_DISP) { struct DisplayInfo d; info(GfxBase, r, &d); g_AddDisplayInfoData(r, &d.Header, sizeof(d), tag, 0, GfxBase); } else if (tag == DTAG_DIMS) { Size s; size(GfxBase, r, &s); g_AddDisplayInfoData(r, &s.h, sizeof(s), tag, 0, GfxBase); } q = g_chunk(r, tag); }
+    if (!(q = g_chunk(r, tag)) && r->mine == MINE) { if (tag == DTAG_DISP) { struct DisplayInfo d; info(GfxBase, r, &d); g_AddDisplayInfoData(r, &d.Header, sizeof(d), tag, 0, GfxBase); } else if (tag == DTAG_DIMS) { Size s; size(GfxBase, r, &s); g_AddDisplayInfoData(r, &s.h, sizeof(s), tag, 0, GfxBase); } else if (tag == DTAG_VEC) { struct VecInfo v; g_GetDisplayInfoData(r, (UBYTE *)&v, sizeof(v), tag, 0, GfxBase); g_AddDisplayInfoData(r, &v.Header, 32, tag, 0, GfxBase); } q = g_chunk(r, tag); }
     if (q) { if (tag == DTAG_DIMS) { struct DimensionInfo d; struct DisplayInfo i; if (dims(GfxBase, r, &d, &i)) { Size *s = (Size *)q; Beam *b = (Beam *)g_chunk(r, DTAG_MNTR); WORD x = i.Resolution.x, y = i.Resolution.y; struct DimensionInfo was = d; len = whole(n > 66 ? 66 : n); copy(&d, buf, len); copy(s, &d, 26);
                 #define NEW(f) (((ULONG *)&was.f)[0] != ((ULONG *)&d.f)[0] || ((ULONG *)&was.f)[1] != ((ULONG *)&d.f)[1])
                 if (NEW(Nominal)) ticks(s->at[0], &d.Nominal, x, y); if (NEW(MaxOScan)) ticks(s->at[1], &d.MaxOScan, x, y); if (NEW(VideoOScan)) ticks(s->at[2], &d.VideoOScan, x, y); if (b && NEW(TxtOScan)) ticks(b->text, &d.TxtOScan, x, y); if (b && NEW(StdOScan)) ticks(b->std, &d.StdOScan, x, y); } }

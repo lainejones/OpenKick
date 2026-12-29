@@ -189,7 +189,7 @@ void k_open(R(struct IOStdReq *, r, a1), R(ULONG, unit, d0), R(ULONG, flags, d1)
 	if (unit) { r->io_Error = IOERR_OPENFAIL; return; }
 	b->lib.lib_OpenCnt++; b->lib.lib_Flags &= ~LIBF_DELEXP; r->io_Unit = (struct Unit *)b; r->io_Error = 0; r->io_Message.mn_Node.ln_Type = NT_REPLYMSG;
 }
-BPTR k_close(R(struct IOStdReq *, r, a1), B) { (void)r; b->lib.lib_OpenCnt--; return 0; }
+BPTR k_close(R(struct IOStdReq *, r, a1), B) { r->io_Device = (APTR)-1; r->io_Unit = (APTR)-1; b->lib.lib_OpenCnt--; return 0; }
 
 APTR k_init(R(struct Base *, b, d0), R(APTR, seg, a0), R(struct ExecBase *, sb, a6))
 {

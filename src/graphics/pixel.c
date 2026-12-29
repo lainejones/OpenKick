@@ -69,7 +69,10 @@ LONG g_WritePixelLine8(register struct RastPort *rp R(a0), register LONG x R(d0)
 static LONG array(struct GfxBase *GfxBase, struct RastPort *rp, WORD x, WORD y, WORD X, WORD Y, UBYTE *a, struct RastPort *t, BOOL in)
 { LONG w = (LONG)X - x + 1, h = (LONG)Y - y + 1; if (w <= 0 || h <= 0) return 0; block(GfxBase, rp, x, y, w, h, a, w + 15 & ~15, planes(t->BitMap), in); return w * h; }
 LONG g_ReadPixelArray8(register struct RastPort *rp R(a0), register LONG x R(d0), register LONG y R(d1), register LONG X R(d2), register LONG Y R(d3), register UBYTE *a R(a2), register struct RastPort *t R(a1), register struct GfxBase *x0 R(a6))
-{ return array(x0, rp, x, y, X, Y, a, t, FALSE); }
+{
+    struct GfxBase *GfxBase = x0; if (PATCHED(0x300)) { WORD w = X - x + 1, k = y; if (w > 0) for (; k <= (WORD)Y; k++, a += w + 15 & ~15) ReadPixelLine8(rp, x, k, w, a, t); return w > 0 && (WORD)Y >= (WORD)y ? w * ((WORD)Y - (WORD)y + 1L) : 0; }
+    return array(x0, rp, x, y, X, Y, a, t, FALSE);
+}
 LONG g_WritePixelArray8(register struct RastPort *rp R(a0), register LONG x R(d0), register LONG y R(d1), register LONG X R(d2), register LONG Y R(d3), register UBYTE *a R(a2), register struct RastPort *t R(a1), register struct GfxBase *x0 R(a6))
 { return array(x0, rp, x, y, X, Y, a, t, TRUE); }
 void g_WriteChunkyPixels(register struct RastPort *rp R(a0), register LONG x R(d0), register LONG y R(d1), register LONG X R(d2), register LONG Y R(d3), register const UBYTE *a R(a2), register LONG mod R(d4), register struct GfxBase *x0 R(a6))

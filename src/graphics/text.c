@@ -228,18 +228,25 @@ static void __attribute__((noinline)) chip(struct GfxBase *GfxBase)
     ULONG *m = AllocMem(4 + 82 * 12, MEMF_CHIP); if (!m) return;
     *m = 0x4f4b7478; Forbid(); if (!GfxBase->nreserved[3]) { GfxBase->nreserved[3] = (ULONG)m; m = NULL; } Permit(); if (m) FreeMem(m, 4 + 82 * 12);
 }
+/* the strip to a bitmap that somebody else has made, through his BltTemplate(). d planes for the letters of a colour font, then the one for the other planes, then all together */
+static void __attribute__((noinline)) distant(struct GfxBase *GfxBase, struct RastPort *rp, const UBYTE *s, LONG row, LONG sx, const struct Rectangle *q, LONG d, LONG size)
+{
+    WORD x = q->MinX, y = q->MinY, w = q->MaxX - x + 1, h = q->MaxY - y + 1, i; struct RastPort r; s += (sx >> 4) * 2; sx &= 15; if (!d) { BltTemplate((PLANEPTR)s, sx, row, rp, x, y, w, h); return; } r = *rp;
+    if (!(rp->DrawMode & (JAM2 | COMPLEMENT))) { SetABPenDrMd(&r, 0, 0, JAM1); BltTemplate((PLANEPTR)s + (d + 1) * size, sx, row, &r, x, y, w, h); }
+    for (i = 0; i < 8; i++) if (rp->Mask >> i & 1) { SetABPenDrMd(&r, i < d || (UBYTE)rp->FgPen >> i & 1 ? 0xff : 0, 0, rp->DrawMode); r.Mask = 1 << i; BltTemplate((PLANEPTR)s + (i < d ? i : d) * size, sx, row, &r, x, y, w, h); }
+}
 LONG g_TextAny(register struct RastPort *x0 R(a1), register const UBYTE *x1 R(a0), register ULONG x2 R(d0), register struct GfxBase *x3 R(a6))
 {
-    struct GfxBase *GfxBase = x3; struct RastPort *rp = x0; const UBYTE *str = x1, *data; LONG n = (WORD)x2, lo, hi, x, z, y, cx, top; const Font *f = rp->Font; struct Reach e; struct Walk w; struct Part p; struct Strip t; UBYTE i; LONG a, b, d = 0; BOOL line; ULONG room[ROOM];
+    struct GfxBase *GfxBase = x3; struct RastPort *rp = x0; const UBYTE *str = x1, *data; LONG n = (WORD)x2, lo, hi, x, z, y, cx, top; const Font *f = rp->Font; struct Reach e; struct Walk w; struct Part p; struct Strip t; UBYTE i; LONG a, b, d = 0; BOOL line; ULONG room[ROOM]; BOOL away = PATCHED(0x24) && FAR(rp->BitMap), once;
     if (n <= 0) return 0; if (!GfxBase->nreserved[3]) chip(GfxBase);
-    if (f->tf_XSize == 8 && !rp->TxSpacing && !f->tf_CharSpace && !f->tf_CharKern && !(rp->AlgoStyle & 7) && !(f->tf_Style & FSF_COLORFONT) && quick(GfxBase, rp, str, n)) return 0;
+    if (!away && f->tf_XSize == 8 && !rp->TxSpacing && !f->tf_CharSpace && !f->tf_CharKern && !(rp->AlgoStyle & 7) && !(f->tf_Style & FSF_COLORFONT) && quick(GfxBase, rp, str, n)) return 0;
     reach(&e, rp, str, n); cx = rp->cp_x; top = rp->cp_y - f->tf_Baseline; rp->cp_x = cx + e.w; data = f->tf_CharData; if (f->tf_Style & FSF_COLORFONT) { d = ((const struct ColorTextFont *)f)->ctf_Depth; if (d > 8) d = 8; } t.buf = room; lo = e.x0; hi = e.x1; y = 0; b = f->tf_YSize - 1; begin(&w, rp);
     if (w.l) { struct Layer *l = w.l; LONG X0, Y0, X1, Y1; if (l->SuperBitMap) { X0 = Y0 = 0; X1 = wide(l->SuperBitMap) - 1; Y1 = l->SuperBitMap->Rows - 1; }
         else { X0 = l->Scroll_X; Y0 = l->Scroll_Y; X1 = X0 + l->bounds.MaxX - l->bounds.MinX; Y1 = Y0 + l->bounds.MaxY - l->bounds.MinY; }
         if (lo + cx < X0) lo = X0 - cx; if (hi + cx > X1) hi = X1 - cx; if (y + top < Y0) y = Y0 - top; if (b + top > Y1) b = Y1 - top; }
     else { LONG W = wide(rp->BitMap); if (lo + cx < 0) lo = -cx; if (hi + cx > W - 1) hi = W - 1 - cx; }                                    /* not by Rows: programs' own bitmaps may have none */
     if (lo > hi || y > b) { end(&w); return 0; }
-    OwnBlitter(); WaitBlit();
+    if (!away) { OwnBlitter(); WaitBlit(); }
     for (x = lo; x <= hi; x = z + 1) {               /* one round, unless the text is very wide */
         LONG v, R = 0, L = 0; LONG most = d ? 500 : 6000; z = hi - x >= most ? x + most - 1 : hi;
         for (v = y; v <= b; v += t.h) {
@@ -249,7 +256,8 @@ LONG g_TextAny(register struct RastPort *x0 R(a1), register const UBYTE *x1 R(a0
             if (rp->AlgoStyle & FSF_BOLD) R = f->tf_BoldSmear; if (rp->AlgoStyle & FSF_ITALIC) { R += f->tf_Baseline >> 1; L = f->tf_YSize - f->tf_Baseline + 1 >> 1; }          /* how far the styles move pixels */
             t.row = (Z - C + R + L + 31 >> 5) + 1 << 2; t.y = v; t.h = over(d ? over(ROOM * 4, d + 2) : ROOM * 4, t.row); if (t.h > b - v + 1) t.h = b - v + 1; if (line && t.h > under - v + 1) t.h = under - v + 1; if (line && under >= v + t.h) line = FALSE;
             w.all.MinX = x + cx; w.all.MaxX = z + cx; w.all.MinY = v + top; w.all.MaxY = v + t.h - 1 + top; w.super = w.once = 0; if (w.l) w.c = w.l->ClipRect;
-            while (part(&w, rp, &p)) {
+            once = away; if (away) { p.r = w.all; p.bm = rp->BitMap; p.x = p.y = 0; }
+            while (away ? once : part(&w, rp, &p)) {
                 LONG dx = p.r.MinX + p.x, sx, h = p.r.MaxY - p.r.MinY + 1, dy = ROW(p.r.MinY + p.y, p.bm->BytesPerRow); UBYTE *s;
                 a = cx + p.x & 15; if (a != ph) {
                     LONG from = C - R, k; ph = a; t.x = bytes(f, f->tf_XSize + rp->TxSpacing) ? from & ~7 : from - (from + a & 15); k = t.x + a & 15; if (k > 7) { k -= 8; t.x -= 8; } i = 0;
@@ -257,6 +265,7 @@ LONG g_TextAny(register struct RastPort *x0 R(a1), register const UBYTE *x1 R(a0
                     t.buf = room; t.x -= k; if (d) colours(&t, rp, d, line, e.x0 > C ? e.x0 : C, Z);
                 }
                 sx = p.r.MinX - cx - t.x; s = (UBYTE *)t.buf + MUL(p.r.MinY - top - v, t.row);
+                if (away) { distant(GfxBase, rp, s, t.row, sx, &p.r, d, MUL(t.row, t.h)); once = FALSE; continue; }
                 if (d) {
                     LONG size = MUL(t.row, t.h), W = p.r.MaxX - p.r.MinX + 1; UBYTE m = rp->DrawMode & 7, how = (m & COMPLEMENT ? 2 : 3) + (m & INVERSVID ? 4 : 0);
                     for (i = 0; i < planes(p.bm); i++) if (rp->Mask >> i & 1) {
@@ -270,7 +279,7 @@ LONG g_TextAny(register struct RastPort *x0 R(a1), register const UBYTE *x1 R(a0
             }
         }
     }
-    DisownBlitter(); end(&w); return 0;
+    if (!away) DisownBlitter(); end(&w); return 0;
 }
 /* from the position to the right edge; all of the RastPort below y */
 static LONG right(const struct RastPort *rp) { const struct Layer *l = rp->Layer; if (l) return l->SuperBitMap ? wide(l->SuperBitMap) - 1 : l->bounds.MaxX - l->bounds.MinX + l->Scroll_X; return wide(rp->BitMap) - 1; }

@@ -40,6 +40,8 @@ KickTags and ColdCapture in expansion memory must survive a software reset: `tes
 - If DOS runs already, the device goes into its list at once, and ADNF_STARTPROC starts the handler with GetDeviceProc.
 - The memory of all boards is added in the order of addresses, after that on the motherboard; neighbours become one piece.
 
+- Zorro III, the write of the address at $44: in WinUAE's own mapping of its boards the ROM's a3 must hold the `ConfigDev`, the emulator writes the address it chose into it; the byte is written before the word, and the address is read back afterwards. Without that, large Zorro III memory stands at a wrong address.
+
 ## Where ours differs on purpose
 
 - 3.1 adds memory at an address up to 15 bytes too high (a board's flags get into it) after some boards. Ours starts where the board does.

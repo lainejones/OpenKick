@@ -11,7 +11,7 @@
 /* one list on its way: where it is, and the line and column its next instructions wait for */
 typedef struct { struct CopList *list; struct CopIns *i; WORD left, line, base, dy, lead, column, clip; UBYTE lace, scan, user, begun; } Source;
 
-void g_FreeCprList(register struct cprlist *x0 R(a0)) { struct cprlist *c = x0, *n; for (; c; c = n) { n = c->Next; FreeVec(c->start); FreeVec(c); } }
+void g_FreeCprList(register struct cprlist *x0 R(a0)) { struct cprlist *c = x0, *n; for (; c; c = n) { n = c->Next; if (c->start) FreeMem(c->start, CPR(c->MaxCount)); FreeMem(c, sizeof(*c)); } }
 
 /* the next instruction for this frame, NULL at the end. What fills a block goes on in the next one */
 static struct CopIns *next(Source *s, UWORD not)
@@ -39,10 +39,15 @@ static UWORD *merge(Source *s, Source *end, UWORD not, UWORD *to, WORD rows, UWO
 /* a list with room for n instructions: the one that is there if it is large enough */
 static struct cprlist *room(struct GfxBase *GfxBase, struct cprlist *c, WORD n)
 {
-    UWORD *p, *was; if (c && c->MaxCount >= n) return c; if (!(p = AllocVec((ULONG)(UWORD)n * 4, MEMF_CHIP | MEMF_CLEAR))) return NULL;
-    if (!c) { if (!(c = AllocVec(sizeof(*c), MEMF_PUBLIC | MEMF_CLEAR))) { FreeVec(p); return NULL; } } else { was = c->start; *(ULONG *)p = 0xfffffffe; if (GfxBase->LOFlist == was) GfxBase->LOFlist = p; if (GfxBase->SHFlist == was) GfxBase->SHFlist = p; FreeVec(was); } c->start = p; c->MaxCount = n; return c;
+    UWORD *p, *was; if (c && c->MaxCount >= n) return c; if (!(p = AllocMem(CPR(n), MEMF_CHIP | MEMF_PUBLIC | MEMF_CLEAR))) return NULL;
+    if (!c) { if (!(c = AllocMem(sizeof(*c), MEMF_PUBLIC | MEMF_CLEAR))) { FreeMem(p, CPR(n)); return NULL; } } else { was = c->start; *(ULONG *)p = 0xfffffffe; if (GfxBase->LOFlist == was) GfxBase->LOFlist = p; if (GfxBase->SHFlist == was) GfxBase->SHFlist = p; if (was) FreeMem(was, CPR(c->MaxCount)); } c->start = p; c->MaxCount = n; return c;
 }
+/* the monitor's own function does it, see g_LoadView */
 ULONG g_MrgCop(register struct View *x0 R(a1), register struct GfxBase *x1 R(a6))
+{
+    struct View *v = x0; struct GfxBase *GfxBase = x1; ULONG err = g_hook(GfxBase, (void *)g_monitor(GfxBase, v)->ms_MrgCop, v); if (!err) GfxBase->SpecialCounter++; return err;
+}
+ULONG g_mrgcop(register struct View *x0 R(a1), register struct GfxBase *x1 R(a6))
 {
     struct View *view = x0; struct GfxBase *GfxBase = x1; struct ViewPort *vp; struct CopList *l; WORD n = 10, k = 0; Source *s, *q; struct cprlist *a, *b = NULL; ULONG err = MCOP_NO_MEM; BOOL lace = view->Modes & LACE; UWORD *p; const struct MonitorSpec *mon = g_monitor(GfxBase, view); WORD rows = mon->total_rows; UWORD clocks = mon->total_colorclocks, m;
     ObtainSemaphore(GfxBase->ActiViewCprSemaphore);
@@ -58,5 +63,5 @@ ULONG g_MrgCop(register struct View *x0 R(a1), register struct GfxBase *x1 R(a6)
                 if (lace) { ULONG o = (ULONG)(t ? a : b)->start; *p++ = 0x084; *p++ = o >> 16; *p++ = 0x086; *p++ = o; } *p++ = 0xffff; *p = 0xfffe;
             } err = MCOP_OK; } }
         FreeVec(s); }
-    if (!err) { GfxBase->SpecialCounter++; CacheClearU(); } ReleaseSemaphore(GfxBase->ActiViewCprSemaphore); return err;
+    if (!err) CacheClearU(); ReleaseSemaphore(GfxBase->ActiViewCprSemaphore); return err;
 }

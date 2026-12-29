@@ -70,9 +70,11 @@ would be the first.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
 - Small machines from a floppy, PAL and NTSC, 68000 with 512 KB up: as much memory free as with 3.1, or a few KB more (an A600: up to 8 KB less).
 - Some old games, and Workbench 1.0 to 2.1 from their floppies: the same as with 3.1.
-- A large ready-made system on an emulated A1200 (68030, two hard disks with PFS3; Picasso96, NewIcons, FullPalette, MagicMenu, a dock and more): the same picture as with 3.1, also a Shell in it. Native modes only, no graphics card.
+- A large ready-made system on an emulated A1200 (68030, two hard disks with PFS3; Picasso96, NewIcons, FullPalette, MagicMenu, a dock and more): the same picture as with 3.1, also a Shell in it.
+- Picasso96 on WinUAE's own graphics card, on that system: screens in 8, 16 and 24 bit, every drawing call, windows, two and three buffers: the same as with 3.1.
 - Two games with WHDLoad.
 - This archive: all images in Copperline and WinUAE; SoftKick on a 68030 in both and on a real A1200. Not tried: FS-UAE.
+- **Images older than this archive** crash in WinUAE with its automatic Zorro III mapping and much Zorro III memory, and Picasso96's card screens did not work. Please use the new ones.
 - SoftKick on an emulated 68030 without an FPU stops at a black screen in Copperline 1.1.0 (it looks for FPU instructions past the MMU); it works in WinUAE.
 
 ## What to report
@@ -86,6 +88,10 @@ What you did, what happened, and whether **the same thing works with a 3.1 ROM**
 - if SoftKick stops: the colour of the screen, and after the next start what `SoftKick LOG` prints
 
 "It works" is worth reporting too, with the machine and the programs or games you tried.
+
+## WHDLoad
+
+`tests/whdquit.S` (`make out/whdquit.slave`) is the smallest "game": it takes the machine over for three seconds and quits. `WHDLoad whdquit.slave NoReq` twice in a row must come back twice. It hung a real 68060 machine once: see keyboard.device in `docs/input.md`.
 
 ## Licences
 

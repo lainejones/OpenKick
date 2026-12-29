@@ -216,6 +216,9 @@ Found with a large ready-made system (Picasso96, FullPalette, NewIcons, ToolsDae
 - A classic image goes to `BltBitMapRastPort` with the depth of the target bitmap, not always 8.
 - All numbers go into system calls as whole long words. The compiler's macros leave the upper half of a register as it was; the ROM does not mind, Picasso96 does (disk icons were missing). `tools/longargs.sh` makes the macros that all modules are built with. `tests/fills.c` tries every way to fill in a window.
 - Each time the display is worked out anew (`RethinkDisplay`, opening and moving screens) bitplane and sprite DMA go on. WHDLoad leaves them off when a game ends. `tests/dmaon.c`.
+- Picasso96's `AllocBitMap` finds out for which screen a bitmap is meant from the registers 3.1 has at that moment: the screen in d4 and a3, a frame in a5 with the tags at 16. `ViewPort` and `ColorMap` with the mode must be there already, so `OpenScreen` makes them before the bitmap, and the pens after it (their number depends on the depth).
+- `OpenScreen` sets the mode as `NormalDisplayInfo` and as `CoerceDisplayInfo`, and loads all colours once with the public `LoadRGB32`: a card gets its pens from that.
+- `RethinkDisplay` holds `ActiViewCprSemaphore` over `MrgCop` and `LoadView`.
 
 ## Tests
 

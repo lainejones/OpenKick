@@ -43,6 +43,16 @@ static void palette(struct IntBase *ib, struct scr *s, WORD colours, struct want
     if ((t = (const ULONG *)GetTagData(SA_Colors32, 0, w->tags))) while (*t >> 16) { LONG n = *t >> 16, k = *t & 0xffff; for (t++; n--; t += 3) SetRGB32CM(cm, k++, t[0], t[1], t[2]); }
 }
 
+/* all colours once more with the public call: the driver of a graphics card gets them that way */
+static void load(struct IntBase *ib, struct ViewPort *v) { UWORD n = v->ColorMap->Count; ULONG size = 12 * (ULONG)n + 8, *t = AllocMem(size, MEMF_PUBLIC | MEMF_CLEAR); if (!t) return; *t = (ULONG)n << 16; GetRGB32(v->ColorMap, 0, n, t + 1); LoadRGB32(v, t); FreeMem(t, size); }
+/* the bitmap of a new screen. Picasso96's AllocBitMap() finds out whose bitmap it is from what 3.1 has in the registers then: the screen in d4 and in a3, with its size and a colour map that has the mode, and in a5 a frame with the tags at 16.
+   Without that a card screen gets 8 planes in chip memory. Seen from the Picasso96 side only */
+static struct BitMap *bitmap(struct IntBase *ib, struct scr *s, ULONG w, ULONG h, ULONG depth, ULONG flags, struct TagItem *tags)
+{
+    ULONG frame[8]; register ULONG d0 __asm("d0") = w, d1 __asm("d1") = h, d2 __asm("d2") = depth, d3 __asm("d3") = flags, d4 __asm("d4") = (ULONG)s; register APTR a0 __asm("a0") = NULL, a2 __asm("a2") = frame, a3 __asm("a3") = s, a6 __asm("a6") = ib->gfx; WORD i;
+    for (i = 0; i < 8; i++) frame[i] = 0; frame[4] = (ULONG)tags;
+    __asm volatile ("move.l %%a5,-(%%sp)\n\tmove.l %3,%%a5\n\tjsr -918(%4)\n\tmove.l (%%sp)+,%%a5" : "+d" (d0), "+d" (d1), "+a" (a0) : "a" (a2), "a" (a6), "d" (d2), "d" (d3), "d" (d4), "a" (a3) : "a1", "cc", "memory"); return (struct BitMap *)d0;
+}
 static struct Screen *open(struct IntBase *ib, const struct NewScreen *ns, struct TagItem *tags, BOOL wb)
 {
     struct want w; struct scr *s = NULL, *parent; struct DisplayInfo dis; struct DimensionInfo dim; struct Rectangle c; struct TagItem *t, vt[7]; struct ViewPort *v; struct TextFont *f; struct ColorMap *cm; const UWORD *pens; LONG err = OSERR_NOMEM, colours, n, i, avail; ULONG *ep = NULL, flags; BOOL like, lores, quiet; const char *name;
@@ -72,14 +82,13 @@ static struct Screen *open(struct IntBase *ib, const struct NewScreen *ns, struc
     s->plain = w.ta == &ib->set.font; f = w.ta ? OpenFont(w.ta) : NULL; if (f && w.ta == &ib->set.font) { s->font = *w.ta; s->font.ta_Name = (STRPTR)f->tf_Message.mn_Node.ln_Name; s->s.Font = &s->font; }         /* the setting may change while the screen is open */
     else if (f) s->s.Font = w.ta; else { f = ib->deflt; s->font.ta_Name = (STRPTR)f->tf_Message.mn_Node.ln_Name; s->font.ta_YSize = f->tf_YSize; s->s.Font = &s->font; Forbid(); f->tf_Accessors++; Permit(); } s->di.dri_Font = f;
 
-    if (w.bm) { s->s.BitMap = *w.bm; s->s.RastPort.BitMap = &s->s.BitMap; }
-    else { struct BitMap *bm = AllocBitMap(w.width, w.height, w.depth, BMF_DISPLAYABLE | BMF_CLEAR | (GetTagData(SA_Interleaved, FALSE, tags) ? BMF_INTERLEAVED : 0), NULL); if (!bm) { err = OSERR_NOCHIPMEM; goto fail; } s->s.BitMap = *bm; InitRastPort(&s->s.RastPort); s->s.RastPort.BitMap = bm; }
-    if (w.bm) { InitRastPort(&s->s.RastPort); s->s.RastPort.BitMap = &s->s.BitMap; } SetFont(&s->s.RastPort, f); for (i = w.depth; i < 8; i++) s->s.BitMap.Planes[i] = NULL;
-
-    v = &s->s.ViewPort; InitVPort(v); v->DWidth = w.width; v->Modes = (UWORD)w.id | SPRITES | VP_HIDE; v->RasInfo = &s->ras; s->ras.BitMap = s->s.RastPort.BitMap; if (v->Modes & DUALPF) s->ras.Next = &s->ras2; n = 1 << w.depth; if (n < 32) n = 32; i = GetTagData(SA_ColorMapEntries, 0, tags); if (i > n) n = i; if (n > 256) n = 256;
+    v = &s->s.ViewPort; InitVPort(v); v->DWidth = w.width; v->Modes = (UWORD)w.id | SPRITES | VP_HIDE; v->RasInfo = &s->ras; if (v->Modes & DUALPF) s->ras.Next = &s->ras2; n = 1 << w.depth; if (n < 32) n = 32; i = GetTagData(SA_ColorMapEntries, 0, tags); if (i > n) n = i; if (n > 256) n = 256;
     if (!(cm = GetColorMap(n)) || !(s->vpe = (struct ViewPortExtra *)GfxNew(VIEWPORT_EXTRA_TYPE))) { if (cm) FreeColorMap(cm); goto fail; } v->ColorMap = cm; s->vpe->DisplayClip = c;
-    vt[0].ti_Tag = VTAG_ATTACH_CM_SET; vt[0].ti_Data = (ULONG)v; vt[1].ti_Tag = VTAG_VIEWPORTEXTRA_SET; vt[1].ti_Data = (ULONG)s->vpe; vt[2].ti_Tag = VTAG_NORMAL_DISP_SET; vt[2].ti_Data = (ULONG)FindDisplayInfo(w.id); vt[3].ti_Tag = VTAG_VPMODEID_SET; vt[3].ti_Data = w.id; vt[4].ti_Tag = VTAG_END_CM; if (VideoControl(cm, vt) || AttachPalExtra(cm, v)) goto fail;
-    palette(ib, s, colours, &w, GetTagData(SA_FullPalette, like, tags)); if ((t = FindTagItem(SA_VideoControl, tags)) && t->ti_Data) VideoControl(cm, (struct TagItem *)t->ti_Data);
+    vt[0].ti_Tag = VTAG_ATTACH_CM_SET; vt[0].ti_Data = (ULONG)v; vt[1].ti_Tag = VTAG_VIEWPORTEXTRA_SET; vt[1].ti_Data = (ULONG)s->vpe; vt[2].ti_Tag = VTAG_NORMAL_DISP_SET; vt[2].ti_Data = (ULONG)FindDisplayInfo(w.id); vt[3].ti_Tag = VTAG_VPMODEID_SET; vt[3].ti_Data = w.id; vt[4].ti_Tag = VTAG_COERCE_DISP_SET; vt[4].ti_Data = vt[2].ti_Data; vt[5].ti_Tag = VTAG_END_CM; if (VideoControl(cm, vt)) goto fail;
+    if (w.bm) { s->s.BitMap = *w.bm; s->s.RastPort.BitMap = &s->s.BitMap; }
+    else { struct BitMap *bm = bitmap(ib, s, w.width, w.height, w.depth, BMF_DISPLAYABLE | BMF_CLEAR | (GetTagData(SA_Interleaved, FALSE, tags) ? BMF_INTERLEAVED : 0), tags); if (!bm) { err = OSERR_NOCHIPMEM; goto fail; } s->s.BitMap = *bm; InitRastPort(&s->s.RastPort); s->s.RastPort.BitMap = bm; }
+    if (w.bm) { InitRastPort(&s->s.RastPort); s->s.RastPort.BitMap = &s->s.BitMap; } SetFont(&s->s.RastPort, f); for (i = w.depth; i < 8; i++) s->s.BitMap.Planes[i] = NULL; s->ras.BitMap = s->s.RastPort.BitMap;
+    if (AttachPalExtra(cm, v)) goto fail; palette(ib, s, colours, &w, GetTagData(SA_FullPalette, like, tags)); load(ib, v); if ((t = FindTagItem(SA_VideoControl, tags)) && t->ti_Data) VideoControl(cm, (struct TagItem *)t->ti_Data);
 
     s->di.dri_Version = 2; s->di.dri_NumPens = PENS; s->di.dri_Pens = s->pens; s->di.dri_Depth = w.depth; s->di.dri_Resolution.X = dis.Resolution.x; s->di.dri_Resolution.Y = dis.Resolution.y; s->di.dri_Flags = pens ? DRIF_NEWLOOK : 0; setpens(s, pens, colours, w.depth == 1 ? mono : like && ib->set.haspens[w.depth > 2] ? ib->set.pens[w.depth > 2] : newpens);
     for (i = 0; i < colours && i < n; i++) { WORD k; for (k = 0; k < PENS && s->pens[k] != i; k++); if (k < PENS) ObtainPen(cm, i, 0, 0, 0, PENF_NO_SETCOLOR); else if (!(flags & PENSHARED)) ObtainPen(cm, i, 0, 0, 0, PENF_EXCLUSIVE | PENF_NO_SETCOLOR); }

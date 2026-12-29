@@ -229,6 +229,9 @@ _x_freemem:
 2:	tst.l	(a0)
 	bne.s	1b
 	subq.b	#1,TDNest(a6)			| nobody's memory: exec.c's alert
+#ifdef TRAPSHOW
+	jmp	freeshow
+#endif
 	jmp	_c_freemem
 4:	movem.l	d2/a2-a3,-(sp)
 	bsr	give
