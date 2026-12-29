@@ -16,12 +16,12 @@ How the modules are found:
 Bytes between modules are kept as they are, so the parts together are always the whole image.
 """
 import bisect
-import hashlib
 import json
 import os
 import re
 import struct
 import sys
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "tools")]
@@ -105,7 +105,7 @@ def read_file(path):
 def chips(a, b):
     """two chips' contents -> (the best way to put them together, its score, what was done)"""
     a, b = once(a), once(b)
-    if len(a) != len(b):
+    if len(a) != len(b) or len(a) % 2:
         return b"", 0, []
     best = (b"", 0, [])
     for hi, lo, order in ((a, b, "the first file is the high chip"), (b, a, "the second file is the high chip")):
@@ -175,7 +175,7 @@ def parts(d):
         for i, a in find_tags(d, s, e):
             votes[a - i] = votes.get(a - i, 0) + 1
         base = max(votes, key=lambda b: (votes[b], b & 0xFFFF == 0)) + s if votes else None
-        if out and (base is None or base - s == out[-1][2] - out[-1][0]):
+        if out and (base is None or out[-1][2] is not None and base - s == out[-1][2] - out[-1][0]):
             out[-1][1] = e
         elif out and out[-1][2] is None:
             out[-1][1:] = [e, base - (s - out[-1][0])]
@@ -209,7 +209,7 @@ def digest(data, rel, at):
     b = bytearray(data)
     for o in rel:
         struct.pack_into(">I", b, o, (be32(b, o) - at) & 0xFFFFFFFF)
-    return hashlib.sha256(b).hexdigest()[:20]
+    return "%08x" % zlib.crc32(b)
 
 
 def number(data, o, at):
@@ -522,13 +522,14 @@ def modules(d, base, known=True):
 
 
 def version(m):
-    x = re.search(r"\b(\d{1,3}\.\d{1,4})\b", m["id"] or "")
+    x = re.search(r"\b(\d{1,3}\.\d{1,4})\b", m["id"] or "", re.A)
     return x.group(1) if x else str(m["ver"]) if m["ver"] is not None else ""
 
 
 def file_name(m):
-    s = re.sub(r"[^A-Za-z0-9._+-]", "_", m["name"])[:40]
-    return s + ("_" + version(m) if m["tags"] else "")
+    """28 letters at most and a number behind it: an Amiga's disk may cut what is longer than 30"""
+    end = "_" + version(m) if m["tags"] else ""
+    return re.sub(r"[^A-Za-z0-9._+-]", "_", m["name"])[:28 - len(end)] + end
 
 
 class Rom:

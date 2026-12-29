@@ -45,6 +45,7 @@ int vfmt(char *buf, int size, const char *f, va_list ap);
 extern char rm_err[600];
 int fail(const char *f, ...);                           /* keeps the message, gives 0 */
 char *copy_text(const char *s);
+int path_root(const char *p);                           /* letters of its root: "DH0:", "/" */
 int same_text(const char *a, const char *b);            /* without looking at capitals */
 void *get_mem(int n);                                   /* or 0 with a message */
 

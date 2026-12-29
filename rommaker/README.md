@@ -68,13 +68,29 @@ is searched too, and a machine that runs one of the known 3.1 ROMs can take it o
 
 The tables (ROMs, our modules, formats) come from the PC program: `mkromtab.py` writes them out for the C program at each build.
 
+### RomTool: the ROM tool on the Amiga
+
+`RomTool` opens, splits, changes, writes and compares ROMs like the PC's ROM tool, with the same answers and the same files; `make` builds it too, `python mkromdrawer.py DRAWER tool` collects
+it alone, with its icon. AmigaOS 2.04 and up, any processor, a screen of 640x200 or more. Start it by its icon, also with one ROM's icon or both chips' icons selected with it. "This Amiga" takes the
+ROM the machine runs. "Take out", "Replace" and "Add" change the ROM in memory only; "Save ROM" writes a new file and reads it back.
+
+    RomTool                                              the window; a ROM can be named, or both chips' files
+    RomTool my.rom SHOW                                  its modules; UNKNOWN: without the table
+    RomTool my.rom SPLIT DRAWER
+    RomTool my.rom COMPARE other.rom
+    RomTool my.rom REMOVE scsi.device ADD my.device TOGETHER SAVE new.rom FOR plain|eprom|eproms [TWICE] [PART n]
+
+- Opening a 512 KB ROM takes 5 s on a 68030 at 25 MHz (Copperline).
+- Module files have 28 letters at most, on the PC too, because an old disk may cut names over 30.
+- `mkmodtab.py` writes `modtable.json` out for the C program at each build.
+
 | | |
 |---|---|
 | `rommaker.py`, `rommaker_gui.py` | the PC program and its window |
 | `romsplit.py`, `romtool_gui.py`, `modtable.json` | the ROM tool, its window, the modules it knows; `mkmodtable.py DRAWER...` makes the table (needs numpy) |
 | `rompicture.py` | the programs' picture |
-| `amiga/`, `Makefile` | the Amiga program |
-| `mkromtab.py`, `mkromdrawer.py` | tables for the Amiga program; the drawer to copy to an Amiga |
+| `amiga/`, `Makefile` | the Amiga programs: RomMaker, and RomTool (`toolmain.c`, `toolgui.c`, `split.c`, `edit.c`) |
+| `mkromtab.py`, `mkmodtab.py`, `mkromdrawer.py` | tables for the Amiga programs; the drawer to copy to an Amiga |
 | `recipes/` | the images of a release: `a4000`, `a1200`, `a2000` (A500 and A600 with a 68020 or better too), `a500` (A500, A600 and A2000 with any processor), `cd32` |
 | `tests/` | `python tests/rommakertest.py ../roms ../out [../modules]`, `tests/guitest.py ../roms ../out`; under WSL `make test`, `python3 tests/romamitest.py ../roms ../out out/rommaker-pc 60` |
 
@@ -167,6 +183,9 @@ Sources:
 | `mkmodtable.py DRAWER... --blind` | without the table, on 1,134 borders that are certain: "worked out" 852 right, none wrong; "not sure" 256 right, 26 wrong. The rules were made with these same ROMs |
 | `tests/splitboot.py A4000.rom`, Copperline | 3.1 taken apart as unknown, 35 of 36 modules at another address: starts, same answers as the original. 3.2.3 for the A1200 the same way, three random orders |
 | `tests/tooltest.py ROM ROM2`, opens a window | the ROM tool's window but for the file dialogs |
+| `tests/toolamitest.py PROGRAM DRAWER...`, no emulator | RomTool against the PC's ROM tool, with the compiler's memory checks: 338 files: the same lists with and without the table, the same modules, changed ROMs and comparisons; 150 damaged ROMs, 200 damaged modules: the same answers, no crash |
+| | the same with the 68000 program itself in vamos, 68 of the files |
+| RomTool's window in Copperline, clicked by script | OS 3.1 and 3.2.3, also NTSC (200 lines) on 3.1: this Amiga, all modules, one module, take out, replace, add, move together, compare, size, start by icon with two chips' files; the ROMs saved for an emulator, one EPROM and two are the PC's; no memory lost |
 | `tests/exetest.py`, Windows | the .exe away from the sources, no Python in reach: the five images; its button pressed; both windows |
 | `tests/romamitest.py`, no emulator | the Amiga program against the PC's: the five recipes, all formats, random recipes: the same text, the same files. 2,000 damaged recipes and modules, with the compiler's memory checks: no crash |
 | | the same with the 68000 program itself in vamos, 4 KB stack, 20 random recipes |
@@ -176,7 +195,7 @@ Sources:
 | RomMaker's window in Copperline, clicked by script | OS 3.1 and 3.2, also NTSC (200 lines) on 3.1: choosing, packing, leaving out, own file, one more module, checking, output window, machine, open and save, size, start by icon, "This Amiga"; the files written through the window are the PC's |
 | `../tests/boottest.py`, Copperline | A4000: graphics, gadtools, workbench, layers, console, intuition, trackdisk and icon packed by our packer, 145 KB free: starts, same answers as 3.1 |
 
-**Not checked:** RomMaker on OS 2 and on a real 68000. No EPROM was burnt. No programmer was used, so the names of the chips and the sockets are from the sources only. The single
+**Not checked:** RomMaker and RomTool on OS 2 and on a real 68000; RomTool on any real Amiga. No EPROM was burnt. No programmer was used, so the names of the chips and the sockets are from the sources only. The single
 EPROM's byte order rests on [3] and Copperline accepting it, not on a dump of a real chip. 1 MB as one file in WinUAE, in a KickSmash with Romy, or in chips. Recipes for a 68000 were built but not started. The window
 on Linux or a Mac. The program's rule for packing says what is possible; programs that run with those libraries packed were not tried beyond the start.
 

@@ -107,6 +107,7 @@ const U8 *rom_here(void)
 	return be32(d) == 0x11144EF9 && be32(d + SIZE - 20) == SIZE ? d : 0;
 }
 
+#ifndef ROMTOOL
 void this_amiga(int *machine, int *cpu)
 {
 	extern struct ExecBase *SysBase;
@@ -127,6 +128,7 @@ void this_amiga(int *machine, int *cpu)
 		;
 	*cpu = SysBase->AttnFlags & AFF_68020 ? 1 : 0;
 }
+#endif
 
 int stopped(void)
 {

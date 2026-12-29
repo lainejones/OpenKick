@@ -135,3 +135,42 @@ int same_text(const char *a, const char *b)
 			return 1;
 	}
 }
+
+int path_root(const char *p)
+{
+#ifdef __amigaos__
+	const char *c = strchr(p, ':');
+
+	return c ? c - p + 1 : 0;
+#else
+	return *p == '/';
+#endif
+}
+
+void path_drawer(const char *path, char *out)
+{
+	int n = path_file(path) - path;
+
+	if (n > path_root(path))
+		n--;                                    /* without the last / */
+	if (n >= PATHLEN)
+		n = PATHLEN - 1;
+	memmove(out, path, n);
+	out[n] = 0;
+}
+
+const char *path_file(const char *path)
+{
+	const char *f = path + path_root(path), *s = strrchr(f, '/');
+
+	return s ? s + 1 : f;
+}
+
+void path_add(char *path, const char *name)
+{
+	int n = strlen(path);
+
+	if (n > path_root(path) && path[n - 1] != '/' && n < PATHLEN - 1)
+		path[n++] = '/';
+	fmt(path + n, PATHLEN - n, "%s", name);
+}

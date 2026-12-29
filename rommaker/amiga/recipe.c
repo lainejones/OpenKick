@@ -11,49 +11,10 @@ static const char *const place_key[] = {"", "up", "down"};
 
 /* ---- paths: a root (Volume: or /), then names with / between them */
 
-static int root_len(const char *p)
-{
-#ifdef __amigaos__
-	const char *c = strchr(p, ':');
-
-	return c ? c - p + 1 : 0;
-#else
-	return *p == '/';
-#endif
-}
-
-const char *path_file(const char *path)
-{
-	const char *f = path + root_len(path), *s = strrchr(f, '/');
-
-	return s ? s + 1 : f;
-}
-
-void path_drawer(const char *path, char *out)
-{
-	int n = path_file(path) - path;
-
-	if (n > root_len(path))
-		n--;                                    /* without the last / */
-	if (n >= PATHLEN)
-		n = PATHLEN - 1;
-	memmove(out, path, n);
-	out[n] = 0;
-}
-
-void path_add(char *path, const char *name)
-{
-	int n = strlen(path);
-
-	if (n > root_len(path) && path[n - 1] != '/' && n < PATHLEN - 1)
-		path[n++] = '/';
-	fmt(path + n, PATHLEN - n, "%s", name);
-}
-
 void path_join(const char *dir, const char *rel, char *out)
 {
 	char part[PATHLEN], back[PATHLEN];
-	int n, r = root_len(rel);
+	int n, r = path_root(rel);
 
 	if (r) {
 		fmt(back, sizeof(back), "%s", rel);
@@ -79,10 +40,10 @@ void path_join(const char *dir, const char *rel, char *out)
 /* p as seen from the drawer 'here', or as it is if it lies on another volume */
 static void path_near(const char *here, const char *p, char *out)
 {
-	int i, same, r = root_len(p), ups = 0, n = 0;
+	int i, same, r = path_root(p), ups = 0, n = 0;
 
 	out[0] = 0;
-	if (!r || root_len(here) != r) {
+	if (!r || path_root(here) != r) {
 		fmt(out, PATHLEN, "%s", p);
 		return;
 	}
