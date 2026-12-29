@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""fscheck.py IMAGE... - is an OFS/FFS disk (DOS\\0 to DOS\\5, 512 byte blocks) in order? Written from the published disk format, independent of src/filesystem.
+"""fscheck.py IMAGE... - is an OFS/FFS disk (DOS\\0 to DOS\\7, 512 byte blocks) in order? Written from the published disk format, independent of src/filesystem.
 Checks every block that belongs to the tree: type, own number, checksum, parent, place in the hash chain, file tables, OFS data headers, links in both directions, directory cache
 against headers, and the bitmap against all that. check(bytes) gives (faults, {path: description})."""
 import struct
@@ -15,8 +15,8 @@ def check(d, reserved=2):
     bad, tree, n = [], {}, len(d) // 512
     root = (reserved + n - 1) // 2
     kind = d[3]
-    ffs, intl, cached = kind & 1, kind >= 2, kind >= 4
-    if d[:3] != b"DOS" or kind > 5:
+    ffs, intl, cached, longn = kind & 1, kind >= 2, kind in (4, 5), kind >= 6
+    if d[:3] != b"DOS" or kind > 7:
         return ["not a DOS disk"], tree
     L = lambda k: struct.unpack(">128I", d[k * 512:k * 512 + 512]) if 0 <= k < n else (0,) * 128
     used = {}
@@ -43,7 +43,23 @@ def check(d, reserved=2):
         p = k * 512 + off
         return d[p + 1:p + 1 + d[p]]
 
+    def nameof(k):
+        """with long names name and comment share 112 bytes"""
+        return bstr(k, 328 if longn else 432)
+
     def info(k, b, t):
+        if longn:
+            nm = nameof(k)
+            cm = bstr(k, 329 + len(nm))
+            if len(nm) + len(cm) > 110:
+                bad.append("block %d: name of %d and comment of %d do not fit" % (k, len(nm), len(cm)))
+            if b[110]:
+                if use(b[110], "comment of %d" % k):
+                    c = okay(b[110], 64, "comment of %d" % k)
+                    if c and c[2] != k:
+                        bad.append("comment block %d says it belongs to %d" % (b[110], c[2]))
+                    cm = bstr(b[110], 24)
+            return dict(key=k, type=t, size=b[81] if t < 0 else 0, prot=b[80], owner=b[79], comment=cm, date=b[113:116], links=b[118], real=b[117], name=nm)
         return dict(key=k, type=t, size=b[81] if t < 0 else 0, prot=b[80], owner=b[79], comment=bstr(k, 328), date=b[105:108], links=b[118], real=b[117], name=bstr(k, 432))
 
     def file(k, b, who):
@@ -106,7 +122,7 @@ def check(d, reserved=2):
                 e = okay(q, 2, "entry of " + (path or "root"))
                 if not e:
                     break
-                name = bstr(q, 432)
+                name = nameof(q)
                 p = path + "/" + name.decode("latin1")
                 h = len(name)
                 for c in name:
@@ -119,7 +135,7 @@ def check(d, reserved=2):
                 if e[125] != k:
                     bad.append("%s: parent %d, not %d" % (p, e[125], k))
                 key = bytes(up(c, intl) for c in name)
-                if key in seen or not name or len(name) > 30:
+                if key in seen or not name or len(name) > (106 if longn else 30):
                     bad.append("%s: name twice or bad" % p)
                 seen[key] = q
                 t = s32(e[127])

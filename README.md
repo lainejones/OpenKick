@@ -65,7 +65,7 @@ Images for the A4000, A1200, A2000, A500/A600 and CD32. No module of 3.1 is left
 | trackdisk.device | done | in the ROM, writes nearly twice as fast, [docs/trackdisk.md](docs/trackdisk.md) |
 | Shell | done | in the ROM, more features if switched on (`&&`, pipes, line editor with Tab), [docs/shell.md](docs/shell.md) |
 | misc, potgo, FileSystem, cia, disk, battclock and battmem.resource | done | in the ROM, [docs/resources.md](docs/resources.md) |
-| file system (OFS, FFS) | done | in the ROM; ran from real hard disks, CF cards and floppies, [docs/filesystem.md](docs/filesystem.md) |
+| file system (OFS, FFS, long names of 3.2) | done | in the ROM; ran from real hard disks, CF cards and floppies, [docs/filesystem.md](docs/filesystem.md) |
 | DiskRepair | new | checks and repairs disks, with undo; a shell program, [docs/diskrepair.md](docs/diskrepair.md) |
 | DiskDefrag | new | puts files in one piece, safe against power failures; a shell program, [docs/diskdefrag.md](docs/diskdefrag.md) |
 | DiskSetup | AmiPart, changed | partitions and formats hard drives, and makes a drive ready for a system in one go; window and shell, [docs/disksetup.md](docs/disksetup.md) |

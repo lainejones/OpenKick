@@ -5,7 +5,7 @@ Our replacement for 3.1's `fs 40.1` (24,480 bytes): `src/filesystem/`. Written f
 
 | Part | |
 |---|---|
-| all six kinds, `DOS\0` to `DOS\5`: OFS, FFS, international names, directory cache; hard and soft links | done |
+| all kinds, `DOS\0` to `DOS\7`: OFS, FFS, international names, directory cache, long names (3.2's, up to 106 letters); hard and soft links | done |
 | disk changes, `ACTION_INHIBIT`, locks and files of a disk that is not in the drive | done |
 | writing, making, deleting, renaming, links, attributes, relabel, format | done |
 | a disk that was not finished (power off, reset): its bitmap is made anew | done |
@@ -14,6 +14,25 @@ Our replacement for 3.1's `fs 40.1` (24,480 bytes): `src/filesystem/`. Written f
 
 33.6 KB with relocations (3.1: 24.5 KB), one 68000 build. As a segment it begins with its length, so it starts with `dn_GlobalVec` -1 like `L:FastFileSystem` and with 0 like the one in the ROM.
 `ffs.mod` is the file; `ffsrom.mod`, for a ROM, has one more long word in front: `rt_Init` has to point at the word for the next segment (0). Our dos.library starts it without that word, 3.1's does not.
+
+
+## Long names: `DOS\6` and `DOS\7`
+
+3.2's disks with long names, OFS and FFS. The layout was read from disks that 3.2's file system made. The root block is as always; in all other headers:
+
+| Long word from the end | |
+|---|---|
+| 46 | 112 bytes: name and comment, one BSTR behind the other. 106 letters for the name at most |
+| 18 | a comment that does not fit there: the number of its own block. Type 64, own number, the header's number, 0, 0, checksum, then the comment |
+| 15 | the date (at 23 on other disks) |
+
+The names are hashed as on international disks. As 3.2, and only on these disks: a comment for a link belongs to the link, not to the file.
+
+Tests: `python tests/fstest.py make 6 7`, then `python tests/fstest.py ours 6 7 :GROUP`. They compare with 3.2's `L:FastFileSystem`, which has to be in `roms/FastFileSystem47`. Names from 1 to 120 letters
+and comments that grow and shrink past what fits are the same. What differs is the same on `DOS\3` (3.1 and 3.2 are not alike there), and `ExAll()`: 3.2 has "(0)" for a comment in its own block, ours has the comment.
+A disk that was filled by 3.2 on a real A1200, 1,124 entries, was listed the same.
+
+3.1's `C:Info` calls such a drive unreadable, because it does not know the type; the drive works. DiskRepair and DiskDefrag do not know long names yet and say so.
 
 ## Inside
 
@@ -131,7 +150,7 @@ Asked first: 3.1's file system and 3.2.3's (47.115), with the same packets. Wher
 - **OFS files that get longer in a second go**: 3.1 starts to count the data blocks at 1 again, does not link the last old one with the first new one, and after overwriting had up to 77 blocks in use marked as
   free. Ours are in order. FFS disks of 3.1 were whole in all these tests.
 - `Open(softlink, MODE_NEWFILE)`: error 233 on all disks, so that dos.library follows the link. 3.1 has 203 on FFS disks and nothing can be saved through a link.
-- `ACTION_FORMAT` with a type that is none of `DOS\0` to `DOS\5`: error 210. 3.1 writes it, and has no disk afterwards.
+- `ACTION_FORMAT` with a type that is none of `DOS\0` to `DOS\7`: error 210. 3.1 writes it, and has no disk afterwards.
 - A disk that cannot be repaired: 3.1 shows another number of used blocks. A file whose blocks also belong to another one gives a read error in ours on OFS disks.
 - A disk that ours has formatted: "used" is one less than after 3.1's format.
 - A damaged block: a requester with the volume and the block, `Retry` or `Cancel`, in our own words.

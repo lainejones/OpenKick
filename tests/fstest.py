@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """fstest.py make | ref | [ours] [TYPE...] [:GROUP...] - tests/fscmp.c in Copperline: a disk in memory, 3.1's file system from the ROM against out/ffs.mod, the same packets.
 make: 3.1 formats and fills one disk of each type (0 to 5) -> out/fs/DOSn.adf. ref: 3.1 twice, does it agree with itself? Default: 3.1 against ours, all types and groups.
-SHOW=n lines, LIMIT=seconds."""
+NEW=1: types 0 to 5 against 3.2's file system, too. SHOW=n lines, LIMIT=seconds."""
 import concurrent.futures as cf
 import difflib
 import os
@@ -15,8 +15,9 @@ import fscheck
 
 ROM = os.path.join(b.OUT, "..", "roms", "A4000.40.68.rom")
 OUT = os.path.join(b.OUT, "fs")
-WRITE = "files grow dirs attrs links full label modes repair swap rndw rndl watched notify notdisk notkind records lost".split()
+WRITE = "files grow longw dirs attrs links full label modes repair swap rndw rndl watched notify notdisk notkind records lost".split()
 EXPECT = "notify notdisk notkind records lost".split()      # 3.1 and 3.2.3 have faults here: compared with tests/fsnotify/, looked through line by line; only the disk with 3.1
+REF32 = os.environ.get("REF32", os.path.join(b.OUT, "..", "roms", "FastFileSystem47"))        # 3.2's, for DOS\\6 and DOS\\7
 GROUPS = "info walk locate read exall locks odd states held".split() + ["rnd 1", "rnd 2"]
 
 
@@ -49,9 +50,10 @@ def plain(sysdir):
 
 def one(side, img, groups, tag=""):
     name = "fs-%s-%s-%s" % (side, os.path.basename(img), tag or groups[0])
-    files = [os.path.join(b.OUT, "fscmp")] + ([os.path.join(b.OUT, "ffs.mod")] if side == "ours" else []) + ([img] if os.path.exists(img) else [])
+    new = side == "ref" and (os.path.basename(img)[:4] in ("DOS6", "DOS7") or bool(os.environ.get("NEW")))
+    files = [os.path.join(b.OUT, "fscmp")] + ([REF32] if new else []) + ([os.path.join(b.OUT, "ffs.mod")] if side == "ours" else []) + ([img] if os.path.exists(img) else [])
     src = "Test:" + os.path.basename(img) if os.path.exists(img) else img
-    run = "Stack 30000\nFailAt 30\nTest:fscmp >Test:out.txt %s %s %s\n" % ("Test:ffs.mod" if side == "ours" else "rom", src, " ".join(groups))
+    run = "Stack 30000\nFailAt 30\nTest:fscmp >Test:out.txt %s %s %s\n" % ("Test:ffs.mod" if side == "ours" else "Test:" + os.path.basename(REF32) if new else "rom", src, " ".join(groups))
     t = b.boot(ROM, name, run, files, 900, prepare=plain, done=("out.txt", "\nended"), limit=int(os.environ.get("LIMIT", "50")))
     p = os.path.join(t, "out.txt")
     return t, open(p, encoding="latin1").read() if os.path.exists(p) else "(nothing)\n"
@@ -64,10 +66,10 @@ def main():
     types = [x for x in a if x[0] != ":"] or list("012345")
     groups = [x[1:].replace("_", " ") for x in a if x[0] == ":"] or GROUPS
     if groups == ["write"]:
-        groups = WRITE[:8] + ["repair 0", "repair 1", "repair 2"] + ["rndw 1", "rndw 2", "rndw 3", "watched 1", "watched 2"] + EXPECT
+        groups = WRITE[:9] + ["repair 0", "repair 1", "repair 2"] + ["rndw 1", "rndw 2", "rndw 3", "watched 1", "watched 2"] + EXPECT
     with cf.ThreadPoolExecutor(8) as ex:
         if mode == "make":
-            for n, (t, x) in zip(types, ex.map(lambda n: one("ref", "DOS" + n, ["make"]), types)):
+            for n, (t, x) in zip(types, ex.map(lambda n: one("ref", "DOS" + n, ["make", "longs"] if n in "67" else ["make"]), types)):
                 f = os.path.join(t, "DOS%s.adf" % n)
                 print("DOS%s: %s" % (n, x.strip().replace("\n", " | ")[:600]))
                 if os.path.exists(f):
@@ -76,7 +78,7 @@ def main():
         nm = lambda g: g.replace(" ", "")
         jobs = [(n, g) for n in types for g in groups]
         img = lambda n: os.path.join(OUT, "DOS%s.adf" % n)
-        refname = lambda j: os.path.join(OUT, "ref-%s-%s.txt" % (j[0], j[1].replace(" ", "")))
+        refname = lambda j: os.path.join(OUT, "ref%s-%s-%s.txt" % ("47" if os.environ.get("NEW") else "", j[0], j[1].replace(" ", "")))
 
         def ref(j):                     # 3.1 is asked again only when the program or the disk is another one
             f = refname(j)

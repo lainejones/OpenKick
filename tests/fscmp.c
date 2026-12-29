@@ -112,6 +112,19 @@ static void make(void)
     P(ACTION_MAKE_LINK, 0, bstr("soft1"), (LONG)"Dir1/one", 1); res("soft link"); P(ACTION_MAKE_LINK, 0, bstr("Dir1/soft2"), (LONG)"size1024", 1); res("soft link"); P(ACTION_MAKE_LINK, 0, bstr("softdir"), (LONG)"Dir1/Sub", 1); res("soft link");
     stamp("Dir1/Sub"); stamp("Dir1"); stamp("Many"); stamp("Empty"); stamp("hard1");
 }
+/* long names, DOS\6 and DOS\7: a name of n characters that starts with c, and a comment of so many */
+static const char *longn(int c, int n) { static char s[4][140]; static int k; char *p = s[k = k + 1 & 3]; int i; for (i = 0; i < n; i++) p[i] = 'a' + (i * 7 + c) % 26; p[n] = 0; if (n) p[0] = c; return p; }
+static void note(const char *n, int l) { P(ACTION_SET_COMMENT, 0, 0, bstr(n), bstr(longn('c', l))); printf("comment of %d for %d: %ld/%ld\n", l, (int)strlen(n), r1, r2); }
+static void longs(void)
+{
+    static const UBYTE nl[] = { 29, 30, 31, 32, 33, 50, 71, 72, 73, 80, 100, 106, 107, 108, 120 }, cl[] = { 0, 1, 2, 3, 4, 5, 6, 10, 32, 33, 60, 79 }; int i, k; BPTR l; char s[300];
+    for (i = 0; i < 15; i++) { printf("name of %d\n", nl[i]); mk(longn('A' + i, nl[i]), 700 + i, i); }
+    for (i = 0; i < 12; i++) { mk(longn('a' + i, 107 - cl[i]), 30, i); note(longn('a' + i, 107 - cl[i]), cl[i]); mk(longn('n' + i, 110 - cl[i] > 107 ? 107 : 110 - cl[i]), 30, i); note(longn('n' + i, 110 - cl[i] > 107 ? 107 : 110 - cl[i]), cl[i]); }
+    if ((l = P(ACTION_CREATE_DIR, 0, bstr(longn('0', 100)), 0, 0))) unlock(l); res("drawer"); note(longn('0', 100), 79);
+    sprintf(s, "%s/%s", longn('0', 100), longn('1', 90)); mk(s, 40, 3); stamp(longn('0', 100));
+    mk("short", 5, 5); note("short", 79); if ((l = lock(0, "short", ACCESS_READ))) { P(ACTION_MAKE_LINK, 0, bstr(longn('2', 95)), l, 0); res("hard link"); unlock(l); } note(longn('2', 95), 40); stamp(longn('2', 95));
+    P(ACTION_MAKE_LINK, 0, bstr(longn('3', 95)), (LONG)"size1", 1); res("soft link"); (void)k;
+}
 static void info(void)
 {
     static struct InfoData i __attribute__((aligned(4))); int k; BPTR l = lock(0, "", ACCESS_READ); struct DosList *v;
@@ -317,6 +330,18 @@ static void attrs(void)
     l = lock(0, "B", -1); P(ACTION_SET_PROTECT, 0, 0, bstr("B"), 1); res("protect, locked"); P(ACTION_SET_COMMENT, 0, 0, bstr("B"), bstr("x")); res("comment, locked"); P(ACTION_SET_DATE, 0, 0, bstr("B"), (LONG)&d); res("date, locked"); unlock(l); d.ds_Minute = 5000; P(ACTION_SET_DATE, 0, 0, bstr("B"), (LONG)&d); res("odd date"); P(ACTION_SET_PROTECT, 0, 0, bstr("B"), 0x10); l = lock(0, "B", -2); P(ACTION_EXAMINE_OBJECT, l, MKBADDR(fib), 0, 0); show("  "); unlock(l); wr(ACTION_FINDUPDATE, "B", 5, 5, 1);
 }
 static void lnk(const char *n, const char *to, LONG soft) { BPTR l = 0; if (!soft && !(l = lock(0, to, -2))) { printf("no %s\n", to); return; } P(ACTION_MAKE_LINK, 0, bstr(n), soft ? (LONG)to : l, soft); printf("link \"%s\" to \"%s\" %ld: %ld err %ld\n", n, to, soft, r1, r2); unlock(l); }
+static void longw(void)         /* names and comments that grow and shrink past what fits together */
+{
+    static const UBYTE len[] = { 1, 30, 31, 60, 100, 106, 107, 31, 5, 106, 40 }, cl[] = { 0, 4, 5, 10, 11, 49, 50, 79 }; int i, k; char a[140], s[300];
+    for (k = 0; k < 8; k++) {
+        sprintf(a, "L%d", k); wr(1006, a, 30, 30, 1); note(a, cl[k]);
+        for (i = 0; i < 11; i++) { strcpy(s, longn('A' + k, len[i])); ren(a, s); strcpy(a, s); if (i == 6) note(a, cl[7 - k]); if (i == 8) note(a, cl[k]); }
+        if (k & 1) lnk(longn('p' + k, 90 + k), a, 0); note(longn('p' + k, 90 + k), cl[k]);
+        if (k & 2) { del(a); ren(longn('p' + k, 90 + k), longn('q' + k, 105)); }
+        if (k == 4) { dir(longn('5', 104)); note(longn('5', 104), 60); sprintf(s, "%s/%s", longn('5', 104), longn('6', 100)); ren(a, s); note(s, 79); }
+    }
+    del(longn('B', 40)); del(longn('5', 104)); for (i = 0; i < 12; i++) { del(longn('n' + i, 100)); del(longn('a' + i, 107)); }
+}
 static void links(void)
 {
     lnk("l1", "size100", 0); lnk("Dir1/l2", "size100", 0); lnk("l1", "size1", 0); lnk("size1", "size100", 0); lnk("nosuch/l", "size100", 0); lnk("l3", "l1", 0); lnk("l4", "hard1", 0); lnk("ld", "Dir1", 0); lnk("ld/in", "Dir1", 0); lnk("Dir1/Sub/up", "Dir1", 0); lnk("lr", "", 0); lnk("s1", "a/b/c", 1); lnk("s1", "x", 1); lnk("s2", "", 1); lnk("s3", "Work:some/where", 1); lnk("s4", "size1", 1); lnk("softdir/x", "size1", 1);
@@ -577,8 +602,8 @@ int main(int c, char **v)
     if (!strcmp(v[3], "start")) { ULONG k; for (k = 0; k < ios && k < 4000; k++) printf("  %d %ld at %ld\n", iolog[k].c, iolog[k].len, iolog[k].off >> 9); }
     for (i = 3; i < c; i++) {
         printf("== %s\n", v[i]); if (!strcmp(v[i], "io")) { logio = 1; continue; } ios = 0;
-        if (!strcmp(v[i], "make")) make(); if (!strcmp(v[i], "info")) info(); if (!strcmp(v[i], "walk")) walk(); if (!strcmp(v[i], "locate")) locate(); if (!strcmp(v[i], "read")) read_(); if (!strcmp(v[i], "exall")) exall(); if (!strcmp(v[i], "speed")) speed(); if (!strcmp(v[i], "w")) { nokey = TRUE; ((struct Process *)port->mp_SigTask)->pr_WindowPtr = (APTR)-1; DateStamp(&start_); } if (!strcmp(v[i], "save")) save(); if (!strcmp(v[i], "repair") && i + 1 < c) repair(atoi(v[++i])); if (!strcmp(v[i], "wspeed")) wspeed(); if (!strcmp(v[i], "swap")) swap(); if (!strcmp(v[i], "big")) big(); if (!strcmp(v[i], "snap") && i + 1 < c) { shadow = AllocMem(size, 0); CopyMem(disk, shadow, size); snapat = atoi(v[++i]); }
-        if (!strcmp(v[i], "files")) files(); if (!strcmp(v[i], "grow")) grow(); if (!strcmp(v[i], "dirs")) dirs(); if (!strcmp(v[i], "attrs")) attrs(); if (!strcmp(v[i], "links")) links(); if (!strcmp(v[i], "full")) full(); if (!strcmp(v[i], "label")) label(); if (!strcmp(v[i], "modes")) modes();
+        if (!strcmp(v[i], "make")) make(); if (!strcmp(v[i], "longs")) longs(); if (!strcmp(v[i], "info")) info(); if (!strcmp(v[i], "walk")) walk(); if (!strcmp(v[i], "locate")) locate(); if (!strcmp(v[i], "read")) read_(); if (!strcmp(v[i], "exall")) exall(); if (!strcmp(v[i], "speed")) speed(); if (!strcmp(v[i], "w")) { nokey = TRUE; ((struct Process *)port->mp_SigTask)->pr_WindowPtr = (APTR)-1; DateStamp(&start_); } if (!strcmp(v[i], "save")) save(); if (!strcmp(v[i], "repair") && i + 1 < c) repair(atoi(v[++i])); if (!strcmp(v[i], "wspeed")) wspeed(); if (!strcmp(v[i], "swap")) swap(); if (!strcmp(v[i], "big")) big(); if (!strcmp(v[i], "snap") && i + 1 < c) { shadow = AllocMem(size, 0); CopyMem(disk, shadow, size); snapat = atoi(v[++i]); }
+        if (!strcmp(v[i], "files")) files(); if (!strcmp(v[i], "grow")) grow(); if (!strcmp(v[i], "longw")) longw(); if (!strcmp(v[i], "dirs")) dirs(); if (!strcmp(v[i], "attrs")) attrs(); if (!strcmp(v[i], "links")) links(); if (!strcmp(v[i], "full")) full(); if (!strcmp(v[i], "label")) label(); if (!strcmp(v[i], "modes")) modes();
         if (!strcmp(v[i], "rndw") && i + 1 < c) rndwrite(atoi(v[++i]), 400, FALSE); if (!strcmp(v[i], "rndl") && i + 1 < c) rndwrite(atoi(v[++i]), 400, TRUE); if (!strcmp(v[i], "small")) small(); if (!strcmp(v[i], "states")) states(FALSE); if (!strcmp(v[i], "badroot")) badroot(); if (!strcmp(v[i], "held")) states(TRUE); if (!strcmp(v[i], "locks")) locks(); if (!strcmp(v[i], "odd")) odd();
         if (!strcmp(v[i], "lost")) lost(); if (!strcmp(v[i], "watched") && i + 1 < c) watched(atoi(v[++i]));
         if (!strcmp(v[i], "notify")) notify(); if (!strcmp(v[i], "notdisk")) notdisk(); if (!strcmp(v[i], "notkind")) notkind(); if (!strcmp(v[i], "records")) records();

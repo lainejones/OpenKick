@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The disk file system for OpenKick: DOS\0 to DOS\5 (OFS and FFS, international names, directory cache).
+/* The disk file system for OpenKick: DOS\0 to DOS\7 (OFS and FFS, international names, directory cache, long names).
  *
  * Answers like 3.1's `filesystem` 40.1 (tests/fscmp.c sends the same packets to both); docs/filesystem.md lists where it does not.
  * One process for each drive or partition; no global variables, this runs in the ROM.
@@ -32,11 +32,13 @@ extern const char k_dosname[];
 extern LONG k_hook(struct Hook *h, APTR object, APTR message);
 extern void k_changed(void);
 
-#define NAMELEN 30
+#define NAMELEN 30              /* of a disk; and of what is on it, but for DOS\6 and DOS\7: g->most */
+#define LONGLEN 106
 #define T_HEADER 2
 #define T_DATA 8                /* OFS */
 #define T_LIST 16
 #define T_DIRCACHE 33
+#define T_COMMENT 64            /* long names: a comment that does not fit behind the name. Long word 2: whose, BSTR from 6 on */
 
 /* ---- blocks, as long words; the fields at the end are counted from there ---- */
 #define B_TYPE 0
@@ -62,6 +64,11 @@ extern void k_changed(void);
 #define E_PARENT 3
 #define E_EXT 2                 /* file: next list; drawer: directory cache */
 #define E_SEC 1
+/* DOS\6 and DOS\7, not the root: name and comment, two BSTRs, share 112 bytes, and the date has moved */
+#define L_BOTH 46
+#define L_BYTES 112
+#define L_NOTE 18               /* the block with the comment */
+#define L_DATE 15
 
 struct Buf {                    /* one block of the disk in memory */
     struct Buf *next, *prev;    /* the one used last is first */
@@ -145,7 +152,7 @@ struct G {
     LONG err;
     ULONG type;                                 /* DOS\n, or what else the drive holds */
     LONG used;                                  /* blocks in use, -1: not counted yet */
-    BOOL ok, ffs, intl, cached, foreign;        /* foreign: a disk, but none of ours */ LONG inhibit;
+    BOOL ok, ffs, intl, cached, lng, foreign; LONG most;        /* foreign: a disk, but none of ours */ LONG inhibit;
     ULONG *ahead, aheadat, aheadn;              /* blocks of a file that is read in small pieces, on store */
     ULONG *stage, stageat, stagen; UBYTE staged[STAGE];     /* blocks from stageat on, those marked are here; what is missing between them is in the buffers */
     LONG nbufs; struct Buf *head, *tail, *hash[HASH];
@@ -470,6 +477,7 @@ static ULONG *good(struct G *g, ULONG block, ULONG type)
 
 /* ---- names ---- */
 
+static UBYTE *nameof(struct G *g, ULONG *b) { return (UBYTE *)&E(b, g->lng && E(b, E_SEC) != ST_ROOT ? L_BOTH : E_NAME); }
 static UBYTE up(struct G *g, UBYTE c)
 {
     if (c >= 'a' && c <= 'z') return c - 32;
@@ -492,11 +500,12 @@ static ULONG *find(struct G *g, ULONG *d, const UBYTE *s, LONG n)
     ULONG k = d[B_TABLE + hashof(g, s, n)], max = g->total; ULONG *b;
     for (; k && max--; k = E(b, E_CHAIN)) {
         if (!(b = header(g, k))) return 0;
-        if (equal(g, (UBYTE *)&E(b, E_NAME), s, n)) return b;
+        if (equal(g, nameof(g, b), s, n)) return b;
     }
     NONE(ERROR_OBJECT_NOT_FOUND);
 }
 
+static ULONG *dateof(struct G *g, ULONG *b) { return &E(b, g->lng && E(b, E_SEC) != ST_ROOT ? L_DATE : E_DATE); }
 struct Path { const UBYTE *rest; LONG left; ULONG dir; };       /* at a soft link: what comes after it, and the drawer that it lies in */
 
 /* the object that a name means, seen from block key */
@@ -520,7 +529,7 @@ static ULONG *walkto(struct G *g, ULONG key, const UBYTE *s, LONG n, struct Path
         if ((LONG)E(b, E_SEC) < 0) NONE(ERROR_OBJECT_WRONG_TYPE);
         for (i = 0; i < n && s[i] != '/'; i++);
         key = E(b, E_SEC) == ST_ROOT ? g->root : b[B_KEY];
-        if (!(b = find(g, b, s, i > NAMELEN ? NAMELEN : i))) return 0;
+        if (!(b = find(g, b, s, i > g->most ? g->most : i))) return 0;
         s += i; n -= i;
         if (E(b, E_SEC) == ST_SOFTLINK) { if (p) { p->rest = s; p->left = n; p->dir = key; return b; } NONE(ERROR_IS_SOFT_LINK); }
         if (E(b, E_SEC) == ST_LINKDIR || E(b, E_SEC) == (ULONG)ST_LINKFILE) if (!(b = header(g, E(b, E_REAL)))) return 0;
@@ -637,13 +646,17 @@ static void entry(struct G *g, ULONG *b, struct Entry *e)
 {
     LONG t = E(b, E_SEC); BOOL file = t == ST_FILE || t == ST_LINKFILE;
     e->type = t == ST_ROOT ? ST_USERDIR : t; e->key = keyof_(g, b); e->size = file ? E(b, E_SIZE) : 0; e->owner = E(b, E_OWNER); e->prot = t == ST_ROOT ? 0 : E(b, E_PROT);
+    copy(e->date, dateof(g, b), 12); e->name = nameof(g, b);
     e->comment = t == ST_ROOT ? nothing : (UBYTE *)&E(b, E_COMMENT);
-    copy(e->date, &E(b, E_DATE), 12); e->name = (UBYTE *)&E(b, E_NAME);
+    if (g->lng && t != ST_ROOT) {
+        ULONG k = E(b, L_NOTE), *c; e->comment = nothing;
+        if (k) { if ((c = good(g, k, T_COMMENT))) e->comment = (UBYTE *)(c + 6); } else if (*e->name <= L_BYTES - 2) e->comment = e->name + 1 + *e->name;
+    }
 }
 /* a hard link shows size and date of what it stands for */
 static BOOL linked(struct G *g, ULONG *b, struct Entry *e)
 {
-    if (e->type == ST_LINKFILE || e->type == ST_LINKDIR) { ULONG *r = header(g, E(b, E_REAL)); if (!r) return FALSE; if (e->type < 0) e->size = E(r, E_SIZE); copy(e->date, &E(r, E_DATE), 12); }
+    if (e->type == ST_LINKFILE || e->type == ST_LINKDIR) { ULONG *r = header(g, E(b, E_REAL)); if (!r) return FALSE; if (e->type < 0) e->size = E(r, E_SIZE); copy(e->date, dateof(g, r), 12); }
     return TRUE;
 }
 static ULONG blocks(struct G *g, ULONG size)
@@ -655,7 +668,7 @@ static void fillfib(struct G *g, BPTR f, struct Entry *e)
 {
     struct FileInfoBlock *fib = BADDR(f);
     fib->fib_DiskKey = e->key; fib->fib_DirEntryType = fib->fib_EntryType = e->type; fib->fib_Protection = e->prot; fib->fib_Size = e->size; fib->fib_NumBlocks = blocks(g, e->size);
-    copy(&fib->fib_Date, e->date, 12); bstring(fib->fib_FileName, e->name, NAMELEN); bstring(fib->fib_Comment, e->comment, 79); copy(&fib->fib_OwnerUID, &e->owner, 4);
+    copy(&fib->fib_Date, e->date, 12); bstring(fib->fib_FileName, e->name, g->most); bstring(fib->fib_Comment, e->comment, 79); copy(&fib->fib_OwnerUID, &e->owner, 4);
 }
 
 /* ---- listing ---- */
@@ -1095,6 +1108,7 @@ static void say(struct G *g, UWORD k)
     e->ie_NextEvent = 0; e->ie_Class = k ? IECLASS_DISKINSERTED : IECLASS_DISKREMOVED; e->ie_SubClass = 0; e->ie_Code = e->ie_Qualifier = 0; e->ie_EventAddress = 0;
     io->io_Command = IND_WRITEEVENT; io->io_Flags = 0; io->io_Data = e; io->io_Length = sizeof(*e); SendIO((struct IORequest *)io);
 }
+static void kind(struct G *g, ULONG t) { g->ffs = t & 1; g->payload = g->ffs ? g->size : g->size - 24; t &= 7; g->intl = t >= 2; g->cached = t == 4 || t == 5; g->lng = t >= 6; g->most = g->lng ? LONGLEN : NAMELEN; }
 static void mount(struct G *g)
 {
     ULONG *b, t; UBYTE name[34]; struct DeviceList *v;
@@ -1108,8 +1122,8 @@ static void mount(struct G *g)
     unhash(g, g->tail); t = g->tail->data[0];
     if (!t || t == (ULONG)ID_NO_DISK_PRESENT) t = ID_NOT_REALLY_DOS;       /* empty; ~0 is flash memory nobody has written to: 3.1 takes it for "no disk" and cannot format the card */
     g->type = t; g->foreign = TRUE; g->ffs = t & 1; g->payload = g->ffs ? g->size : g->size - 24;
-    if ((t & ~7) != ID_DOS_DISK || (t & 7) > 5) goto done;
-    g->type = ID_NOT_REALLY_DOS; g->intl = (t & 7) >= 2; g->cached = (t & 7) >= 4;
+    if ((t & ~7) != ID_DOS_DISK) goto done;
+    g->type = ID_NOT_REALLY_DOS; kind(g, t);
     g->ok = TRUE;
     /* games have a boot block and nothing more: not a DOS disk, and no question about it */
     g->quiet = TRUE; b = header(g, g->root); g->quiet = FALSE; if (!b || E(b, E_SEC) != ST_ROOT) { g->ok = FALSE; goto done; }
@@ -1297,14 +1311,14 @@ static BOOL dated(struct G *g, ULONG key)
 {
     ULONG *b = header(g, key);
     if (!b) return FALSE;
-    DateStamp((struct DateStamp *)&E(b, E_DATE)); touch(g, b, SUM);
+    DateStamp((struct DateStamp *)dateof(g, b)); touch(g, b, SUM);
     return cached(g, key);
 }
 static BOOL sync(struct G *g, struct Held *n)
 {
     ULONG *b = header(g, n->key);
     if (!b) return FALSE;
-    E(b, E_SIZE) = n->size; E(b, E_PROT) &= ~FIBF_ARCHIVE; DateStamp((struct DateStamp *)&E(b, E_DATE)); touch(g, b, SUM); n->changed = FALSE;
+    E(b, E_SIZE) = n->size; E(b, E_PROT) &= ~FIBF_ARCHIVE; DateStamp((struct DateStamp *)dateof(g, b)); touch(g, b, SUM); n->changed = FALSE;
     return cached(g, n->key);
 }
 /* a header that has its name comes into a drawer: the chains go by block numbers */
@@ -1312,7 +1326,7 @@ static BOOL chainin(struct G *g, ULONG dir, ULONG key)
 {
     ULONG *b, h, next, prev = 0;
     if (!(b = header(g, key))) return FALSE;
-    h = B_TABLE + hashof(g, (UBYTE *)&E(b, E_NAME) + 1, *(UBYTE *)&E(b, E_NAME));
+    h = B_TABLE + hashof(g, nameof(g, b) + 1, *nameof(g, b));
     if (!(b = header(g, dir))) return FALSE;
     for (next = b[h]; next && next < key; prev = next, next = E(b, E_CHAIN)) if (!(b = header(g, next))) return FALSE;
     if (!(b = header(g, key))) return FALSE;
@@ -1327,7 +1341,7 @@ static BOOL chainout(struct G *g, ULONG key)
 {
     ULONG *b, h, at, next, dir, prev = 0; BPTR p; struct Lock *l;
     if (!(b = header(g, key))) return FALSE;
-    h = hashof(g, (UBYTE *)&E(b, E_NAME) + 1, *(UBYTE *)&E(b, E_NAME)); next = E(b, E_CHAIN); dir = E(b, E_PARENT);
+    h = hashof(g, nameof(g, b) + 1, *nameof(g, b)); next = E(b, E_CHAIN); dir = E(b, E_PARENT);
     if (!(b = header(g, dir))) return FALSE;
     for (at = b[B_TABLE + h]; at != key; prev = at, at = E(b, E_CHAIN)) { if (!at) FAIL(ERROR_NOT_A_DOS_DISK); if (!(b = header(g, at))) return FALSE; }
     if (prev) E(b, E_CHAIN) = next; else b[B_TABLE + h] = next;
@@ -1343,7 +1357,7 @@ static BOOL split(struct G *g, BPTR lock, BPTR name, struct Leaf *l)
     for (m = n; m && s[m - 1] != '/'; m--);
     if (!(b = walkto(g, lockkey(g, lock), s, m, 0))) return FALSE;
     if ((LONG)E(b, E_SEC) < 0) FAIL(ERROR_OBJECT_WRONG_TYPE);
-    l->dir = keyof_(g, b); l->s = s + m; l->n = n - m > NAMELEN ? NAMELEN : n - m;
+    l->dir = keyof_(g, b); l->s = s + m; l->n = n - m > g->most ? g->most : n - m;
     return TRUE;
 }
 static BOOL badname(const UBYTE *s, LONG n) { while (n--) if (*s == ':' || *s++ == '/') return TRUE; return FALSE; }
@@ -1356,7 +1370,33 @@ static BOOL vacant(struct G *g, BPTR lock, BPTR name, struct Leaf *l)
     if (badname(l->s, l->n)) FAIL(ERROR_INVALID_COMPONENT_NAME);
     return TRUE;
 }
-static void setname(struct G *g, ULONG *b, const UBYTE *s, LONG n) { UBYTE *d = (UBYTE *)&E(b, E_NAME); LONG i; for (i = 0; i < 32; i++) d[i] = 0; d[0] = n; copy(d + 1, s, n); }
+/* long names: the comment stays behind the new name if it fits there; if not it must have its block already (note()) */
+static void setname(struct G *g, ULONG *b, const UBYTE *s, LONG n)
+{
+    UBYTE *d = nameof(g, b), c[82]; LONG i, max = 32; c[0] = 0;
+    if (g->lng && E(b, E_SEC) != ST_ROOT) { max = L_BYTES; if (!E(b, L_NOTE)) bstring(c, d + 1 + *d, 79); if (n + c[0] + 2 > max) c[0] = 0; }
+    for (i = 0; i < max; i++) d[i] = 0;
+    d[0] = n; copy(d + 1, s, n); if (max > 32) copy(d + 1 + n, c, c[0] + 1);
+}
+/* long names: a comment for an entry with a name of n characters, in the block that it needs then, or in none. The name stays */
+static BOOL note(struct G *g, ULONG key, LONG n, const UBYTE *s)
+{
+    ULONG *b, k, got; UBYTE *d; LONG i, cl = *s; UBYTE c[80];
+    copy(c, s, cl + 1);
+    if (!(b = header(g, key))) return FALSE;
+    k = E(b, L_NOTE);
+    if (n + cl + 2 > L_BYTES) {
+        if (k) { if (!(b = good(g, k, T_COMMENT))) return FALSE; for (i = 0; i < 80; i++) ((UBYTE *)(b + 6))[i] = 0; }
+        else if (!(k = take(g, 1, &got)) || !(b = fresh(g, k, T_COMMENT))) return FALSE;
+        b[2] = key; copy(b + 6, c, cl + 1); touch(g, b, SUM);
+        cl = 0; got = k; k = 0;
+    } else got = 0;
+    if (!(b = header(g, key))) return FALSE;
+    d = nameof(g, b); d += 1 + *d; for (i = *nameof(g, b) + 1; i < L_BYTES; i++) *d++ = 0;
+    E(b, L_NOTE) = got; if (cl) copy(nameof(g, b) + 1 + *nameof(g, b), c, cl + 1);
+    touch(g, b, SUM);
+    return !k || give(g, k);
+}
 /* a new entry; its block, or 0 */
 static ULONG make(struct G *g, struct Leaf *l, LONG sec)
 {
@@ -1368,7 +1408,7 @@ static ULONG make(struct G *g, struct Leaf *l, LONG sec)
         b[2] = key; touch(g, b, SUM | NEW);
     }
     if (!(b = fresh(g, key, T_HEADER))) return 0;
-    E(b, E_SEC) = sec; E(b, E_EXT) = cache; DateStamp((struct DateStamp *)&E(b, E_DATE)); setname(g, b, l->s, l->n); touch(g, b, SUM);
+    E(b, E_SEC) = sec; E(b, E_EXT) = cache; DateStamp((struct DateStamp *)dateof(g, b)); setname(g, b, l->s, l->n); touch(g, b, SUM);
     if (!chainin(g, l->dir, key)) return 0;
     if (sec == ST_FILE) g->names = 1; else { g->names = 2; changed(g, key, l->dir); }           /* a new file is told of when it is closed */
     return key;
@@ -1566,24 +1606,27 @@ static LONG openwrite(struct G *g, LONG type, BPTR fh, BPTR lock, BPTR name)
 
 static LONG discard(struct G *g, BPTR lock, BPTR name)
 {
-    struct Leaf l; struct File f; struct Held h; ULONG *b, key, k, i, link, real; LONG sec;
+    struct Leaf l; struct File f; struct Held h; ULONG *b, key, k, i, link, real, text; LONG sec;
     if (!split(g, lock, name, &l)) return 0;
     if (!l.n) FAIL(ERROR_OBJECT_NOT_FOUND);
     if (!(b = header(g, l.dir)) || !(b = find(g, b, l.s, l.n))) return 0;
-    key = b[B_KEY]; sec = E(b, E_SEC); link = sec == ST_FILE || sec == ST_USERDIR ? E(b, E_LINK) : 0;
+    key = b[B_KEY]; sec = E(b, E_SEC); link = sec == ST_FILE || sec == ST_USERDIR ? E(b, E_LINK) : 0; text = g->lng ? E(b, L_NOTE) : 0;
     if (sec == ST_USERDIR) for (i = 0; i < g->table; i++) if (b[B_TABLE + i]) FAIL(ERROR_DIRECTORY_NOT_EMPTY);
     if (held(g, key)) FAIL(ERROR_OBJECT_IN_USE);
     if (E(b, E_PROT) & FIBF_DELETE) FAIL(ERROR_DELETE_PROTECTED);
     if (!begin(g)) return 0;
     changed(g, key, l.dir); g->names = 2;
+    if (text && !give(g, text)) return 0;
     if (link) {                 /* there are links to it: it takes the place of the first one, so its blocks can stay as they are */
         ULONG keep[E_OWNER], next, dir;
         if (!(b = header(g, link))) return 0;
         copy(keep, &E(b, E_OWNER), sizeof(keep)); next = E(b, E_LINK); dir = E(b, E_PARENT);
         if (!chainout(g, link) || !give(g, link) || !chainout(g, key) || !(b = header(g, key))) return 0;
 #define KEEP(n) keep[E_OWNER - (n)]
-        E(b, E_OWNER) = KEEP(E_OWNER); E(b, E_PROT) = KEEP(E_PROT); copy(&E(b, E_COMMENT), &KEEP(E_COMMENT), 80); copy(&E(b, E_NAME), &KEEP(E_NAME), 32); E(b, E_LINK) = next;
+        E(b, E_OWNER) = KEEP(E_OWNER); E(b, E_PROT) = KEEP(E_PROT); E(b, E_LINK) = next;
+        if (g->lng) { copy(&E(b, L_BOTH), &KEEP(L_BOTH), L_BYTES); text = E(b, L_NOTE) = KEEP(L_NOTE); } else { text = 0; copy(&E(b, E_COMMENT), &KEEP(E_COMMENT), 80); copy(&E(b, E_NAME), &KEEP(E_NAME), 32); }
         touch(g, b, SUM);
+        if (text) { if (!(b = good(g, text, T_COMMENT))) return 0; b[2] = key; touch(g, b, SUM); }
         return chainin(g, dir, key) ? DOSTRUE : 0;
     }
     if (sec == ST_LINKFILE || sec == ST_LINKDIR) {
@@ -1606,11 +1649,11 @@ static LONG discard(struct G *g, BPTR lock, BPTR name)
 }
 static LONG move(struct G *g, BPTR lock, BPTR name, BPTR lock2, BPTR name2)
 {
-    struct Leaf l, m; ULONG *b, key, k; LONG sec, cl; struct Held *n;
+    struct Leaf l, m; ULONG *b, key, k; LONG sec, cl; struct Held *n; UBYTE c[82];
     if (!split(g, lock, name, &l)) return 0;
     if (!l.n) FAIL(ERROR_OBJECT_NOT_FOUND);
     if (!(b = header(g, l.dir)) || !(b = find(g, b, l.s, l.n))) return 0;
-    key = b[B_KEY]; sec = E(b, E_SEC); cl = *(UBYTE *)&E(b, E_COMMENT);
+    key = b[B_KEY]; sec = E(b, E_SEC); { struct Entry e; entry(g, b, &e); bstring(c, e.comment, 79); cl = c[0]; }
     if (!split(g, lock2, name2, &m)) return 0;
     if (!m.n || badname(m.s, m.n)) FAIL(ERROR_INVALID_COMPONENT_NAME);
     if (!(b = header(g, m.dir))) return 0;
@@ -1618,25 +1661,26 @@ static LONG move(struct G *g, BPTR lock, BPTR name, BPTR lock2, BPTR name2)
     else if (g->err != ERROR_OBJECT_NOT_FOUND) return 0;
     if ((n = held(g, key)) && n->users < 0) FAIL(ERROR_OBJECT_IN_USE);
     if (sec == ST_USERDIR) for (k = m.dir; k != g->root; k = E(b, E_PARENT)) { if (k == key) FAIL(ERROR_OBJECT_IN_USE); if (!(b = header(g, k))) return 0; }
-    if (!begin(g) || g->cached && !space(g, m.dir, lenof(m.n, cl)) || !chainout(g, key) || !(b = header(g, key))) return 0;
-    setname(g, b, m.s, m.n); touch(g, b, SUM);
+    if (!begin(g) || g->cached && !space(g, m.dir, lenof(m.n, cl)) || g->lng && m.n + cl + 2 > L_BYTES && !note(g, key, m.n, c) || !chainout(g, key) || !(b = header(g, key))) return 0;
+    setname(g, b, m.s, m.n); touch(g, b, SUM); if (g->lng && E(b, L_NOTE) && !note(g, key, m.n, c)) return 0;
     changed(g, key, l.dir); changed(g, key, m.dir); g->names = 2;
     return chainin(g, m.dir, key) ? DOSTRUE : 0;
 }
 static LONG attribute(struct G *g, LONG t, BPTR lock, BPTR name, LONG v)
 {
-    ULONG *b, key; UBYTE *s = BADDR(v), *c; struct Held *n; LONG i;
-    if (!(b = walk(g, lockkey(g, lock), name, 0))) return 0;
+    ULONG *b, key; UBYTE *s = BADDR(v), *c; struct Held *n; LONG i; struct Leaf l;
+    if (g->lng && t == ACTION_SET_COMMENT && split(g, lock, name, &l) && l.n) { if (!(b = header(g, l.dir)) || !(b = find(g, b, l.s, l.n))) return 0; }    /* as 3.2: a link has its own */
+    else if (!(b = walk(g, lockkey(g, lock), name, 0))) return 0;
     if (E(b, E_SEC) == ST_ROOT) FAIL(ERROR_OBJECT_WRONG_TYPE);
     if (t == ACTION_SET_COMMENT && s[0] > 79) FAIL(ERROR_COMMENT_TOO_BIG);
     key = b[B_KEY];
     if ((n = held(g, key)) && n->users < 0) FAIL(ERROR_OBJECT_IN_USE);
-    if (!begin(g) || !(b = header(g, key)) || g->cached && t == ACTION_SET_COMMENT && !space(g, E(b, E_PARENT), lenof(*(UBYTE *)&E(b, E_NAME), s[0])) || !(b = header(g, key))) return 0;
+    if (!begin(g) || !(b = header(g, key)) || g->cached && t == ACTION_SET_COMMENT && !space(g, E(b, E_PARENT), lenof(*nameof(g, b), s[0])) || !(b = header(g, key))) return 0;
     switch (t) {
     case ACTION_SET_PROTECT: E(b, E_PROT) = v; break;
     case ACTION_SET_OWNER: E(b, E_OWNER) = v; break;
-    case ACTION_SET_DATE: copy(&E(b, E_DATE), (void *)v, 12); break;
-    case ACTION_SET_COMMENT: c = (UBYTE *)&E(b, E_COMMENT); for (i = 0; i < 80; i++) c[i] = i <= s[0] ? s[i] : 0; break;
+    case ACTION_SET_DATE: copy(dateof(g, b), (void *)v, 12); break;
+    case ACTION_SET_COMMENT: if (g->lng) { if (!note(g, key, *nameof(g, b), s) || !(b = header(g, key))) return 0; break; } c = (UBYTE *)&E(b, E_COMMENT); for (i = 0; i < 80; i++) c[i] = i <= s[0] ? s[i] : 0; break;
     }
     touch(g, b, SUM); changed(g, key, 0);
     if (!cached(g, key)) return 0;
@@ -1675,13 +1719,12 @@ static LONG relabel(struct G *g, UBYTE *s)
     if (AttemptLockDosList(LDF_VOLUMES | LDF_WRITE)) { FreeDosEntry(n); UnLockDosList(LDF_VOLUMES | LDF_WRITE); }
     return dated(g, g->root) ? DOSTRUE : 0;
 }
-static void kind(struct G *g, ULONG t) { g->ffs = t & 1; g->payload = g->ffs ? g->size : g->size - 24; g->intl = (t & 7) >= 2; g->cached = (t & 7) >= 4; }
 static LONG format(struct G *g, UBYTE *s, ULONG type)
 {
     ULONG n = g->total - g->reserved, pages = (n + PER - 1) / PER, *b, key = g->root + 1, first, ext = 0, last, p, i, at, used; BOOL ok;
     if (!g->inhibit) FAIL(ERROR_OBJECT_IN_USE);
     if (narrow(g)) FAIL(ERROR_DISK_WRITE_PROTECTED);
-    if (!s[0] || s[0] > NAMELEN || badname(s + 1, s[0]) || (type & ~7) != ID_DOS_DISK || (type & 7) > 5) FAIL(ERROR_INVALID_COMPONENT_NAME);
+    if (!s[0] || s[0] > NAMELEN || badname(s + 1, s[0]) || (type & ~7) != ID_DOS_DISK) FAIL(ERROR_INVALID_COMPONENT_NAME);
     forget(g); kind(g, type); g->lost = FALSE;
     if (!(b = fresh(g, 0, 0))) return 0;
     b[0] = type;
@@ -1779,7 +1822,7 @@ static BOOL steps(struct G *g)
         while (g->cslot < g->table && !b[B_TABLE + g->cslot]) g->cslot++;
         if (g->cslot < g->table) g->ckey = b[B_TABLE + g->cslot];
         else if (g->cdir != g->root) {
-            g->cslot = hashof(g, (UBYTE *)&E(b, E_NAME) + 1, *(UBYTE *)&E(b, E_NAME)); g->ckey = E(b, E_CHAIN); g->cdir = E(b, E_PARENT);
+            g->cslot = hashof(g, nameof(g, b) + 1, *nameof(g, b)); g->ckey = E(b, E_CHAIN); g->cdir = E(b, E_PARENT);
             if (!g->ckey) g->cslot++;
             return TRUE;
         } else if (g->recache) { g->recache = FALSE; return finish(g); }
@@ -1812,6 +1855,7 @@ static BOOL steps(struct G *g)
         return TRUE;
     }
     if (E(b, E_PARENT) != g->cdir) FAIL(ERROR_NOT_A_DOS_DISK);
+    if (g->lng && E(b, L_NOTE) && (!mark(g, E(b, L_NOTE)) || !(b = header(g, g->ckey)))) return FALSE;
     if (sec == ST_USERDIR) { g->cdir = g->ckey; g->cslot = g->ckey = 0; return markcache(g, g->cdir); }
     g->cfile = g->ckey; g->cblocks = 0;
     if (sec == ST_FILE) { if (!marktable(g, b)) return FALSE; g->clist = E(b, E_EXT); }

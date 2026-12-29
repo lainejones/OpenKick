@@ -36,7 +36,7 @@
     {"name": "cia.resource", "use": "ours"},
     {"name": "disk.resource", "use": "ours"},
     {"name": "trackdisk.device", "use": "ours"},
-    {"name": "battclock.resource", "use": "ours"},
+    {"name": "battclock.resource", "use": "ours", "place": "up"},
     {"name": "battmem.resource", "use": "ours"},
     {"name": "icon.library", "use": "ours"},
     {"name": "scsi.device", "use": "ours"},
