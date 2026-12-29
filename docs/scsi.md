@@ -131,3 +131,11 @@ A 512 KB file written by ours and read back is right.
 Again with a later image: ours 6,390 and 3,300 KB/s, single blocks 231 ms; the stock driver under Kickstart 3.2.3 2,950 and 1,850 KB/s, 364 ms. The sums of DH2: and DH3: are equal again.
 
 IDESCSI 48.11 differs from the 48.10 in the images only in its size: 48.10's small build no longer fitted a plain 3.1 ROM. Nothing changes for OpenKick.
+
+## A2000 with a TF536, and the A1200's own port
+
+`devspeed DH0`, A2000 (68030): 3.2.3 with its `scsi.device` 47.4 3,070 KB/s in 64 KB pieces, 1,370 in 4 KB pieces, single blocks 370 to 450 ms; OpenKick with 48.10 5,520, 3,150 and 213 ms.
+The sums of DH2: and DH3: are equal; DH1: is written to at every start.
+
+`tests/devraw.c` tries a drive without a file system, writing too (it puts back what was there). A1200 (68030), CF card on the motherboard's port, both under 3.2.3: 47.4 reads 2,690 and 2,170 KB/s, IDESCSI 48.11
+2,470 and 2,030; writing 2,000 and 1,560 against 2,050 and 1,600. With long-word moves IDESCSI does 2,720 and 2,210, writing 2,250 and 1,730. Not in use: a long write to this port froze an A1200 once.
