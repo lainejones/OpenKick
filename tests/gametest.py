@@ -66,7 +66,7 @@ def main(machine, rom31, ours, root, *names):
     with cf.ThreadPoolExecutor(8) as ex:
         jobs = []
         for n in names or sorted(os.listdir(root)):
-            disks = sorted(os.path.join(root, n, f) for f in os.listdir(os.path.join(root, n)))[:4]
+            disks = sorted(os.path.join(root, n, f) for f in os.listdir(os.path.join(root, n)) if f.lower().endswith(".adf"))[:4]
             jobs.append((n, ex.submit(start, machine, rom31, "31", n, disks), ex.submit(start, machine, ours, "ok", n, disks)))
         for n, x, y in jobs:
             sheet(machine, n, x.result(), y.result())

@@ -22,6 +22,7 @@ from a boot block and from the boot code of a board that does not exist (`tests/
   Answer 0: on to the address in `a0`, with all of the stack.
 - Nothing starts: the insert-disk screen. The drives are asked twice a second. A disk that is changed is tried, only that one. The screen says what is in the machine and which drives there are, so a
   hard disk that was not found can be seen, and "This disk does not start" when one did not.
+- Sprites are off while the picture is there: on an NTSC machine the pointer stood in its corner, black.
 - **The menu** comes with both mouse buttons held at the start. One page: the device to start from, devices off and on, Startup-Sequence, processor caches, PAL or NTSC, original, ECS or best graphics.
   A second page has the boards. By mouse, or the coloured letter, cursor keys, space (device off and on), Return, Esc (undo). `P` works blind when the monitor shows nothing.
 

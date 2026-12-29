@@ -19,7 +19,7 @@ static void picture(struct pic *p, const UBYTE *d, WORD x0, WORD y0, WORD w, WOR
 }
 void s_close(struct pic *p)
 {
-    WORD i; if (p->on) { LoadView(p->old); WaitTOF(); WaitTOF(); p->on = FALSE; } FreeVPortCopLists(&p->vp); if (p->v.LOFCprList) FreeCprList(p->v.LOFCprList); if (p->v.SHFCprList) FreeCprList(p->v.SHFCprList); p->v.LOFCprList = p->v.SHFCprList = NULL;
+    WORD i; if (p->on) { LoadView(p->old); WaitTOF(); *(volatile UWORD *)0xdff096 = 0x8020; WaitTOF(); p->on = FALSE; } FreeVPortCopLists(&p->vp); if (p->v.LOFCprList) FreeCprList(p->v.LOFCprList); if (p->v.SHFCprList) FreeCprList(p->v.SHFCprList); p->v.LOFCprList = p->v.SHFCprList = NULL;
     if (p->vp.ColorMap) FreeColorMap(p->vp.ColorMap); p->vp.ColorMap = NULL; for (i = 0; i < 4; i++) if (p->bm.Planes[i]) { FreeMem(p->bm.Planes[i], 16000); p->bm.Planes[i] = NULL; }
 }
 void s_font(struct pic *p)
@@ -45,7 +45,9 @@ BOOL s_open(struct pic *p)
     p->vp.UCopIns = s_sky(p, 0);
     if (MakeVPort(&p->v, &p->vp) || MrgCop(&p->v)) goto fail;
     picture(p, pic_emblem, 40, 28, 112, 54); s_word(p, 160, 38); s_text(p, 160, 86, QUIET, "A free Kickstart for the Amiga", 0);
-    p->old = p->gfx->ActiView; LoadView(&p->v); WaitTOF(); p->on = TRUE; return TRUE;
+    p->old = p->gfx->ActiView; LoadView(&p->v); WaitTOF(); *(volatile UWORD *)0xdff096 = 0x20;
+    for (i = 0; i < 8; i++) *(volatile ULONG *)(0xdff144 + 8 * i) = 0;     /* no sprites: with 200 lines the pointer stood in the corner, black */
+    p->on = TRUE; return TRUE;
 fail: s_close(p); return FALSE;
 }
 void s_disk(struct pic *p) { s_boxes(p, box_drive, sizeof(box_drive), DX, DY); s_boxes(p, box_disk, sizeof(box_disk), DX + 24, DY + 26); }

@@ -356,6 +356,7 @@ Runs in the emulator as the only exchanged module of 3.1's ROM (A4000, A1200 wit
 Found only by running as the ROM's own library:
 
 - Long horizontal lines (`blitfast.S`) destroyed a4, so `Draw` unlocked a layer that was none: the machine stood still after a drawer was opened. `tests/gfxkeep.c` now checks after every drawing call that registers, stack, layer locks and blitter are as they should be.
+- PAL or NTSC: the ID in VPOSR, but where it gives no ECS chip and no NTSC the lines of a frame are counted, as an Agnus of the A1000 has no ID. Before that an NTSC A500 with OCS (Copperline's) got screens of 256 lines, cut off at the bottom. timer.device takes its clock from the same answer.
 - The monitor files (DblPAL, DblNTSC, NTSC, PAL) use the start's own `MonitorSpec`, `REQUEST_SPECIAL` and the fields of a display record more closely than any test had: first values of a `SpecialMonitor`, record sizes, bits per colour, overscan limits.
 - A dual playfield without its second half (no second `RasInfo`, or one without a bitmap) was refused by `MakeVPort`. 3.1 shows the first half and leaves the dual bit set; that is how a screen in such a mode is opened. Now the same.
 - Doubled sprite lines went by the monitor alone; see `ScanDoubledSprites` above.

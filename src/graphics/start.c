@@ -18,7 +18,7 @@
 #define NTSCCHIP 0x10           /* in the high byte of vposr */
 struct ExtendedNode *g_GfxNew(register ULONG type R(d0), register struct GfxBase *GfxBase R(a6));
 LONG g_initmonitor(register struct MonitorSpec *m R(a0), register ULONG flags R(d0));
-void g_frameint(void); void g_beamint(void); void g_blitint(void);
+LONG g_VBeamPos(void); void g_frameint(void); void g_beamint(void); void g_blitint(void);
 static void list(struct List *l) { l->lh_Head = (struct Node *)&l->lh_Tail; l->lh_Tail = NULL; l->lh_TailPred = (struct Node *)&l->lh_Head; }
 static struct SignalSemaphore *semaphore(void) { struct SignalSemaphore *s = AllocVec(sizeof(*s), MEMF_PUBLIC | MEMF_CLEAR); if (s) InitSemaphore(s); return s; }
 static void server(struct Interrupt *i, void (*code)(void), const char *name, UWORD number, struct GfxBase *GfxBase, BYTE pri) { i->is_Node.ln_Type = NT_INTERRUPT; i->is_Node.ln_Pri = pri; i->is_Node.ln_Name = (char *)name; i->is_Data = GfxBase; i->is_Code = (void (*)())code; if (number) AddIntServer(number, i); }
@@ -41,10 +41,16 @@ static struct copinit *first(BOOL ecs)
 static const UBYTE shifts[] = { 0, 1, 1, 2 };
 /* what the first and the last fetch of a line are rounded to, by fetch mode */
 static const WORD masks[] = { -8, -16, -16, -32 }, stops[] = { 8, 8, 8, 8 };
+/* an ECS or AGA chip says which it is. The first Agnus of the A1000 says nothing, and 0 is PAL: so its lines are looked at, 263 at most in an NTSC frame. Two ends of a frame, so one whole frame at least (40 ms) */
+static BOOL ispal(void)
+{
+    UBYTE id = hw->vposr >> 8, ends = 0; LONG a, last = 0, n = 1000000; if (id & NTSCCHIP) return FALSE; if (id & 0x20) return TRUE;
+    while (ends < 2 && --n) { a = g_VBeamPos(); if (a >= 270) return TRUE; if (a < last) ends++; last = a; } return FALSE;
+}
 /* GfxBase is empty apart from its library node. FALSE: no memory. `run` FALSE leaves chips and interrupts alone */
 BOOL g_start(struct GfxBase *GfxBase, BOOL run)
 {
-    BOOL pal = !(hw->vposr >> 8 & NTSCCHIP); struct MonitorSpec *m;
+    BOOL pal = ispal(); struct MonitorSpec *m;
     /* AGA's modes are off until SetPatch asks for them, as in 3.1: a game from a floppy finds the chips as an older one left them */
     UBYTE have = g_chips(); GfxBase->ChipRevBits0 = have & (UBYTE)~(GFXF_AA_ALICE | GFXF_AA_LISA); GfxBase->WantChips = 0xff; GfxBase->DisplayFlags = TODA_SAFE | (pal ? PAL | REALLY_PAL : NTSC); list(&GfxBase->TextFonts); list(&GfxBase->BlitWaitQ); list(&GfxBase->TOF_WaitQ); list(&GfxBase->MonitorList); GfxBase->BlitLock = GfxBase->BlitNest = -1; GfxBase->blttl = (struct bltnode *)&GfxBase->blthd; GfxBase->bsblttl = (struct bltnode *)&GfxBase->bsblthd;
     if (!(GfxBase->ActiViewCprSemaphore = semaphore()) || !(GfxBase->MonitorListSemaphore = semaphore()) || !(GfxBase->LastChanceMemory = semaphore()) || !(GfxBase->HashTableSemaphore = semaphore()) || !(GfxBase->hash_table = AllocVec(8 * 4, MEMF_PUBLIC | MEMF_CLEAR)) || !(GfxBase->SimpleSprites = AllocVec(8 * 4, MEMF_PUBLIC | MEMF_CLEAR)) || !(GfxBase->copinit = first(have & GFXF_HR_DENISE)) || !(m = own(GfxBase, pal))) return FALSE;

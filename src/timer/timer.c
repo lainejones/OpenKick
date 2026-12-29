@@ -265,7 +265,8 @@ struct Library *t_init(register struct Dev *d REG(d0), register struct ExecBase 
     d->lib.lib_Node.ln_Type = NT_DEVICE; d->lib.lib_Node.ln_Name = (char *)t_name; d->lib.lib_Flags = LIBF_CHANGED | LIBF_SUMUSED;
     d->lib.lib_Version = 40; d->lib.lib_Revision = 102; d->lib.lib_IdString = (APTR)t_id;
     newlist(&d->ticks); newlist(&d->pictures); newlist(&d->until);
-    d->freq = hw->vposr & 0x1000 ? 715909 : 709379;     /* Agnus and Alice say whether they are for NTSC */
+    /* Agnus and Alice say whether they are for NTSC; the A1000's says nothing, and graphics has counted its lines by now */
+    d->freq = hw->vposr & 0x1000 || (!(hw->vposr & 0x2000) && SysBase->VBlankFrequency == 60) ? 715909 : 709379;
     sys->ex_EClockFrequency = d->freq;
     d->us = fraction(1000000 - d->freq, d->freq); d->tick = fraction(d->freq, 1000000);
     d->tb.is_Node.ln_Type = d->vb.is_Node.ln_Type = NT_INTERRUPT;
