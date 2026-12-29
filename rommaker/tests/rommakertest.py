@@ -131,7 +131,7 @@ b = rm.Build(new("A4000", modules=[{"name": "keymap.library", "use": "file", "fi
 expect("the wrong module for a place: error", ("error", "keymap.library: calls itself icon.library, 3.1's is keymap.library") in b.check())
 b = rm.Build(new("A2000", cpu="68000"), rom["A2000"], parts)
 expect("68000: nothing that needs a 68020", b.plain_code(b.row("utility.library"))[0] == okrom.hunk_read(os.path.join(parts, "utility.000"))[0]
-       if b.row("utility.library")["use"] == "ours" and rm.ours("scsi.device", "A2000", "68000")[0] == "scsi-4810g0.mod" else False)
+       if b.row("utility.library")["use"] == "ours" and rm.ours("scsi.device", "A2000", "68000")[0] == "scsi-4812g0.mod" else False)
 b = rm.Build(new("A4000", outputs=[{"format": "emulator"}], name="A4000.40.68"), rom["A4000"], parts)
 b.fit()
 stops("the ROM itself as the output file", "would be overwritten", rm.write_all, b, romdir, True, lambda x: None)

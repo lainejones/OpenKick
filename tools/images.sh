@@ -8,9 +8,9 @@ command -v m68k-amigaos-gcc >/dev/null || { echo "m68k-amigaos-gcc (amiga-gcc) i
 make $j all >/dev/null
 b() { make $j -C "$ide" "$@" >/dev/null; }
 pack() { python3 tools/packmod.py "$ide/$1/scsi.device" "$2" "$ide/$1/loader.hunk"; }
-b SMALL=1; pack out/small out/scsi-4810.mod
-b BOARD=GAYLE SMALL=1; pack out/gayle/small out/scsi-4810g.mod
-b BOARD=GAYLE SMALL=1 CPU=68000; pack out/gayle/small/68000 out/scsi-4810g0.mod
+b SMALL=1; pack out/small out/scsi-4812.mod
+b BOARD=GAYLE SMALL=1; pack out/gayle/small out/scsi-4812g.mod
+b BOARD=GAYLE SMALL=1 CPU=68000; pack out/gayle/small/68000 out/scsi-4812g0.mod
 mkdir -p "$d/parts"; cd rommaker
 for m in a500 a2000 a1200 a4000 cd32; do IDESCSI="$ide" python3 rommaker.py make recipes/$m.json "$d/parts" | grep -v "^note"; cp "$d/parts/$m.rom" "$d/OpenKick-$m.rom"; done
 ls -l "$d"/*.rom

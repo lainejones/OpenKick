@@ -79,9 +79,9 @@ every write. (Refused writes were no good: the file system asks with a requester
 
 `bash tools/images.sh` does all of this. The names `tools/release.sh` and the ROM maker look for, in IDESCSI and then here:
 
-    make SMALL=1                            python tools/packmod.py ../IDESCSI/out/small/scsi.device out/scsi-4810.mod                    A4000
-    make BOARD=GAYLE SMALL=1                python tools/packmod.py ../IDESCSI/out/gayle/small/scsi.device out/scsi-4810g.mod             A1200, A2000, CD32
-    make BOARD=GAYLE SMALL=1 CPU=68000      python tools/packmod.py ../IDESCSI/out/gayle/small/68000/scsi.device out/scsi-4810g0.mod      A500, A600 with a 68000
+    make SMALL=1                            python tools/packmod.py ../IDESCSI/out/small/scsi.device out/scsi-4812.mod                    A4000
+    make BOARD=GAYLE SMALL=1                python tools/packmod.py ../IDESCSI/out/gayle/small/scsi.device out/scsi-4812g.mod             A1200, A2000, CD32
+    make BOARD=GAYLE SMALL=1 CPU=68000      python tools/packmod.py ../IDESCSI/out/gayle/small/68000/scsi.device out/scsi-4812g0.mod      A500, A600 with a 68000
 
 To do: processor time while reading (ours polls); the interrupt ($DAC000/$DAE000); both ports at once; the TF4060's port, whose address the board is given at
 the start (its `ehide.device` is in the card's firmware and is the one that now and then misses the disk).
@@ -95,7 +95,7 @@ Copperline cannot test it: with host drawers it leaves scsi.device out, also the
 
 ## 48.10: every processor, and the copy loop
 
-- `make BOARD=GAYLE SMALL=1 CPU=68000` in IDESCSI: for an A600 as it was built (a500 image, `out/scsi-4810g0.mod`, 12,168 bytes). On a 68000 or 68010 Gayle is asked for first: an A500 or A2000 without a port is left alone.
+- `make BOARD=GAYLE SMALL=1 CPU=68000` in IDESCSI: for an A600 as it was built (a500 image, `out/scsi-4812g0.mod`, 12,272 bytes). On a 68000 or 68010 Gayle is asked for first: an A500 or A2000 without a port is left alone.
 - The CD32 image has it too: no module of 3.1 is left in any of the five images.
 - Buffers at odd addresses work on a 68000 as well (`tests/ideodd.c`).
 - The loop that moves a sector fits the cache of a 68020 or 68030 now. In 48.9 it was 256 instructions in a row, and on an A1200 without fast RAM that was slower than 3.1's driver.
@@ -131,6 +131,24 @@ A 512 KB file written by ours and read back is right.
 Again with a later image: ours 6,390 and 3,300 KB/s, single blocks 231 ms; the stock driver under Kickstart 3.2.3 2,950 and 1,850 KB/s, 364 ms. The sums of DH2: and DH3: are equal again.
 
 IDESCSI 48.11 differs from the 48.10 in the images only in its size: 48.10's small build no longer fitted a plain 3.1 ROM. Nothing changes for OpenKick.
+
+## 48.12: reading by the long word
+
+The images have 48.12. It reads a sector 32 bits at a time; writing stays at 16 bits, because long writes to the A1200's own port stopped a real machine.
+Real machines, reading, `devspeed`:
+
+| Machine and port | other driver, 64 KB / 4 KB pieces | 48.12 |
+|---|---|---|
+| A1200, TF1232 | `ehide.device` 1.2: 2,698 / 1,891 KB/s | **8,270 / 3,856 KB/s** |
+| CD32, TF330 | 40.4: 2,968 / 1,992 KB/s | **8,295 / 3,761 KB/s** |
+| A4000, own port | 47.4: 2,391 / 2,159 KB/s | 2,629 / 2,422 KB/s |
+
+- The other drivers ran under 3.2.3, 48.12 under OpenKick; on the A4000 both ran under 3.2.3. Under the same 3.2.3 the TF1232 reads 8,011 / 3,727 KB/s with 48.12.
+- Those two rows with the image in fast RAM (SoftKick). The same A1200 with the image in a KickSmash, so read from the board: 7,968 / 3,447 KB/s, single blocks
+  260 ms. With `OkMMU ON ROM` in the start file 8,159 / 3,831 KB/s and 203 ms.
+- All five images start with it on their machines (A4000, A1200, A2000, CD32, A500). In the emulator: 0 FAIL with a disk and with an empty port.
+- The A1200 image needs no `ehide.device` for the TF1230/TF1232. A SCSI board's driver that redirects units 0 and 1 of
+  `scsi.device` to the A1200's own port must stay out there: those units are the drives on the TF card now.
 
 ## A2000 with a TF536, and the A1200's own port
 
