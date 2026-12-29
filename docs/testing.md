@@ -93,6 +93,10 @@ What you did, what happened, and whether **the same thing works with a 3.1 ROM**
 
 `tests/whdquit.S` (`make out/whdquit.slave`) is the smallest "game": it takes the machine over for three seconds and quits. `WHDLoad whdquit.slave NoReq` twice in a row must come back twice. It hung a real 68060 machine once: see keyboard.device in `docs/input.md`.
 
+Real games: `WHDLoad GAME.slave Preload NoReq SplashDelay=0 TimeOut=750` ends by itself after 15 s (the number is in 1/50 s). Then look whether the disks, the network and `out/timalive` still work: the game may have
+taken the timers (`docs/timer.md`). With `NoReq` and a Kickstart file missing in `DEVS:Kickstarts` WHDLoad tries for ever, with 3.1 as well. If the machine stands still but has vertical blanks, start
+`Run >NIL: afterdump` before the game: 20 s later it says over the bus what waits for what (`tests/aftershow.py`).
+
 ## Licences
 
 OpenKick is under the MPL 2.0 (`LICENSE-MPL-2.0.txt`), source: this repository. The images contain `scsi.device` from IDESCSI, GPL-3.0 (`LICENSE-GPL-3.0.txt`), source: the IDESCSI project.

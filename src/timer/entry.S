@@ -25,7 +25,7 @@ _romtag:
 _t_name:
 	.asciz	"timer.device"
 _t_id:
-	.asciz	"timer 40.102 (1.1.2027) OpenKick\r\n"
+	.asciz	"timer 40.103 (1.1.2027) OpenKick\r\n"
 	.even
 
 inittab:

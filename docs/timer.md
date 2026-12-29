@@ -39,7 +39,6 @@ battclock.resource at the first `OpenDevice` that finds one.
 | `UNIT_WAITUNTIL`, many requests | order of the replies not that of their times | in order |
 | a finished request, not yet fetched from its port, is sent again | its owner's `GetMsg` then fetches other programs' requests | taken out of the port first, then queued |
 | a waiting request is sent again to another unit | the others in the list are lost, or it hangs | aborted, as with the same unit |
-| CIA-A's alarm interrupt (bit 2) | taken | free |
 | `GetSysTime` | 23 us (68030 in Copperline), 133 us (68000) | 55 us, 268 us: twice as slow |
 
 A request that is due within 40 ticks (56 us) of now comes up to that much late, and one that is due in the last 100 ticks before the 92 ms are over up to 140 us late. Usual lateness
@@ -105,3 +104,18 @@ A real A2000 (68030, NTSC) and A4000 (68060): `timagain`, all 48 cases as in the
 **40.102:** `timtest` with 68030, 68EC020 and 68000, `timagain`: the same as with 40.101. `timdrift` with requests of 1 ms and 0.3 ms, 8 s each, 68030, 68040, 68EC020, 68000: no tick lost.
 
 Not tested: a real 68000, days without a restart, programs that take CIA-A's timer B away.
+
+## After a game: the chip loses its interrupt mask
+
+WHDLoad gives CIA-A its interrupts back in two writes that follow each other directly: what cia.resource says is on, then what is off. **A real 8520 may forget the first of two such writes**, no emulator does
+(`tests/icrmask.c`, timer B of CIA-B): a 68060 in an A4000 lost it in 1500 of 1500 tries or in none, depending on what had been done just before, an accelerated A2000 (68030) nearly always, an A1200 (68030)
+never. The CD32 gives no usable answer, there even a single write fails this test.
+
+Until 40.102 the clock then stood still for good: timer B ran, its interrupt was off. The game had ended, but WHDLoad, the disks and the network waited for ever (a game with music from the CIA timer, on the A4000, every time).
+3.1 gets over it. 40.103 does, too:
+
+- 12 vertical blanks without an interrupt of the clock (one comes every 92 ms): what cia.resource says is on is switched on in the chip again. `timalive kill` tries it, in an emulator, too; 40.102 fails there.
+- cia.resource says the same as with 3.1: the alarm is held by timer.device, timer A's interrupt is on although anybody can have the timer. It was free before, which was meant well; but WHDLoad writes other
+  numbers then (8a, 15 for 8f, 10).
+
+Real A4000 (68060): that game three times in a row, nine other WHDLoad games once each: all start and come back.

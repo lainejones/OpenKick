@@ -32,7 +32,7 @@ struct Dev {
     UWORD set;                          /* system time was set */
     struct ExecBase *sys;
     struct Library *res;                /* ciaa.resource */
-    struct Interrupt tb, vb;
+    struct Interrupt tb, vb, held;      /* held: the alarm, see t_init */
     struct MinList ticks;               /* requests by E clock: tr_time holds the moment */
     struct MinList pictures;            /* the same, answered at a vertical blank */
     struct MinList until;               /* UNIT_WAITUNTIL: tr_time is system time */
@@ -49,9 +49,10 @@ struct Dev {
     ULONG tick;                         /* a microsecond is tick/2^32 ticks */
     T64 base;                           /* E clock when it was time; at most some seconds ago */
     ULONG gen;                          /* how often system time was set */
+    UWORD quiet;                        /* vertical blanks since the clock's last interrupt */
 };
-__asm("DEVSIZE = 190\n");
-const char size_check[sizeof(struct Dev) == 190 ? 1 : -1] __attribute__((unused, section(".text")));
+__asm("DEVSIZE = 214\n");
+const char size_check[sizeof(struct Dev) == 214 ? 1 : -1] __attribute__((unused, section(".text")));
 
 #define SysBase d->sys
 extern const char t_name[], t_id[];
@@ -67,6 +68,12 @@ static UBYTE seticr(struct Dev *d, UBYTE mask)
 {
     register ULONG d0 REG(d0) = mask; register APTR a6 REG(a6) = d->res;
     __asm volatile("jsr a6@(-24:W)" : "+r"(d0) : "r"(a6) : "d1", "a0", "a1", "cc", "memory");
+    return d0;
+}
+static UBYTE ableicr(struct Dev *d, UBYTE mask)
+{
+    register ULONG d0 REG(d0) = mask; register APTR a6 REG(a6) = d->res;
+    __asm volatile("jsr a6@(-18:W)" : "+r"(d0) : "r"(a6) : "d1", "a0", "a1", "cc", "memory");
     return d0;
 }
 static struct Interrupt *addicr(struct Dev *d, int bit, struct Interrupt *irq)
@@ -211,13 +218,14 @@ static void look(struct Dev *d)
         gap(d);
     } while (more);
 }
+static void t_held(void) { }
 static void t_tick(register struct Dev *d REG(a1))
 {
     ULONG n, part, gen; struct timeval t;
     Disable();
     seticr(d, CIAICRF_TB);                              /* the resource still has it on its list */
     add64(&d->now, 0, d->span);
-    d->span = LONGEST; d->seen = 0;
+    d->span = LONGEST; d->seen = 0; d->quiet = 0;
     gap(d);
     look(d);
     if (d->probe && d->now.lo > d->freq) {              /* a good second after the start: is the mains clock 50 or 60 Hz? */
@@ -236,6 +244,13 @@ static void t_tick(register struct Dev *d REG(a1))
 void t_vblank(register struct Dev *d REG(a1))
 {
     struct timerequest *io; T64 now; struct timeval t; ULONG gen; int more;
+    if (++d->quiet > 12) {                              /* one comes every 92 ms at least. The chip has lost it: a game had the machine, see t_init. What the resource says is on is on again */
+        d->quiet = 0;
+        Disable();
+        if (!(cia->ciacrb & CIACRBF_START)) cia->ciacrb = (cia->ciacrb & 0x80) | CIACRBF_START;
+        ableicr(d, 0x80 | ableicr(d, 0));
+        Enable();
+    }
     if (first(&d->pictures)) {
         Disable(); now = d->now; add64(&now, 0, passed(d)); gap(d);
         do {
@@ -263,7 +278,7 @@ struct Library *t_init(register struct Dev *d REG(d0), register struct ExecBase 
     if (!(res = OpenResource("ciaa.resource"))) return 0;
     d->res = res;
     d->lib.lib_Node.ln_Type = NT_DEVICE; d->lib.lib_Node.ln_Name = (char *)t_name; d->lib.lib_Flags = LIBF_CHANGED | LIBF_SUMUSED;
-    d->lib.lib_Version = 40; d->lib.lib_Revision = 102; d->lib.lib_IdString = (APTR)t_id;
+    d->lib.lib_Version = 40; d->lib.lib_Revision = 103; d->lib.lib_IdString = (APTR)t_id;
     newlist(&d->ticks); newlist(&d->pictures); newlist(&d->until);
     /* Agnus and Alice say whether they are for NTSC; the A1000's says nothing, and graphics has counted its lines by now */
     d->freq = hw->vposr & 0x1000 || (!(hw->vposr & 0x2000) && SysBase->VBlankFrequency == 60) ? 715909 : 709379;
@@ -284,6 +299,11 @@ struct Library *t_init(register struct Dev *d REG(d0), register struct ExecBase 
     seticr(d, CIAICRF_TB);
     cia->ciacrb = (cia->ciacrb & 0x80) | CIACRBF_LOAD | CIACRBF_START;
     Enable();
+    /* 3.1 holds the alarm, too, and has timer A's interrupt switched on, though anybody can have it; and that must be so: WHDLoad gives the chip its interrupts back as it finds them in
+     * cia.resource, with two writes, the ones that are on and then the ones that are off. A real 8520 may forget the first of two writes that close together (tests/icrmask.c), but
+     * less often with 8f and 10, which is what these two make of it. If it does, t_vblank helps */
+    d->held.is_Data = d; d->held.is_Code = (APTR)t_held; d->held.is_Node = d->tb.is_Node;
+    addicr(d, CIAICRB_ALRM, &d->held); ableicr(d, 0x80 | CIAICRF_TA);
     d->probe = 1; d->tod = cia->ciatodlow; sys->PowerSupplyFrequency = d->freq == 709379 ? 50 : 60;
     AddIntServer(INTB_VERTB, &d->vb);
     return &d->lib;
