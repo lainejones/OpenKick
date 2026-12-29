@@ -128,3 +128,6 @@ Rounds differ by less than 1 %.
 
 The same bytes: the sums over the start of DH2: and DH3: (20 MB each) are equal with both drivers. DH1: is written to at every start, its sum changes with one and the same driver too.
 A 512 KB file written by ours and read back is right.
+Again with a later image: ours 6,390 and 3,300 KB/s, single blocks 231 ms; the stock driver under Kickstart 3.2.3 2,950 and 1,850 KB/s, 364 ms. The sums of DH2: and DH3: are equal again.
+
+IDESCSI 48.11 differs from the 48.10 in the images only in its size: 48.10's small build no longer fitted a plain 3.1 ROM. Nothing changes for OpenKick.
