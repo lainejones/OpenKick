@@ -149,7 +149,7 @@ const char *m68k_bad(const U8 *code, int n, int at, int words)
 
 	if (words > 1 && (op & 0xFF80) == 0x4C00 && (x & 0x87F8) == 0x0400 && (op & 0x38) != 8)
 		return op & 0x40 ? "div.l, 64 bit dividend" : "mul.l, 64 bit product";
-	if (op == 0x0CFC || op == 0x0EFC)
+	if ((op == 0x0CFC || op == 0x0EFC) && words > 2 && !((x | word(code, n, at / 2 + 2)) & 0x0E38))      /* bits that are 0 in a real one */
 		return "cas2";
 	return 0;
 }

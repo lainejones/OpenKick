@@ -21,7 +21,7 @@ static LONG font(struct IntBase *ib, const struct fontset *f, ULONG n)
 {
     struct setup *s = &ib->set; struct TextFont *t, *old; WORD i; if (n < sizeof(*f) || !(t = OpenFont((struct TextAttr *)&f->ta))) return FALSE;
     if (f->which) { old = s->open; s->open = t; for (i = 0; i < sizeof(s->name) - 1 && f->ta.ta_Name[i]; i++) s->name[i] = f->ta.ta_Name[i]; s->name[i] = 0; s->font = f->ta; s->font.ta_Name = (STRPTR)s->name; if (old) CloseFont(old); }
-    else ib->gfx->DefaultFont = t;               /* windows and screens keep pointers to the old one */
+    else ib->deflt = ib->gfx->DefaultFont = t;               /* windows and screens keep pointers to the old one */
     return TRUE;
 }
 /* 3. where the picture begins, how large text and standard overscan are: counted in points of that mode, for all modes of its monitor */

@@ -229,9 +229,9 @@ LONG o_kernel(LONG num, LONG *a, ULONG *gv, struct DosLibrary *DOSBase)
     case 45: { LONG *to = BADDR(a[1]); s = (UBYTE *)p; r = *s; for (i = 0; i <= r; i++) to[i] = s[i]; return r; }
     case 46: UnLoadSeg(a[0]); bcplstop(0);
     case 47: Delay(a[0]); return 0;
-    case 48: { struct StandardPacket sp; struct MsgPort w; struct DosPacket *d = &sp.sp_Pkt;
+    case 48: { ULONG room[sizeof(struct StandardPacket) / 4 + 1]; struct StandardPacket *sp = (struct StandardPacket *)(((ULONG)room + 3) & ~3); struct MsgPort w; struct DosPacket *d = &sp->sp_Pkt;
         w.mp_Node.ln_Type = NT_MSGPORT; w.mp_Flags = PA_SIGNAL; w.mp_SigBit = SIGB_SINGLE; w.mp_SigTask = me; newlist(&w.mp_MsgList);
-        sp.sp_Msg.mn_Node.ln_Name = (char *)d; sp.sp_Msg.mn_Length = sizeof(sp); d->dp_Link = &sp.sp_Msg; d->dp_Type = a[2]; d->dp_Res1 = a[3]; d->dp_Res2 = a[4];      CopyMem(a + 5, &d->dp_Arg1, 28);           /* the Shell sees by dp_Res1 whether it is NewCLI or Run */
+        sp->sp_Msg.mn_Node.ln_Name = (char *)d; sp->sp_Msg.mn_Length = sizeof(*sp); d->dp_Link = &sp->sp_Msg; d->dp_Type = a[2]; d->dp_Res1 = a[3]; d->dp_Res2 = a[4];      CopyMem(a + 5, &d->dp_Arg1, 28);           /* the Shell sees by dp_Res1 whether it is NewCLI or Run */
         SendPkt(d, (struct MsgPort *)a[1], &w); while (!GetMsg(&w)) Wait(SIGF_SINGLE);
         SetIoErr(d->dp_Res2); return d->dp_Res1; }
     case 49: ReplyPkt((APTR)p, a[1], a[2]); return -1;

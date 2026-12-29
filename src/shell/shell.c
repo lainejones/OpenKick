@@ -392,7 +392,11 @@ static LONG run(struct Shell *b, char *name, char *args, LONG quoted)
     if (!colon) seg = resident(b, name);
     if (!seg) {
         BPTR *l; APTR w = b->me->pr_WindowPtr; WORD here;
-        how = disk(b, name); here = b->isdir;
+        if (b->owed) {                          /* Run waits: it must not wait for somebody to put in a disk as well */
+            b->me->pr_WindowPtr = (APTR)-1; how = disk(b, name); b->me->pr_WindowPtr = w;
+            if (how == BAD || how == NOWHERE && IoErr() && IoErr() != ERROR_OBJECT_NOT_FOUND) { loaded(b); b->isdir = 0; how = disk(b, name); }
+        } else how = disk(b, name);
+        here = b->isdir;
         if (!colon && how == NOWHERE) {
             b->me->pr_WindowPtr = (APTR)-1;
             for (l = BADDR(cli->cli_CommandDir); l && how == NOWHERE; l = BADDR(l[0])) { BPTR old = CurrentDir(l[1]); how = disk(b, name); CurrentDir(old); }

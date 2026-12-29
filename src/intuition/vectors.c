@@ -9,7 +9,7 @@ CALLS X(OpenIntuition, 0) X(Intuition, 0) X(none, 0) X(SetIPrefs, 0) X(libopen, 
 #define K(n, o) extern void i_k_##n(void);
 KEPT
 #undef K
-#define BASESIZE 800                            /* of struct IntBase; start.c looks whether it is enough */
+#define BASESIZE 3150                           /* as in 3.1. Ours are 800 at most, struct IntBase; start.c looks whether it is enough */
 #define LAST (0x33c / 6)
 /* a call that is not there, one of the private ones, gives 0 */
 static const F vectors[LAST + 1] = { [0 ... LAST - 1] = i_none, [0] = i_libopen, [1] = i_libclose, [0x1e / 6 - 1] = i_OpenIntuition, [0x24 / 6 - 1] = i_Intuition, [0x240 / 6 - 1] = i_SetIPrefs,

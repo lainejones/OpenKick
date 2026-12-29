@@ -89,8 +89,8 @@ struct Con {
 #define YM u->cu.cu_YMax
 #define CW u->cu.cu_XRSize
 #define CH u->cu.cu_YRSize
-#define PX(x) (u->cu.cu_XROrigin + (x) * CW)
-#define PY(y) (u->cu.cu_YROrigin + (y) * CH)
+#define PX(x) ((WORD)(u->cu.cu_XROrigin + (x) * CW))
+#define PY(y) ((WORD)(u->cu.cu_YROrigin + (y) * CH))
 #define SysBase d->sys
 #define GfxBase d->gfx
 #define IntuitionBase d->intui
@@ -259,7 +259,7 @@ static void shift(struct Con *u, UWORD y, WORD n)
     if (k == lines) wipe(u, PX(0), PY(y), u->cu.cu_XRExtant, u->cu.cu_YRExtant);
     else {
         u->drawn = 0xffff; SetABPenDrMd(&u->rp, u->clear, u->clear, JAM2);
-        ScrollRaster(&u->rp, 0, n > 0 ? k * CH : -k * CH, PX(0), PY(y), u->cu.cu_XRExtant, u->cu.cu_YRExtant); mend(u);
+        ScrollRaster(&u->rp, 0, (WORD)(n > 0 ? k * CH : -(k * CH)), PX(0), PY(y), u->cu.cu_XRExtant, u->cu.cu_YRExtant); mend(u);
     }
 }
 /* the page goes up because the cursor is at its end: the map keeps the first line */

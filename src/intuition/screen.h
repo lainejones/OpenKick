@@ -11,6 +11,7 @@
 struct scr {
     struct Screen s; struct DrawInfo di; UWORD pens[PENS + 1]; struct RasInfo ras, ras2; struct TextAttr font; struct ViewPortExtra *vpe; struct Rectangle clip; struct PubScreenNode *pub; struct scr *parent; /* below: how far under it */
     struct ExtGadget depth, bar; struct Image *img, *wimg[4]; /* wimg: its windows' depth, zoom, size, close */ ULONG id, monitor; WORD below; UBYTE beep, made, fixed, exclusive, tight, speed, lores, lines; /* the last three: pointers in it, i_speed(): how long a pixel is and one of 320 across, 1 = 140, 2 = 70, 3 = 35 ns; how many lines are one of 256, as a shift */
+    UBYTE plain; /* it has the font of the Workbench (SA_SysFont 1), its windows then have the default font */
 };
 #define SCR(s) ((struct scr *)(s))
 #define BEEPTICKS 7                             /* frames the background flashes */

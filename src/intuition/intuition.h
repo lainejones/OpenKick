@@ -21,7 +21,7 @@
 struct wbmode { ULONG id; UWORD w, h, depth, flags; };
 struct setup { struct wbmode mode; UWORD rgb[11][3], pens[2][12]; struct { UWORD patience; WORD drag; ULONG flags; UBYTE key[4]; } ctl; struct TextAttr font; struct TextFont *open; char name[32]; UBYTE haspens[2]; };
 struct IntBase { struct IntuitionBase pub; struct GfxBase *gfx; struct Library *utility; struct MinList classes; struct timeval dblclick;
-    struct Library *layers; struct SignalSemaphore lock; struct List pubs; struct PubScreenNode *defpub; ULONG monitor; UWORD pubmodes; struct Preferences prefs; Class *gadgets; struct inp *in; struct Library *keymap; struct MsgPort *wbport; struct ptr *ptr; UBYTE running, pad; struct setup set; struct Task *wbtask; };      /* tests/ourint.h has this too */
+    struct Library *layers; struct SignalSemaphore lock; struct List pubs; struct PubScreenNode *defpub; ULONG monitor; UWORD pubmodes; struct Preferences prefs; Class *gadgets; struct inp *in; struct Library *keymap; struct MsgPort *wbport; struct ptr *ptr; UBYTE running, pad; struct setup set; struct Task *wbtask; struct TextFont *deflt; };      /* tests/ourint.h has this too */
 #define GRAPHICS_BASE_NAME ib->gfx
 #define UTILITY_BASE_NAME ib->utility
 #define LAYERS_BASE_NAME ib->layers

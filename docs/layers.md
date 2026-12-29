@@ -1,6 +1,6 @@
 # layers.library
 
-`src/layers/` (`entry.S`, `layers.c`), 10,012 bytes against 3.1's 12,832. All 32 functions of 3.1's library, version 40.100. Tried on a real A4000. The V45 functions of 3.2 (`LayerOccluded`, `HideLayer`, `ShowLayer`, `SetLayerInfoBounds`) are not there.
+`src/layers/` (`entry.S`, `layers.c`), 10,036 bytes against 3.1's 12,832. All 32 functions of 3.1's library, version 40.100. Tried on a real A4000. The V45 functions of 3.2 (`LayerOccluded`, `HideLayer`, `ShowLayer`, `SetLayerInfoBounds`) are not there.
 
 ## How it works
 
@@ -8,7 +8,7 @@
 - Creating, deleting, moving, sizing and changing the order all go through `change()`. It works out the new lists of all layers concerned and takes all the memory first; only then the picture is touched: into the stores, on the screen, out of the stores, backfill, uncovered ground. With too little memory the call returns FALSE and nothing has changed.
 - Neighbouring rectangles become one, so there are fewer ClipRects than with 3.1.
 - With a clip region or between `BeginUpdate` and `EndUpdate` the list is a cut-out with stores of its own; the whole list waits in `Undamaged`.
-- `DoHookClipRects` also serves the parts of a super bitmap outside the window. graphics.library 3.1 draws `RectFill` through it.
+- `DoHookClipRects` also serves the parts of a super bitmap outside the window. graphics.library 3.1 draws `RectFill` through it. Without a rectangle it does the whole layer, as in 3.1: Picasso96 creates each layer at the back without filling, brings it to the front and fills it so. `tests/nullrect.c`.
 - graphics.library reaches this library through `gb_LayersBase`, and opening graphics.library while that is empty starts layers.library again. So the start only enters itself there; graphics.library is opened when something is first drawn.
 
 ## Different from 3.1

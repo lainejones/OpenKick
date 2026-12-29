@@ -167,6 +167,16 @@ struct Ico *w_at(W, struct Dir *d, LONG x, LONG y)
     return f;
 }
 
+/* Draw() and RectFill() for an icon's frame, with an 8 on the stack, 4 bytes behind the return address. 3.1's Workbench happens to have one there, and NewIcons knows a frame by it
+ * (and by the calls, WFLG_WBENCHWINDOW and the solid line pattern): without it "no borders" does nothing. tests/framespy.c shows it */
+#define FRAMECALL(name, at) \
+static void name(W, struct RastPort *r, LONG a, LONG b, LONG c, LONG d) \
+{ \
+    register LONG d0 __asm("d0") = a, d1 __asm("d1") = b, d2 __asm("d2") = c, d3 __asm("d3") = d; register APTR a1 __asm("a1") = r, a6 __asm("a6") = wb->gfx; \
+    __asm volatile ("pea 8.w; clr.l -(sp); jsr " #at "(a6); addq.l #8,sp" : "+r"(d0), "+r"(d1), "+r"(a1) : "r"(d2), "r"(d3), "r"(a6) : "a0", "cc", "memory"); \
+}
+FRAMECALL(line, -246)
+FRAMECALL(fill, -306)
 /* the caller has put the clip region in place */
 void w_drawicon(W, struct Dir *d, struct Ico *i)
 {
@@ -177,9 +187,10 @@ void w_drawicon(W, struct Dir *d, struct Ico *i)
     if (i->list) { if (y <= in.MaxY && y + i->h >= in.MinY) w_line(wb, d, i, x, y); goto out; }
     if (x > in.MaxX + 200 || y > in.MaxY || x + i->w < in.MinX - 200 || y + i->h + 20 < in.MinY) goto out;
     /* the frame: the line above and left takes the corners at its ends, as in 3.1 (frameiclass does it the other way round) */
-    SetDrMd(r, JAM1); SetAPen(r, 0); RectFill(r, x + 1, y + 1, x + i->w - 2, y + i->h - 2);
-    SetAPen(r, wb->di->dri_Pens[i->sel ? SHINEPEN : SHADOWPEN]); Move(r, x + 1, y + i->h - 1); Draw(r, x + i->w - 1, y + i->h - 1); Draw(r, x + i->w - 1, y + 1);
-    SetAPen(r, wb->di->dri_Pens[i->sel ? SHADOWPEN : SHINEPEN]); Move(r, x, y + i->h - 1); Draw(r, x, y); Draw(r, x + i->w - 1, y);
+    /* in the order of 3.1's calls: NewIcons knows a frame by it, and leaves it out if its user wants that (tests/framespy.c) */
+    SetDrMd(r, JAM1); SetAPen(r, wb->di->dri_Pens[i->sel ? SHINEPEN : SHADOWPEN]); Move(r, x + i->w - 1, y + 1); line(wb, r, x + i->w - 1, y + 1, 0, 0); line(wb, r, x + i->w - 1, y + i->h - 1, 0, 0); line(wb, r, x, y + i->h - 1, 0, 0);
+    SetAPen(r, wb->di->dri_Pens[i->sel ? SHADOWPEN : SHINEPEN]); line(wb, r, x, y, 0, 0); line(wb, r, x + i->w - 1, y, 0, 0);
+    SetAPen(r, 0); fill(wb, r, x + 1, y + 1, x + i->w - 2, y + i->h - 2);
     if (i->sel && !comp) im = g->SelectRender;
     if (im) DrawImage(r, im, x + EDGEX, y + EDGEY);
     if (comp) { SetDrMd(r, COMPLEMENT); RectFill(r, x + EDGEX, y + EDGEY, x + i->w - EDGEX - 1, y + i->h - EDGEY - 1); SetDrMd(r, JAM1); }

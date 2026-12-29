@@ -205,6 +205,18 @@ A gadget in the window's border gets its picture in the state `IDS_INACTIVENORMA
 
 `tools/a4000rom.sh OUT.rom` builds the A4000 ROM with every module of ours, this one included; 37 KB stay free. It starts 3.1's Workbench in the emulator. With a scripted mouse the same things were done under both ROMs: opening the disk's window, dragging, sizing and zooming it, a menu, About, Execute Command with typing. The pictures differ in our gadget drawings only.
 
+### What patches and tools for 3.1 look for
+
+Found with a large ready-made system (Picasso96, FullPalette, NewIcons, ToolsDaemon), by watching 3.1 from outside:
+
+- `IntuitionBase` is 3150 bytes long, as in 3.1. From `$564` on lie the bases of exec, graphics, layers, utility and keymap, and a patch for `LockIBase` counts in the word at `$b3a`. `tests/ibpriv.c`.
+- `WFLG_WBENCHWINDOW` can be set by whoever opens a window, and such a window is no visitor of the screen. ToolsDaemon and NewIcons look for it. `tests/winflags.c`, `tests/wbwin.c`.
+- The Workbench screen has a font description of its own. A font from Prefs counts for the next screen, not for the requesters on the open one.
+- Windows on a screen with the Workbench's font (`SA_SysFont` 1, so also on the Workbench) get the default font from Prefs in their RastPort and `IFont`, the one that counts when they open; on all other screens they get the screen's font. Intuition remembers the default font itself: what a program writes into `GfxBase->DefaultFont` does not count.
+- A classic image goes to `BltBitMapRastPort` with the depth of the target bitmap, not always 8.
+- All numbers go into system calls as whole long words. The compiler's macros leave the upper half of a register as it was; the ROM does not mind, Picasso96 does (disk icons were missing). `tools/longargs.sh` makes the macros that all modules are built with. `tests/fills.c` tries every way to fill in a window.
+- Each time the display is worked out anew (`RethinkDisplay`, opening and moving screens) bitplane and sprite DMA go on. WHDLoad leaves them off when a game ends. `tests/dmaon.c`.
+
 ## Tests
 
     python tests/inttest.py rnd FROM TO [KIND...]     3.1 and ours with the same random input: draw, object, ic, misc, sys
@@ -284,4 +296,4 @@ Input: 65 scenes with a 68030, 44 the same to the last message and pixel. The ot
 
 Not tested: too little memory while a screen opens; `MakeScreen` and the others returning graphics' errors; a real Amiga; programs that use the calls.
 
-Requesters and alerts (`reqcmp`): 64 scenes with a 68030, 61 the same, the other three are the differences above; 15 with a 68000 and 20 in low resolution or 16 colours, all the same. Settings (`python tests/settest.py`): 9 of 10 scenes the same. Border gadgets of inactive windows: scene `pale` of `gadcmp`.
+Requesters and alerts (`reqcmp`): 64 scenes with a 68030, 61 the same, the other three are the differences above; 15 with a 68000 and 20 in low resolution or 16 colours, all the same. Settings (`python tests/settest.py`): 9 of 10 scenes the same (the limits of the overscan differ by 4 points). With all of the ROM ours also `oldfont`: a font height from the old `SetPrefs()` counts here before the first screen is open, with 3.1 it does not. Border gadgets of inactive windows: scene `pale` of `gadcmp`.

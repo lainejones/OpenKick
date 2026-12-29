@@ -24,6 +24,8 @@ Shift, opening and closing a window six times, and the plain Workbench: no pixel
 
 - Differences left: the numbers in the title of a volume over 4 GB (3.1's overflow, ours are right), and one pixel of the scroll bar's knob.
 - The frame is the image plus 4 left and right, 3 above and 2 below; the line above and left has the corner pixels. Names start at half the difference, rounded down, plus 1.
+- NewIcons leaves the frame out if its user wants that. It knows a frame by the calls (`Draw` and `RectFill` in a window with `WFLG_WBENCHWINDOW`) and by an 8 on the stack, 4 bytes behind the
+  return address, where 3.1's Workbench happens to have one. Ours puts one there. `tests/framespy.c`.
 - Volumes without a place stand below each other on one centre line. How icons get their places: part 4.
 - Sizes: K below 10,240 K, then M: a guess that fits what was seen (25K, and disks of many GB).
 - For the test `wbspy LOAD` takes 3.1's library out of exec's list and puts ours in, before `LoadWB`.

@@ -432,7 +432,8 @@ static void hooked(struct Hook *h, struct RastPort *t, struct BitMap *bm, const 
 void l_DoHookClipRects(register struct Hook *h R(a0), register struct RastPort *rp R(a1), register const Rect *rect R(a2))
 {
     Layer *l = rp->Layer; CR *c; Rect r; LONG x, y; WORD ox, oy; struct RastPort t; struct BitMap *bm;
-    if (h == LAYERS_NOBACKFILL || !gfx()) return;
+    static const Rect all = { -32768, -32768, 32767, 32767 };
+    if (h == LAYERS_NOBACKFILL || !gfx()) return; if (!rect) rect = &all;         /* none: the whole layer. Picasso96 fills new layers so */
     t = *rp; if (!l) { hooked(h, &t, rp->BitMap, rect, 0, 0); return; }
     ObtainSemaphore(&l->Lock); ox = l->Scroll_X - l->bounds.MinX; oy = l->Scroll_Y - l->bounds.MinY;
     for (c = l->ClipRect; c; c = c->Next) if (!c->obscured || c->BitMap) { r = c->bounds; shift(&r, ox, oy); if (cross(&r, rect, &r)) { bm = where(l, c, &x, &y); hooked(h, &t, bm, &r, x - ox, y - oy); } }

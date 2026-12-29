@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MPL-2.0
 # OpenKick - build under WSL with amiga-gcc in the PATH: make
 CC = m68k-amigaos-gcc
-MODFLAGS = -Os -fomit-frame-pointer -fno-auto-inc-dec -ffreestanding -fno-builtin -Wall -Wno-pointer-sign -nostdlib -s
+MODFLAGS = -Os -fomit-frame-pointer -fno-auto-inc-dec -ffreestanding -fno-builtin -Wall -Wno-pointer-sign -nostdlib -s -Iout/inc
 CLIFLAGS = -O2 -Wno-format -noixemul -Wall -Wno-pointer-sign -fomit-frame-pointer -s
 
 UTIL = src/utility/entry.S src/utility/utility.c src/utility/end.S
 
-$(shell mkdir -p out)
+$(shell mkdir -p out; [ out/inc/done -nt tools/longargs.sh ] || bash tools/longargs.sh out/inc)     # numbers go into system calls as whole long words
 all: out/exec.mod out/workbench.library out/wbtask.mod out/burst.mod out/ramsey out/ffs.mod out/gadtools.library out/strap.mod out/ramdrive.mod out/card.mod out/carddisk.mod out/ramlib.mod out/dos.mod out/noclick.mod out/clicks out/battclock.mod out/battmem.mod out/clocktest out/cia.mod out/disk.mod out/trackdisk.mod out/ciacmp out/tdcmp out/tdreal out/misc.mod out/potgo.mod out/filesysres.mod out/rescmp out/conspeed out/utility.020 out/utility.000 out/resdump out/utilcmp out/boot.mod out/okmod.library out/procs out/okmmu.library out/mmutest out/dmatest out/borrow030 out/SoftKick out/reboot out/kicktag out/rawecho out/OkMMU out/ok060.library out/ok040.library out/sptest out/fpdenorm out/fppend out/fpuprog out/fpufast out/cpuregs out/fputest out/singbas.mod out/singbas.000 out/mathffp.mod out/ffpcmp out/mathtrans.library out/ftrcmp out/mathieeedoubbas.library out/dblcmp out/mathieeedoubtrans.library out/dtrcmp out/keymap.mod out/expansion.mod out/expansion-12.mod out/expansion-z3.mod out/packed.stub out/boards out/setkm out/trace.mod out/logput.mod out/trace4.mod out/bootlist.mod out/diskretry.mod out/diskretry-test.mod out/ram.mod out/icon.raw out/okicon.library out/iffparse.library out/layers.raw out/intuition.raw out/graphics.raw out/laycmp out/laywin out/scrlook out/gfxcmp out/blitcmp out/linecmp out/blitown out/gfxpatch out/iffcmp out/iffreal out/audcmp out/audreal out/timcmp out/timdrift out/kbdcmp out/gpcmp out/incmp out/concmp out/hancmp out/diskev out/audio.raw out/timer.raw out/input.raw out/console.raw out/conhand.mod out/shell.mod out/Shell-Edit out/iconcmp out/iconcol out/iconsay out/iconlist out/iconlog out/ramcmp out/rammisc out/dosnode out/doscmp out/dosvec out/dossys out/dosfile out/dosname out/dosmatch out/dosproc out/dosload out/dosproc out/dosours out/dospatch out/DiskSetup out/mathieeesingtrans.library out/strcmp out/timagain out/inhloop
 
 out/utility.020: $(UTIL)
@@ -141,7 +141,7 @@ out/gfx_topaz.o: out/gfx_topaz.c
 	$(CC) $(MODFLAGS) -m68000 -c -o $@ $<
 out/graphics.raw: src/graphics/entry.S src/graphics/vectors.c src/graphics/end.S src/graphics/muldi.S src/intuition/math.S src/graphics/calls.h $(GFXO) out/gfx_font.o out/gfx_topaz.o
 	$(CC) $(MODFLAGS) -m68000 -o $@ src/graphics/entry.S src/graphics/vectors.c out/gfx_font.o $(GFXO) out/gfx_topaz.o src/graphics/muldi.S src/intuition/math.S src/graphics/end.S
-out/big64 out/rdcmp out/ldcmp out/grab out/gtcmp out/ptrhot out/sprdbl out/dualpf out/ptrpos out/sprres out/copinit out/shifts out/gfxkeep out/spralloc out/msinit out/omcall out/dilook out/gfxspy out/gfxlook out/intlook out/ipspy out/setcmp: out/%: tests/%.c
+out/big64 out/appstep out/oddstack out/wbwin out/winflags out/patched out/reqstack out/fills out/dmaon out/nullrect out/framespy out/ibpriv out/weighname out/tofwait out/fontflags out/rdcmp out/ldcmp out/grab out/gtcmp out/ptrhot out/sprdbl out/dualpf out/ptrpos out/sprres out/copinit out/shifts out/gfxkeep out/spralloc out/msinit out/omcall out/dilook out/gfxspy out/gfxlook out/intlook out/ipspy out/setcmp: out/%: tests/%.c
 	$(CC) $(CLIFLAGS) -Wno-misleading-indentation -o $@ $<
 out/intcmp: tests/intcmp.c src/intuition/calls.h $(INTO)
 	$(CC) $(CLIFLAGS) -fno-auto-inc-dec -Wno-misleading-indentation -Wno-parentheses -Wno-format -Wno-overflow -Wno-unused-variable -o $@ $< $(INTO)

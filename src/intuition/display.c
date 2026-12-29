@@ -27,7 +27,9 @@ LONG i_rethink(struct IntBase *ib, BOOL all)
     if ((s = SCR(ib->pub.FirstScreen)) && (ve = (struct ViewExtra *)GfxLookUp(v)) && (!ve->Monitor || ib->monitor != s->monitor)) { struct MonitorSpec *m = OpenMonitor(NULL, s->id); if (m) { if (ve->Monitor) CloseMonitor(ve->Monitor); ve->Monitor = m; ib->monitor = s->monitor; all = TRUE; } }     /* first of all: MakeVPort() goes by it */
     i_ptrres(ib); visible(ib);
     for (s = SCR(ib->pub.FirstScreen); s; s = SCR(s->s.NextScreen)) if (all || !s->made) { if (!(s->s.ViewPort.Modes & VP_HIDE)) { if ((e = MakeVPort(v, &s->s.ViewPort))) { err = e; continue; } } s->made = TRUE; }
-    v->LOFCprList = v->SHFCprList = NULL; if ((e = MrgCop(v)) == MCOP_NO_MEM) { if (v->LOFCprList) FreeCprList(v->LOFCprList); if (v->SHFCprList) FreeCprList(v->SHFCprList); v->LOFCprList = lof; v->SHFCprList = shf; return e; } LoadView(v); if (lof || shf) { WaitTOF(); if (lof) FreeCprList(lof); if (shf) FreeCprList(shf); }                           /* the old lists are free when the new one is on show */
+    v->LOFCprList = v->SHFCprList = NULL; if ((e = MrgCop(v)) == MCOP_NO_MEM) { if (v->LOFCprList) FreeCprList(v->LOFCprList); if (v->SHFCprList) FreeCprList(v->SHFCprList); v->LOFCprList = lof; v->SHFCprList = shf; return e; } LoadView(v);
+    *(volatile UWORD *)0xdff096 = 0x8120;                    /* bitplanes and sprites on, as in 3.1: WHDLoad leaves them off when a game ends */
+    if (lof || shf) { WaitTOF(); if (lof) FreeCprList(lof); if (shf) FreeCprList(shf); }                           /* the old lists are free when the new one is on show */
     i_pmove(ib); return err;
 }
 LONG i_RethinkDisplay(IB) { LONG e; LOCK; e = i_rethink(ib, FALSE); UNLOCK; return e; }

@@ -81,6 +81,9 @@ These calls are packets to a file system. `tests/dosfile.c` mounts one of its ow
 - The file system gets the name as the program wrote it, device and all, with the lock of the assign or the current directory.
 - Error 205 on an assign with several directories: the next one is tried. Not for `Open()` with `MODE_NEWFILE` and not for `Rename()`.
 - Soft links are followed by all calls with a name, but not by `Rename()`.
+- A name goes to the file system as a BPTR to a copy on the stack, so that copy has to lie on a long word. gcc does not see to that, and a program may call with its stack 2 bytes beside one
+  (compiled C hardly ever does, assembler does): the file system then got an empty name, and nothing could be opened. Names and packets are put on a long word by hand now. `tests/oddstack.c`.
+- A requester for a missing volume needs 2.7 KB of the caller's stack, as with 3.1 (it was 3.1 KB, and the Shell, with 3.2 KB, crashed at `$name` without an `ENV:`; now it has 800 bytes more below the 3200 it reports). `tests/reqstack.c`.
 - After a failure `ErrorReport()` may ask for the disk, and the packet is sent again. Not for `SameLock ChangeMode SetFileSize SetMode WaitForChar`.
 - A Shell makes handles without a file system, with a command line as the buffer. That buffer is read like any other, never written and never freed.
 - `Read()` and `Write()` pass the buffer by. `Seek()` empties it first.

@@ -104,7 +104,7 @@ static void drop(struct IntBase *ib, struct win *w)
     if (w->w.Flags & WFLG_VISITOR) i_UnlockPubScreen(NULL, SCR(w->w.WScreen), ib); FreeMem(w, w->size);
 }
 static const struct { UBYTE tag; ULONG flag; } bools[] = { { 0x1e, WFLG_SIZEGADGET }, { 0x1f, WFLG_DRAGBAR }, { 0x20, WFLG_DEPTHGADGET }, { 0x21, WFLG_CLOSEGADGET }, { 0x22, WFLG_BACKDROP }, { 0x23, WFLG_REPORTMOUSE }, { 0x24, WFLG_NOCAREREFRESH }, { 0x25, WFLG_BORDERLESS }, { 0x26, WFLG_ACTIVATE }, { 0x27, WFLG_RMBTRAP }, { 0x28, WFLG_WBENCHWINDOW }, { 0x29, WFLG_SIMPLE_REFRESH }, { 0x2b, WFLG_SIZEBRIGHT }, { 0x2c, WFLG_SIZEBBOTTOM }, { 0x2e, WFLG_GIMMEZEROZERO }, { 0x30, WFLG_NEWLOOKMENUS } };
-#define OURS (WFLG_WINDOWACTIVE | WFLG_INREQUEST | WFLG_MENUSTATE | WFLG_WINDOWREFRESH | WFLG_WBENCHWINDOW | WFLG_WINDOWTICKED | WFLG_VISITOR)
+#define OURS (WFLG_WINDOWACTIVE | WFLG_INREQUEST | WFLG_MENUSTATE | WFLG_WINDOWREFRESH | WFLG_WINDOWTICKED | WFLG_VISITOR)
 #define TAG(t, d) GetTagData(t, (ULONG)(d), tags)
 
 /* the screen for it; *visit: with a lock on it that the window keeps */
@@ -124,6 +124,7 @@ struct Window *i_OpenWindowTagList(register const struct NewWindow *nw R(a0), re
     if (nw && nw->Flags & WFLG_NW_EXTENDED && !tags) tags = ((const struct ExtNewWindow *)nw)->Extension; if (!(s = where(ib, nw, tags, &visit))) return NULL;
     sw = s->Width; sh = s->Height; y = s->BarHeight + 1; W = sw; H = sh; if (nw) { x = nw->LeftEdge; y = nw->TopEdge; W = nw->Width; H = nw->Height; flags = nw->Flags; dp = nw->DetailPen; bp = nw->BlockPen; } fit = TAG(WA_AutoAdjust, nw == NULL) != 0;
     flags = TAG(WA_Flags, flags); for (i = 0; i < sizeof(bools) / sizeof(bools[0]); i++) if ((t = FindTagItem(WA_Dummy + bools[i].tag, tags))) { if (t->ti_Data) flags |= bools[i].flag; else flags &= ~bools[i].flag; } flags &= ~OURS;
+    if (flags & WFLG_WBENCHWINDOW && visit) { visit = FALSE; i_UnlockPubScreen(NULL, SCR(s), ib); }       /* Workbench's own is no visitor, as in 3.1. ToolsDaemon looks for the flag */
     if (flags & WFLG_BACKDROP) flags &= ~(WFLG_SIZEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_HASZOOM);        /* it cannot be moved */
     super = nw ? nw->BitMap : NULL; if ((t = FindTagItem(WA_SuperBitMap, tags))) { super = (struct BitMap *)t->ti_Data; if (super) flags |= WFLG_SUPER_BITMAP; } if (!super) flags &= ~WFLG_SUPER_BITMAP; if (!(flags & WFLG_SUPER_BITMAP)) super = NULL; z = (const WORD *)TAG(WA_Zoom, 0); if (z && !(flags & WFLG_BACKDROP) || (flags & (WFLG_SIZEGADGET | WFLG_DEPTHGADGET)) == (WFLG_SIZEGADGET | WFLG_DEPTHGADGET)) flags |= WFLG_HASZOOM;
     title = (const char *)TAG(WA_Title, nw ? nw->Title : NULL); idcmp = TAG(WA_IDCMP, nw ? nw->IDCMPFlags : 0); user = (struct Gadget *)TAG(WA_Gadgets, nw ? nw->FirstGadget : NULL); back = (struct Hook *)TAG(WA_BackFill, LAYERS_BACKFILL);
@@ -131,7 +132,7 @@ struct Window *i_OpenWindowTagList(register const struct NewWindow *nw R(a0), re
 
     LOCK; if (flags & WFLG_DEPTHGADGET) have |= 1; if (flags & WFLG_HASZOOM) have |= 2; if (flags & WFLG_SIZEGADGET) have |= 4; if (flags & WFLG_CLOSEGADGET) have |= 8; if (flags & WFLG_DRAGBAR) have |= 16; for (n = i = 0; i < 5; i++) n += have >> i & 1;
     lores = !(s->Flags & SCREENHIRES); im = SCR(s)->wimg; for (i = 0; i < 4; i++) if (have >> i & 1 && !im[i] && !(im[i] = i_picture(ib, SCR(s), pic[i], lores))) goto none;      /* the windows of a screen share the pictures */
-    size = sizeof(*w) + n * sizeof(struct ExtGadget); if (!(w = AllocMem(size, MEMF_PUBLIC | MEMF_CLEAR))) goto none; w->size = size; v = &w->w; f = SCR(s)->di.dri_Font; th = f->tf_YSize + 1;
+    size = sizeof(*w) + n * sizeof(struct ExtGadget); if (!(w = AllocMem(size, MEMF_PUBLIC | MEMF_CLEAR))) goto none; w->size = size; v = &w->w; f = SCR(s)->di.dri_Font; th = f->tf_YSize + 1; if (SCR(s)->plain) f = ib->deflt;
 
     /* borders: the screen's lines, room for the title and the size gadget, and the program's own gadgets in them */
     if (flags & WFLG_BORDERLESS) L = T = R = B = 0; else { L = s->WBorLeft; T = s->WBorTop; R = s->WBorRight; B = s->WBorBottom; } if (title || have & 27) T += th;
@@ -161,7 +162,7 @@ struct Window *i_OpenWindowTagList(register const struct NewWindow *nw R(a0), re
         struct Layer_Info *li = &s->LayerInfo; struct BitMap *bm = s->RastPort.BitMap; struct Layer *b = NULL, *l = NULL; ULONG lf = flags & WFLG_BACKDROP ? LAYERBACKDROP : 0, kind = super ? LAYERSUPER : flags & WFLG_SIMPLE_REFRESH ? LAYERSIMPLE : LAYERSMART; WORD x2 = x + W - 1, y2 = y + H - 1, ix = x, iy = y, ix2 = x2, iy2 = y2; BOOL g0 = (flags & WFLG_GIMMEZEROZERO) != 0;
         if (x2 < x) x2 = ix2 = x; if (y2 < y) y2 = iy2 = y; if (g0) { ix += L; iy += T; ix2 -= R; iy2 -= B; if (ix2 < ix) ix2 = ix; if (iy2 < iy) iy2 = iy; }
         if (g0) b = CreateUpfrontHookLayer(li, bm, x, y, x2, y2, LAYERSIMPLE | lf, LAYERS_BACKFILL, NULL); if (b || !g0) l = CreateUpfrontHookLayer(li, bm, ix, iy, ix2, iy2, kind | lf, back, super); if (lf && s->Flags & SHOWTITLE) UpfrontLayer(0, s->BarLayer);      /* backdrops: the newest in front of the others, the title bar before or behind them all */
-        if (b) { b->Window = v; v->BorderRPort = b->rp; SetFont(b->rp, f); } if (l) { l->Window = v; v->WLayer = l; v->RPort = l->rp; SetFont(l->rp, f); SetSoftStyle(l->rp, s->Font->ta_Style, 0xff); } if (!l || g0 && !b) { if (b) DeleteLayer(0, b); v->BorderRPort = NULL; i_damage(ib, s, NULL); goto fail; } if (!g0) v->BorderRPort = NULL;
+        if (b) { b->Window = v; v->BorderRPort = b->rp; SetFont(b->rp, f); } if (l) { l->Window = v; v->WLayer = l; v->RPort = l->rp; SetFont(l->rp, f); SetSoftStyle(l->rp, SCR(s)->plain ? 0 : s->Font->ta_Style, 0xff); } if (!l || g0 && !b) { if (b) DeleteLayer(0, b); v->BorderRPort = NULL; i_damage(ib, s, NULL); goto fail; } if (!g0) v->BorderRPort = NULL;
     }
     v->NextWindow = s->FirstWindow; s->FirstWindow = v; if ((v->Parent = ib->pub.ActiveWindow)) { struct Window *a = v->Parent; if ((v->Descendant = a->Descendant)) v->Descendant->Parent = v; a->Descendant = v; }
     i_gadded(ib, v, NULL, user, -1); if (flags & WFLG_ACTIVATE) activate(ib, v, 0); else i_border(ib, v, 0); i_damage(ib, s, v); UNLOCK; return v;

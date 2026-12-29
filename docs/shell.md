@@ -127,6 +127,7 @@ delete character. After the last column of a row it writes a blank and a return,
   `CliInit(NULL)`. Only after that the resident list is there for the built-in commands. The segment is called the BCPL way: a0, a1 and a6 must come
   back unchanged, or the machine stops when the first Shell ends.
 - **Use counts** in the resident list start at 1. `FindSegment()` does not find an entry with 0. `Resident` shows the count less one.
+- **`Run` with a command on a volume that is not there** goes on at once, the requester stands for itself, as in 3.1. Ours waited until it was answered; AGS stopped in its startup there.
 - **A handle after `SetVBuf()`** crashes 3.1's `Close()`, with any size. So `Run` hangs a buffer of its own into a `NIL:` handle. `Close()` does not free
   that one; our Shell does, it knows it by a mark at its start. If somebody has put in another user Shell, those bytes are lost with every `Run`.
 - **`ReadItem()`** wants a line end in its buffer, or it counts the last character wrong.

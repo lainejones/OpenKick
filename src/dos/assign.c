@@ -113,7 +113,7 @@ static BOOL bcpl(struct DeviceNode *v) { ULONG *s = BADDR(v->dn_SegList); return
 struct Process *o_bcplproc(STRPTR name, LONG pri, BPTR seg, LONG stack, BOOL packet, struct DosLibrary *DOSBase);
 
 /* The port of a device's handler; starts it if it is not there. The entry semaphore keeps others from starting it too */
-static struct MsgPort *handler(struct DosLibrary *DOSBase, struct DosList *d, STRPTR name)
+static __attribute__((noinline)) struct MsgPort *handler(struct DosLibrary *DOSBase, struct DosList *d, STRPTR name)
 {
     struct DosInfo *info = BADDR(((struct RootNode *)DOSBase->dl_Root)->rn_Info); struct DeviceNode *v = (struct DeviceNode *)d;
     UBYTE b[260]; UBYTE *s; LONG n, i; struct Process *p = 0; struct MsgPort *port; LONG x[5];
@@ -243,7 +243,7 @@ static const struct { WORD code; BYTE first, second; } texts[] = { { ERROR_DISK_
 
 LONG o_ErrorReport(LONG code, LONG type, ULONG arg, struct MsgPort *port, struct DosLibrary *DOSBase)
 {
-    struct Process *me = self(); struct DosList *vol = 0, *d; LONG i, drive, unit = -1, r; UBYTE v[64], b[260], *p, *end = b + sizeof(b) - 1; struct MsgPort *flush; LONG none[5];
+    struct Process *me = self(); struct DosList *vol = 0, *d; LONG i, drive, unit = -1, r; UBYTE *v, *b, *p, *end; struct MsgPort *flush; LONG none[5];
     for (i = 0; texts[i].code != code; i++) if (i == sizeof(texts) / sizeof(*texts) - 1) return DOSTRUE;
     if (me->pr_Task.tc_Node.ln_Type != NT_PROCESS || (type == REPORT_INSERT && !arg)) return DOSTRUE;
     drive = code == ERROR_NOT_A_DOS_DISK || code == ERROR_NO_DISK || code == ABORT_BUSY;        /* it is about a drive, whatever is in it now */
@@ -258,10 +258,12 @@ LONG o_ErrorReport(LONG code, LONG type, ULONG arg, struct MsgPort *port, struct
     if (port && !vol) { vol = BADDR(o_DoPkt(port, ACTION_CURRENT_VOLUME, none)); unit = IoErr(); }
     if (code != ABORT_BUSY && code != ABORT_DISK_ERROR && (flush || (flush = me->pr_FileSystemTask))) o_DoPkt(flush, ACTION_FLUSH, none);
     r = DOSTRUE;
-    if (me->pr_WindowPtr != (APTR)-1) {
+    /* the texts not on the stack: intuition needs 2 KB of it for the requester, and many programs have 4 in all (tests/reqstack.c) */
+    if (me->pr_WindowPtr != (APTR)-1 && (v = getmem(64 + 260))) {
         struct Library *IntuitionBase = OpenLibrary("intuition.library", 0); struct EasyStruct es; ULONG id = type == REPORT_VOLUME ? 0 : IDCMP_DISKINSERTED; ULONG a[2]; const char *how; WORD t;
         if (type == REPORT_INSERT) { for (i = 0; i < MAXNAME && ((UBYTE *)arg)[i] && ((UBYTE *)arg)[i] != ':'; i++) v[i] = ((UBYTE *)arg)[i]; v[i] = 0; }
         else bname(v, vol);
+        b = v + 64; end = b + 259;
         for (i = 0; texts[i].code != code; i++) ;
         t = texts[i].first; p = put(b, end, systext(t == -105 && type == REPORT_INSERT ? -104 : t, DOSBase)); p = put(p, end, "\n");
         if (type == REPORT_INSERT || vol) { p = put(p, end, v); p = put(p, end, "\n"); }
@@ -276,6 +278,7 @@ LONG o_ErrorReport(LONG code, LONG type, ULONG arg, struct MsgPort *port, struct
         es.es_StructSize = sizeof(es); es.es_Flags = 0; es.es_Title = 0; es.es_TextFormat = "%s"; es.es_GadgetFormat = (UBYTE *)systext(-126, DOSBase); if (!es.es_GadgetFormat) es.es_GadgetFormat = "Retry|Cancel";
         a[0] = (ULONG)b;
         if (IntuitionBase) { if (EasyRequestArgs(me->pr_WindowPtr, &es, &id, a)) r = 0; CloseLibrary(IntuitionBase); }          /* -1: a disk was put in */
+        freemem(v);
     }
     seterr(code);
     return r;

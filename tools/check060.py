@@ -59,7 +59,7 @@ def bad(code):
             yield at, "movep"
         elif len(w) > 1 and op & 0xF9C0 == 0x00C0 and op >> 9 & 3 != 3 and op & 0x38 >= 0x10 and not w[1] & 0x07FF:
             yield at, "chk2" if w[1] & 0x0800 else "cmp2"
-        elif op in (0x0CFC, 0x0EFC):
+        elif op in (0x0CFC, 0x0EFC) and len(w) > 2 and not (w[1] | w[2]) & 0x0E38:     # bits that are 0 in a real one
             yield at, "cas2"
 
 

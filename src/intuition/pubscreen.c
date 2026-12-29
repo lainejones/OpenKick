@@ -42,7 +42,7 @@ struct Preferences *i_GetPrefs(register struct Preferences *p R(a0), register LO
 /* The font of a machine that has set none. Only counts as long as no screen is open: when devs/system-configuration is read. A disk without that file gets the 60 columns of the defaults */
 void i_topaz(IB, UBYTE high)
 {
-    struct TextFont *f; if (high != TOPAZ_EIGHTY && high != TOPAZ_SIXTY) return; ib->set.font.ta_YSize = high; if ((f = OpenFont(&ib->set.font))) ib->gfx->DefaultFont = f; }
+    struct TextFont *f; if (high != TOPAZ_EIGHTY && high != TOPAZ_SIXTY) return; ib->set.font.ta_YSize = high; if ((f = OpenFont(&ib->set.font))) ib->deflt = ib->gfx->DefaultFont = f; }
 /* All of it is kept but where the view starts. The Workbench's colours, the pointer's on every screen and the place of the view change at once, and the pointer and the key repeat; windows that asked for it hear about it */
 struct Preferences *i_SetPrefs(register const struct Preferences *p R(a0), register LONG size R(d0), register BOOL inform R(d1), IB)
 {
@@ -52,7 +52,7 @@ struct Preferences *i_SetPrefs(register const struct Preferences *p R(a0), regis
     x += ib->prefs.ViewXOffset; y += ib->prefs.ViewYOffset; if (x != ib->pub.ViewLord.DxOffset || y != ib->pub.ViewLord.DyOffset) { if (was.ViewXOffset != ib->prefs.ViewXOffset || was.ViewYOffset != ib->prefs.ViewYOffset) i_oldplace(ib); ib->pub.ViewLord.DxOffset = x; ib->pub.ViewLord.DyOffset = y; if (ib->pub.FirstScreen) i_rethink(ib, TRUE); } i_pshow(ib); if (inform) for (s = ib->pub.FirstScreen; s; s = s->NextScreen) { struct Window *w; for (w = s->FirstWindow; w; w = w->NextWindow) i_post(ib, w, IDCMP_NEWPREFS, 0, w); } UNLOCK; i_repeat(ib); return (struct Preferences *)p;
 }
 void i_screens(IB)
-{
+{ ib->deflt = ib->gfx->DefaultFont;
     struct View *v = &ib->pub.ViewLord; struct ExtendedNode *e; InitSemaphore(&ib->lock); ib->pubs.lh_Head = (struct Node *)&ib->pubs.lh_Tail; ib->pubs.lh_Tail = NULL; ib->pubs.lh_TailPred = (struct Node *)&ib->pubs.lh_Head; ib->pub.FirstScreen = ib->pub.ActiveScreen = NULL; ib->pub.ActiveWindow = NULL; i_GetDefPrefs(&ib->prefs, sizeof(ib->prefs), ib); ib->dblclick = *(struct timeval *)&ib->prefs.DoubleClick;
     i_settings(ib); InitView(v); v->Modes = EXTEND_VSTRUCT | SPRITES; v->DxOffset = ib->prefs.ViewInitX; v->DyOffset = ib->prefs.ViewInitY; if ((e = GfxNew(VIEW_EXTRA_TYPE))) GfxAssociate(v, e);
 }

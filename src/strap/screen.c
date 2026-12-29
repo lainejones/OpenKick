@@ -51,9 +51,15 @@ BOOL s_open(struct pic *p)
 fail: s_close(p); return FALSE;
 }
 void s_disk(struct pic *p) { s_boxes(p, box_drive, sizeof(box_drive), DX, DY); s_boxes(p, box_disk, sizeof(box_disk), DX + 24, DY + 26); }
-/* 56 steps until it is in, then it waits; the lamp is on; at last a new one appears below */
+/* 61 steps: up over the front of the drive and into its slot (lines 11 to 14). Only the disk's own lines move, and what it leaves gets the drive's colour again. Then it waits with the lamp on; at last a new one appears below */
 void s_move(struct pic *p, WORD step)
 {
-    if (step < 50) return; step -= 50; if (step < 58) { ScrollRaster(&p->rp, 0, 1, DX + 20, DY + 18, DX + 123, DY + 74); if (step == 40) s_box(p, DX + 16, DY + 5, DX + 23, DY + 6, RING3); }
+    WORD top, last; if (step < 50) return; step -= 50;
+    if (step < 61) {
+        top = 25 - step; last = top + 48; if (top > 18) top = 18; if (top < 13) top = 13;
+        if (last > top) ScrollRaster(&p->rp, 0, 1, DX + 24, DY + top, DX + 119, DY + last);
+        s_box(p, DX + 24, DY + last, DX + 119, DY + last, last > 17 || last < 15 ? BACK : last == 15 ? DRIVE2 : DRIVE);
+    }
+    else if (step == 61) s_box(p, DX + 16, DY + 5, DX + 23, DY + 6, RING3);
     else if (step == 110) s_box(p, DX + 16, DY + 5, DX + 23, DY + 6, RING2); else if (step == 111) s_boxes(p, box_disk, sizeof(box_disk), DX + 24, DY + 26);
 }

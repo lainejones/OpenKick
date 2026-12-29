@@ -14,7 +14,7 @@ void classic(struct IntBase *ib, struct RastPort *rp, const struct Image *im, WO
 {
     struct BitMap b; const UBYTE *p = (UBYTE *)im->ImageData; WORD bpr = (im->Width + 15) >> 4 << 1; int i; LONG size = (LONG)bpr * im->Height;
     if (im->Width <= 0 || im->Height <= 0) return;
-    b.BytesPerRow = bpr; b.Rows = im->Height; b.Flags = 0; b.Depth = 8; b.pad = 0;
+    b.BytesPerRow = bpr; b.Rows = im->Height; b.Flags = 0; b.Depth = rp->BitMap->Depth < 8 ? rp->BitMap->Depth : 8; b.pad = 0;       /* the depth of the target, as in 3.1: NewIcons looks at it */
     for (i = 0; i < 8; i++) if (im->PlanePick & 1 << i && p) { b.Planes[i] = (PLANEPTR)p; p += size; } else b.Planes[i] = im->PlaneOnOff & 1 << i ? (PLANEPTR)-1 : NULL;
     BltBitMapRastPort(&b, 0, 0, rp, x + im->LeftEdge, y + im->TopEdge, im->Width, im->Height, 0xc0);
 }

@@ -24,7 +24,7 @@
     {"name": "card.resource", "use": "ours"},
     {"name": "carddisk.device", "use": "ours"},
     {"name": "ram-handler", "use": "ours"},
-    {"name": "audio.device", "use": "ours"},
+    {"name": "audio.device", "use": "ours", "place": "up"},
     {"name": "timer.device", "use": "ours"},
     {"name": "input", "use": "ours"},
     {"name": "console.device", "use": "ours"},

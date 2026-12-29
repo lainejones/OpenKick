@@ -8,24 +8,24 @@
 #include "graphics.h"
 #include "view.h"
 #define hw ((volatile struct Custom *)0xdff000)
-#define SIGF_SINGLE 16
-typedef struct { struct Node node; struct Task *task; BOOL done; } Waiting;
+/* who waits stands in TOF_WaitQ with the task as the name of its node and the number of the signal as its priority, as in 3.1: Picasso96 brings a frame interrupt of its own, which wakes them too. The interrupt only signals; who waited takes itself out (tests/tofwait.c) */
 
 /* the vertical blank: counts, wakes who waits for it, sends the messages of ChangeVPBitMap */
 void g_frame(struct GfxBase *GfxBase)
 {
-    Waiting *w; struct DBufInfo *d, **p; GfxBase->VBCounter++;
+    struct Node *w; struct DBufInfo *d, **p; GfxBase->VBCounter++;
     /* CIA B counts the lines, for QBSBlit() */
     { volatile UBYTE *c = (volatile UBYTE *)0xbfd000; c[0xa00] = 0; c[0x900] = 0; c[0x800] = 0; }
     /* which list the copper goes to when its first one is through, on line 12 */
     hw->cop2lc = (ULONG)(GfxBase->Modes & LACE && !(hw->vposr & 0x8000) ? GfxBase->SHFlist : GfxBase->LOFlist);
-    while ((w = (Waiting *)RemHead(&GfxBase->TOF_WaitQ))) { struct Task *t = w->task; w->done = TRUE; Signal(t, SIGF_SINGLE); }
+    for (w = GfxBase->TOF_WaitQ.lh_Head; w->ln_Succ; w = w->ln_Succ) Signal((struct Task *)w->ln_Name, 1UL << w->ln_Pri);
     for (p = (struct DBufInfo **)&GfxBase->DBList; (d = *p); ) { if (d->dbi_Count1 && !--d->dbi_Count1) ReplyMsg(&d->dbi_SafeMessage); if (!--d->dbi_Count2) { *p = d->dbi_Link1; if (d->dbi_DispMessage.mn_ReplyPort) ReplyMsg(&d->dbi_DispMessage); } else p = (struct DBufInfo **)&d->dbi_Link1; }
 }
 void g_WaitTOF(register struct GfxBase *x0 R(a6))
 {
-    struct GfxBase *GfxBase = x0; volatile Waiting w; w.task = FindTask(NULL); w.done = FALSE; w.node.ln_Pri = 0; w.node.ln_Type = 0; w.node.ln_Name = NULL; SetSignal(0, SIGF_SINGLE);
-    Disable(); AddTail(&GfxBase->TOF_WaitQ, (struct Node *)&w); Enable(); while (!w.done) Wait(SIGF_SINGLE);
+    struct GfxBase *GfxBase = x0; struct Node w; ULONG n; w.ln_Name = (char *)FindTask(NULL); w.ln_Pri = SIGB_SINGLE; w.ln_Type = 0; SetSignal(0, SIGF_SINGLE); Disable(); n = GfxBase->VBCounter; AddTail(&GfxBase->TOF_WaitQ, &w); Enable();
+    /* the counter says that a frame is over: a signal alone can be from somebody else. None may be left behind either */
+    do Wait(SIGF_SINGLE); while (*(volatile ULONG *)&GfxBase->VBCounter == n); Disable(); Remove(&w); SetSignal(0, SIGF_SINGLE); Enable();
 }
 /* until the beam is below the viewport; a frame that ends meanwhile will do as well */
 void g_WaitBOVP(register struct ViewPort *x0 R(a0), register struct GfxBase *x1 R(a6))

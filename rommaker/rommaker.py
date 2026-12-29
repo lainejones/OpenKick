@@ -96,7 +96,7 @@ PRESET = [
     ("layers.library", ("A1200",), None, False, "up"),
     ("ram-handler", ("A4000", "A1200"), None, False, "up"),
     ("con-handler", ("A4000", "A1200"), None, False, "up"),
-    ("audio.device", ("A4000",), None, False, "up"),
+    ("audio.device", ("A4000", "A2000"), None, False, "up"),
     ("misc.resource", ("A4000",), None, False, "down"),
     ("bootmenu", EVERY, "out", False, None),
     ("card.resource", ("CD32",), "out", False, None),

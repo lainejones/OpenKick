@@ -175,10 +175,12 @@ static void dirname(struct CommandLineInterface *c, BPTR lock, struct DosLibrary
 static struct Process *make(const UBYTE *name, LONG pri, LONG stack, BPTR seg, APTR entry, struct DosLibrary *DOSBase)
 {
     struct { struct Node n; UWORD count; struct MemEntry e[2]; } want; struct MemList *m; struct Process *p, *par = self(); ULONG *s, *seglist; UBYTE *low; LONG n = len(name) + 1; BOOL isproc = par->pr_Task.tc_Node.ln_Type == NT_PROCESS;
+    LONG spare;
     stack = (stack + 3) & ~3; if (stack < 400) stack = 4000;
-    want.count = 2; want.e[0].me_Reqs = MEMF_PUBLIC | MEMF_CLEAR; want.e[0].me_Length = sizeof(*p) + LONGS * 4 + n; want.e[1].me_Reqs = MEMF_PUBLIC; want.e[1].me_Length = stack;
+    spare = stack == 3200 ? 800 : 0;        /* a Shell: it needs more here than in 3.1 (a requester for `$name`), but says 3200 as there */
+    want.count = 2; want.e[0].me_Reqs = MEMF_PUBLIC | MEMF_CLEAR; want.e[0].me_Length = sizeof(*p) + LONGS * 4 + n; want.e[1].me_Reqs = MEMF_PUBLIC; want.e[1].me_Length = stack + spare;
     if ((LONG)(m = AllocEntry((struct MemList *)&want)) <= 0) { seterr(ERROR_NO_FREE_STORE); return 0; }
-    p = m->ml_ME[0].me_Addr; low = m->ml_ME[1].me_Addr;
+    p = m->ml_ME[0].me_Addr; low = (UBYTE *)m->ml_ME[1].me_Addr + spare;
     newlist(&p->pr_Task.tc_MemEntry); AddHead(&p->pr_Task.tc_MemEntry, &m->ml_Node);
     s = (ULONG *)(p + 1); CopyMem((APTR)name, s + LONGS, n);
     p->pr_Task.tc_Node.ln_Type = NT_PROCESS; p->pr_Task.tc_Node.ln_Pri = pri; p->pr_Task.tc_Node.ln_Name = (char *)(s + LONGS);
@@ -353,7 +355,7 @@ void o_crashed(LONG trap)
  * 7 the tags. The Shell, or CliInitRun() for it, clears 4 (if made here) and 5 when it has taken them: that is how to see whether it got as far as that */
 static LONG shell(LONG type, UBYTE *cmd, BPTR in, BPTR out, STRPTR which, struct TagItem *tags, LONG *res, struct DosLibrary *DOSBase)
 {
-    struct Process *me = self(), *p; struct StandardPacket sp; struct DosPacket *d = &sp.sp_Pkt; struct Segment *g; BPTR seg = 0; struct handle *f = 0; struct TagItem t[13]; LONG i, e, n, num; BOOL ok;
+    struct Process *me = self(), *p; ULONG room[sizeof(struct StandardPacket) / 4 + 1]; struct StandardPacket *sp = (struct StandardPacket *)(((ULONG)room + 3) & ~3); struct DosPacket *d = &sp->sp_Pkt; struct Segment *g; BPTR seg = 0; struct handle *f = 0; struct TagItem t[13]; LONG i, e, n, num; BOOL ok;
     static const ULONG tag[] = { NP_Seglist, NP_Name, NP_Cli, NP_StackSize, NP_CurrentDir, NP_HomeDir, NP_Input, NP_Output, NP_CloseInput, NP_CloseOutput, TAG_IGNORE, TAG_MORE };
     Forbid(); if ((g = FindSegment(which, 0, TRUE))) seg = g->seg_Seg; Permit();
     if (!seg) { seterr(ERROR_OBJECT_NOT_FOUND); return 0; }
@@ -370,7 +372,7 @@ static LONG shell(LONG type, UBYTE *cmd, BPTR in, BPTR out, STRPTR which, struct
     if (!tags) t[11].ti_Tag = TAG_DONE;
     d->dp_Arg5 = me->pr_CurrentDir ? DupLock(me->pr_CurrentDir) : 0;
     if (!(p = CreateNewProc(t))) { e = me->pr_Result2; UnLock(d->dp_Arg5); FreeVec(f); seterr(e); return 0; }
-    sp.sp_Msg.mn_Node.ln_Name = (char *)d; sp.sp_Msg.mn_Length = sizeof(sp); d->dp_Link = &sp.sp_Msg;
+    sp->sp_Msg.mn_Node.ln_Name = (char *)d; sp->sp_Msg.mn_Length = sizeof(*sp); d->dp_Link = &sp->sp_Msg;
     d->dp_Type = type; d->dp_Res1 = d->dp_Res2 = 0; d->dp_Arg1 = me->pr_CLI; d->dp_Arg2 = in; d->dp_Arg3 = out; d->dp_Arg4 = f ? MKBADDR(f) : in; d->dp_Arg6 = f != 0; d->dp_Arg7 = (LONG)(tags ? tags : &t[12]);
     num = p->pr_TaskNum; i = d->dp_Arg5;                                             /* without a command the output stays the caller's: the Shell opens one of its own */
     SendPkt(d, &p->pr_MsgPort, &me->pr_MsgPort);

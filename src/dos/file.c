@@ -36,6 +36,8 @@ static BOOL toname(ULONG *to, UBYTE *s)
     return DOSTRUE;
 }
 #define NAMESIZE ((NAMEMAX + 2 + 3) / 4)
+/* room for one on the stack, which may be on any even address: a program decides that. gcc does not look after it, and the BPTR would lose the 2 */
+#define NAME(b) ULONG b##_room[NAMESIZE + 1], *b = (ULONG *)(((ULONG)b##_room + 3) & ~3)
 
 static BOOL isname(UBYTE *s, const char *t) { for (; *t; s++, t++) if (up(*s) != *t) return 0; return !*s; }
 
@@ -46,7 +48,7 @@ static BOOL isname(UBYTE *s, const char *t) { for (; *t; s++, t++) if (up(*s) !=
 #define ISOPEN 2                /* a[0] is a file handle */
 static LONG onname(struct DosLibrary *DOSBase, LONG type, STRPTR name, LONG at, LONG *a, LONG flags)
 {
-    ULONG b[NAMESIZE]; struct DevProc *dp = 0, *next; UBYTE *link = 0; LONG r = 0, e, links = 0;
+    NAME(b); struct DevProc *dp = 0, *next; UBYTE *link = 0; LONG r = 0, e, links = 0;
     if (!toname(b, name) || !(dp = GetDeviceProc(name, 0))) return 0;
     a[at + 1] = MKBADDR(b);
     for (;;) {
@@ -78,11 +80,11 @@ BPTR o_CreateDir(STRPTR name, struct DosLibrary *dos) { LONG a[5]; a[2] = a[3] =
 LONG o_DeleteFile(STRPTR name, struct DosLibrary *dos) { LONG a[5]; a[2] = a[3] = a[4] = 0; return onname(dos, ACTION_DELETE_OBJECT, name, 0, a, 0); }
 LONG o_MakeLink(STRPTR name, LONG to, LONG soft, struct DosLibrary *dos) { LONG a[5]; a[2] = to; a[3] = soft; a[4] = 0; return onname(dos, ACTION_MAKE_LINK, name, 0, a, 0); }
 LONG o_SetAny(STRPTR name, LONG value, LONG type, struct DosLibrary *dos) { LONG a[5]; a[0] = 0; a[3] = value; a[4] = 0; return onname(dos, type, name, 1, a, 0); }     /* protection, date, owner */
-LONG o_SetComment(STRPTR name, STRPTR text, struct DosLibrary *dos) { ULONG b[NAMESIZE]; return toname(b, text) ? o_SetAny(name, MKBADDR(b), ACTION_SET_COMMENT, dos) : 0; }
+LONG o_SetComment(STRPTR name, STRPTR text, struct DosLibrary *dos) { NAME(b); return toname(b, text) ? o_SetAny(name, MKBADDR(b), ACTION_SET_COMMENT, dos) : 0; }
 
 LONG o_Rename(STRPTR from, STRPTR to, struct DosLibrary *DOSBase)
 {
-    ULONG b[NAMESIZE], c[NAMESIZE]; struct DevProc *p, *q; LONG r = 0, e;
+    NAME(b); NAME(c); struct DevProc *p, *q; LONG r = 0, e;
     if (!toname(b, from) || !toname(c, to) || !(p = GetDeviceProc(from, 0))) return 0;
     if ((q = GetDeviceProc(to, 0))) {
         if (p->dvp_Port != q->dvp_Port) seterr(ERROR_RENAME_ACROSS_DEVICES);
@@ -104,8 +106,8 @@ static LONG ondevice(struct DosLibrary *DOSBase, STRPTR name, LONG type, LONG a,
 }
 LONG o_Inhibit(STRPTR name, LONG on, struct DosLibrary *dos) { return ondevice(dos, name, ACTION_INHIBIT, on, 0); }
 LONG o_AddBuffers(STRPTR name, LONG n, struct DosLibrary *dos) { return ondevice(dos, name, ACTION_MORE_CACHE, n, 0); }
-LONG o_Relabel(STRPTR name, STRPTR label, struct DosLibrary *dos) { ULONG b[NAMESIZE]; return toname(b, label) ? ondevice(dos, name, ACTION_RENAME_DISK, MKBADDR(b), 0) : 0; }
-LONG o_Format(STRPTR name, STRPTR label, ULONG type, struct DosLibrary *dos) { ULONG b[NAMESIZE]; return toname(b, label) ? ondevice(dos, name, ACTION_FORMAT, MKBADDR(b), type) : 0; }
+LONG o_Relabel(STRPTR name, STRPTR label, struct DosLibrary *dos) { NAME(b); return toname(b, label) ? ondevice(dos, name, ACTION_RENAME_DISK, MKBADDR(b), 0) : 0; }
+LONG o_Format(STRPTR name, STRPTR label, ULONG type, struct DosLibrary *dos) { NAME(b); return toname(b, label) ? ondevice(dos, name, ACTION_FORMAT, MKBADDR(b), type) : 0; }
 
 /* one that does not know the question is a file system if it has a root directory */
 LONG o_IsFileSystem(STRPTR name, struct DosLibrary *DOSBase)
@@ -191,7 +193,7 @@ BPTR o_Open(STRPTR name, LONG mode, struct DosLibrary *DOSBase)
     a[0] = MKBADDR(h); a[3] = a[4] = 0;
     if (isname(name, "NIL:")) return nothing(h);
     if (name[0] == '*' && !name[1] || isname(name, "CONSOLE:")) {
-        ULONG b[4]; struct MsgPort *c = self()->pr_ConsoleTask;
+        ULONG room[5], *b = (ULONG *)(((ULONG)room + 3) & ~3); struct MsgPort *c = self()->pr_ConsoleTask;
         if (!c) return nothing(h);
         toname(b, name); h->fh_Type = c; r = ask(DOSBase, c, REPORT_TASK, 0, 0, mode, a[0], 0, MKBADDR(b), 0);
     } else r = onname(DOSBase, mode, name, 1, a, ISOPEN | (mode == MODE_NEWFILE ? ONLYFIRST : 0));

@@ -284,19 +284,20 @@ static void newport(struct MsgPort *m, LONG sig)
 /* arg: five arguments in a row */
 LONG o_DoPkt(struct MsgPort *to, LONG type, LONG *arg)
 {
-    struct StandardPacket s; struct Process *me = self(); struct MsgPort own; struct Message *m; struct Node *aside = 0, **last = &aside; LONG i, *a = &s.sp_Pkt.dp_Arg1;
-    s.sp_Msg.mn_Node.ln_Name = (char *)&s.sp_Pkt; s.sp_Msg.mn_Node.ln_Pri = 0; s.sp_Msg.mn_Length = sizeof(s); s.sp_Pkt.dp_Link = &s.sp_Msg;
-    s.sp_Pkt.dp_Type = type; s.sp_Pkt.dp_Res1 = s.sp_Pkt.dp_Res2 = 0;
+    ULONG room[sizeof(struct StandardPacket) / 4 + 1]; struct StandardPacket *s = (struct StandardPacket *)(((ULONG)room + 3) & ~3);       /* a BCPL handler gets it as a BPTR */
+    struct Process *me = self(); struct MsgPort own; struct Message *m; struct Node *aside = 0, **last = &aside; LONG i, *a = &s->sp_Pkt.dp_Arg1;
+    s->sp_Msg.mn_Node.ln_Name = (char *)&s->sp_Pkt; s->sp_Msg.mn_Node.ln_Pri = 0; s->sp_Msg.mn_Length = sizeof(*s); s->sp_Pkt.dp_Link = &s->sp_Msg;
+    s->sp_Pkt.dp_Type = type; s->sp_Pkt.dp_Res1 = s->sp_Pkt.dp_Res2 = 0;
     for (i = 0; i < 5; i++) a[i] = arg[i];
     a[5] = a[6] = 0;
     if (me->pr_Task.tc_Node.ln_Type != NT_PROCESS) {            /* a task has no port, 3.1 waits here for ever */
         newport(&own, SIGB_SINGLE); SetSignal(0, SIGF_SINGLE);
-        o_SendPkt(&s.sp_Pkt, to, &own);
+        o_SendPkt(&s->sp_Pkt, to, &own);
         while (!GetMsg(&own)) Wait(SIGF_SINGLE);
-        return s.sp_Pkt.dp_Res1;
+        return s->sp_Pkt.dp_Res1;
     }
-    o_SendPkt(&s.sp_Pkt, to, &me->pr_MsgPort);
-    while ((m = nextmsg(me)) != &s.sp_Msg) { m->mn_Node.ln_Succ = 0; *last = &m->mn_Node; last = &m->mn_Node.ln_Succ; }   /* somebody else's: 3.1 stops the machine */
+    o_SendPkt(&s->sp_Pkt, to, &me->pr_MsgPort);
+    while ((m = nextmsg(me)) != &s->sp_Msg) { m->mn_Node.ln_Succ = 0; *last = &m->mn_Node; last = &m->mn_Node.ln_Succ; }   /* somebody else's: 3.1 stops the machine */
     if (aside) {                                                /* back they go, in the order they came, in front of later ones */
         struct Node *n, *at = 0;
         Forbid();
@@ -304,8 +305,8 @@ LONG o_DoPkt(struct MsgPort *to, LONG type, LONG *arg)
         Permit();
         SetSignal(1L << me->pr_MsgPort.mp_SigBit, 1L << me->pr_MsgPort.mp_SigBit);
     }
-    me->pr_Result2 = s.sp_Pkt.dp_Res2;
-    return s.sp_Pkt.dp_Res1;
+    me->pr_Result2 = s->sp_Pkt.dp_Res2;
+    return s->sp_Pkt.dp_Res1;
 }
 
 /* ---- time ---- */

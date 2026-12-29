@@ -70,6 +70,8 @@ would be the first.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
 - Small machines from a floppy, PAL and NTSC, 68000 with 512 KB up: as much memory free as with 3.1, or a few KB more (an A600: up to 8 KB less).
 - Some old games, and Workbench 1.0 to 2.1 from their floppies: the same as with 3.1.
+- A large ready-made system on an emulated A1200 (68030, two hard disks with PFS3; Picasso96, NewIcons, FullPalette, MagicMenu, a dock and more): the same picture as with 3.1, also a Shell in it. Native modes only, no graphics card.
+- Two games with WHDLoad.
 - This archive: all images in Copperline and WinUAE; SoftKick on a 68030 in both and on a real A1200. Not tried: FS-UAE.
 - SoftKick on an emulated 68030 without an FPU stops at a black screen in Copperline 1.1.0 (it looks for FPU instructions past the MMU); it works in WinUAE.
 

@@ -333,11 +333,11 @@ void g_RemFont(register Font *x0 R(a1))
 }
 static ULONG dpi(const struct TagItem *t) { for (; t && t->ti_Tag; t++) { if (t->ti_Tag == TAG_MORE) { t = (struct TagItem *)t->ti_Data - 1; continue; } if (t->ti_Tag == TAG_SKIP) t += t->ti_Data; else if (t->ti_Tag == TA_DeviceDPI) return t->ti_Data; } return 0; }
 /* 32767: just that one; 0: not at all */
+/* the names are not looked at: diskfont.library asks for sizes without one (tests/weighname.c) */
 LONG g_WeighTAMatch(register const struct TTextAttr *want R(a0), register const struct TextAttr *there R(a1), register const struct TagItem *tags R(a2))
 {
-    LONG w = MAXFONTMATCHWEIGHT, d = there->ta_YSize - want->tta_YSize; const char *a = want->tta_Name, *b = there->ta_Name; UBYTE s = want->tta_Style, t = there->ta_Style, f = want->tta_Flags, g = there->ta_Flags; ULONG p, q;
-    while (*a == *b && *a) a++, b++;
-    if (*a != *b || (f ^ g) & FPF_REVPATH || f & ~g & FPF_DESIGNED) return 0;
+    LONG w = MAXFONTMATCHWEIGHT, d = there->ta_YSize - want->tta_YSize; UBYTE s = want->tta_Style, t = there->ta_Style, f = want->tta_Flags, g = there->ta_Flags; ULONG p, q;
+    if ((f ^ g) & FPF_REVPATH || f & ~g & FPF_DESIGNED) return 0;
     w -= d > 0 ? d * 128 : d * -32;
     if (t & ~s & FSF_UNDERLINED) w -= 2048; if (t & ~s & FSF_BOLD) w -= 512; if (t & ~s & FSF_ITALIC) w -= 1024; w -= (s & ~t & 7) << 2;
     if (s & FSF_TAGGED && (p = dpi(want->tta_Tags)) && (q = dpi(tags))) { ULONG m = (p >> 16) * (q & 0xffff), n = (q >> 16) * (p & 0xffff), v; if (m > n) v = m, m = n, n = v; if (m) { while (n >> 26) n >>= 1, m >>= 1; w -= 32 - m * 32 / n; } }
@@ -348,7 +348,8 @@ Font *g_OpenFont(register const struct TextAttr *x0 R(a0), register struct GfxBa
     struct GfxBase *GfxBase = x1; const struct TextAttr *t = x0; struct Node *n; Font *best = NULL; LONG w = 0; if (!t || !t->ta_Name) return NULL;
     Forbid();
     for (n = GfxBase->TextFonts.lh_Head; n->ln_Succ; n = n->ln_Succ) {
-        Font *f = (Font *)n; struct TextAttr a; LONG v; a.ta_Name = n->ln_Name; a.ta_YSize = f->tf_YSize; a.ta_Style = f->tf_Style; a.ta_Flags = f->tf_Flags; if (!a.ta_Name) continue;
+        Font *f = (Font *)n; struct TextAttr a; LONG v; const char *p, *q; a.ta_Name = n->ln_Name; a.ta_YSize = f->tf_YSize; a.ta_Style = f->tf_Style; a.ta_Flags = f->tf_Flags; if (!a.ta_Name) continue;
+        for (p = t->ta_Name, q = a.ta_Name; *p == *q && *p; p++, q++) ; if (*p != *q) continue;
         v = g_WeighTAMatch((const struct TTextAttr *)t, &a, NULL); if (v > w) w = v, best = f;
     }
     if (best) best->tf_Accessors++;
