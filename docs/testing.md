@@ -68,7 +68,8 @@ would be the first.
 - Real machines: A4000 (68060), A2000, A1200 and CD32 (68030). An earlier version on an A500 with a 68030.
 - Emulators: 68000 to 68060.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
-- SoftKick on an emulated machine without an FPU stops at a black screen in Copperline 1.1.0 (it looks for FPU instructions past the MMU); WinUAE is right.
+- This archive: all images in Copperline; a500, a1200 and a4000 in WinUAE; SoftKick on a 68030 in both and on a real A1200. Not tried: FS-UAE.
+- SoftKick on an emulated 68030 without an FPU stops at a black screen in Copperline 1.1.0 (it looks for FPU instructions past the MMU); it works in WinUAE.
 
 ## What to report
 

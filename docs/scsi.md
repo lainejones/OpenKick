@@ -77,7 +77,7 @@ Not the same system under both drivers, so part of the difference may come from 
 Do not try it next to `ehide.device`: with two drivers on the port the A1200 froze. It has to be the only one, in an image. The driver is `make BOARD=GAYLE`; `NOWRITE=1` drops
 every write. (Refused writes were no good: the file system asks with a requester, and the start waits for a click.)
 
-The names `tools/release.sh` and the ROM maker look for, in IDESCSI and then here:
+`bash tools/images.sh` does all of this. The names `tools/release.sh` and the ROM maker look for, in IDESCSI and then here:
 
     make SMALL=1                            python tools/packmod.py ../IDESCSI/out/small/scsi.device out/scsi-4810.mod                    A4000
     make BOARD=GAYLE SMALL=1                python tools/packmod.py ../IDESCSI/out/gayle/small/scsi.device out/scsi-4810g.mod             A1200, A2000, CD32

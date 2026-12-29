@@ -113,7 +113,7 @@ Different, on purpose:
 ### Tests
 
 `tests/incmp.c`, `python tests/intest.py 3.1.rom OURS.rom` (Copperline, 80 s): every command, handlers that eat, add and change events, keys, mouse in both ports and a joystick on a schedule.
-68030, 68EC020 (A1200) and 68000: the same but for the table above and one repeat more or less at the edge of a part. The keyboard's and gameport's tests give the same with the whole module.
+68030, 68EC020 (A1200) and 68000: the same but for the table above and one repeat more or less at the edge of a part. The open count at the end is 4 with 3.1 and 2 with ours: other modules of 3.1 open the device twice more. The keyboard's and gameport's tests give the same with the whole module.
 
 On an A4000 (68060) the interrupt servers take no longer than a scan line or two, no lost ticks. Mouse and keys work, tried by hand.
 

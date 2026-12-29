@@ -146,7 +146,7 @@ int main(int argc, char **argv)
     port1(0); port1(1);
     until(49300); printf("shift and left held: peek %04x\n", peek()); until(50300); show("k: shift and left button held, keypad key held while the mouse moves");
     until(52200); show("l: 21 held 1.5 s, shift for 0.3 s in between");
-    cmd("add 4", IND_ADDHANDLER, &h[3], 0, 0); until(52900); printf("amiga held: peek %04x\n", peek()); until(54200); show("m: left Amiga held, cursor right, then with left Alt; handler 4 is behind Intuition"); cmd("rem 4", IND_REMHANDLER, &h[3], 0, 0);
+    cmd("add 4", IND_ADDHANDLER, &h[3], 0, 0); until(52700); printf("amiga held: peek %04x\n", peek()); until(54200); show("m: left Amiga held, cursor right, then with left Alt; handler 4 is behind Intuition"); cmd("rem 4", IND_REMHANDLER, &h[3], 0, 0);
     until(66200); show("n: held 0.7 s each: 68 6b 70 79 3e(keypad) 5f 67, 69 6a 77 71-76 47 48");
     cmd("command 0", CMD_INVALID, 0, 0, 0); cmd("read", CMD_READ, 0, 0, 0); cmd("write", CMD_WRITE, 0, 0, 0); cmd("update", CMD_UPDATE, 0, 0, 0); cmd("clear", CMD_CLEAR, 0, 0, 0); cmd("command 8", 8, 0, 0, 0); cmd("command 17", 17, 0, 0, 0); cmd("command 100", 100, 0, 0, 0);
         write1("still there", IECLASS_RAWKEY, 0x20, 0, 0); write1("up", IECLASS_RAWKEY, 0xa0, 0, 0); show("after the odd commands"); printf("safe part ended\n"); fflush(stdout);
