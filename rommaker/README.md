@@ -27,6 +27,25 @@ It needs Python 3 (with tkinter, which the Windows installer brings) and nothing
 **No part of a ROM is in the program, in a recipe or in this repository.** Files it writes with modules of 3.1 inside are for the owner of
 the ROM, not to be handed on; `NAME.txt` says whether there are any. The recipes here have none. `scsi.device` is IDESCSI, GPL-3.0: who gets an image with it must be able to get its source.
 
+## The ROM tool: open, split and change any ROM
+
+`Amiga ROM tool.pyw` (double-click it, or drop a ROM on it; also "Take a ROM apart..." on the ROM maker's first page; `mkexe.py` makes `Amiga-ROM-tool.exe`, which needs
+nothing else). It opens any Amiga ROM image, also one nobody has seen before, and lists its modules: name, version, place, size, and how sure that is.
+
+- **Reads** plain, byte-swapped and doubled images, one or both files of a pair of chips, 1 MB files with two ROMs, KickIt files, extended ROMs, card ROMs and
+  Amiga Forever files (with your own `rom.key` next to them).
+- **Saves** one module or all of them, as Amiga executables with relocations, with a `layout.txt` that `../tools/okrom.py build` takes.
+- **Changes**: replace, take out, add. What is not changed stays at its place, to the byte, unless you let the modules move together. The check sum is made anew.
+- **Writes** the ROM for an emulator, one EPROM or two, once or twice in the file, a 1 MB file also in its parts, and reads it back.
+- **Compares** two ROMs module by module.
+
+The same without a window: `python romsplit.py show FILE`, `split FILE DRAWER`, `compare FILE FILE`.
+
+**How an unknown ROM is split.** The modules' ROMTags hold their own address: that gives the ROM's address and the modules. Nothing in a ROM says where a module ends or which longs are
+addresses. `modtable.json` knows that for the modules that turned up at two addresses in the ROMs it was made from (names, lengths and check sums only, nothing of a ROM; made by
+`mkmodtable.py`): "known". For all others it is worked out: a module never ends before the place its ROMTag names, and hardly anything jumps from one module into the next. Modules that jump into
+each other were linked as one piece and stay one. "Not sure" means that the signs were weak. That matters only if such a module is moved or used elsewhere: try the ROM in an emulator first.
+
 ## On the Amiga
 
 `amiga/` is the same program in C, for AmigaOS 2.04 and up, any processor, a screen of 640x200 or more. It reads the same recipes and writes the same files. `make`
@@ -52,6 +71,8 @@ The tables (ROMs, our modules, formats) come from the PC program: `mkromtab.py` 
 | | |
 |---|---|
 | `rommaker.py`, `rommaker_gui.py` | the PC program and its window |
+| `romsplit.py`, `romtool_gui.py`, `modtable.json` | the ROM tool, its window, the modules it knows; `mkmodtable.py DRAWER...` makes the table (needs numpy) |
+| `rompicture.py` | the programs' picture |
 | `amiga/`, `Makefile` | the Amiga program |
 | `mkromtab.py`, `mkromdrawer.py` | tables for the Amiga program; the drawer to copy to an Amiga |
 | `recipes/` | the images of a release: `a4000`, `a1200`, `a2000` (A500 and A600 with a 68020 or better too), `a500` (A500, A600 and A2000 with any processor), `cd32` |
@@ -142,6 +163,10 @@ Sources:
 | `../tests/lencmp.py` | the instruction lengths against objdump, 605,000 instructions: the same findings as the old `check060.py` |
 
 | `tests/simpletest.py`, no emulator | the first page in a folder made by `mkpcfolder.py`: every Amiga with every use, 18 in all: the release's image each time |
+| `tests/splittest.py DRAWER...`, no emulator | the ROM tool on 99 different ROMs with 2,544 modules: parts together are the image, modules taken out and put back, moved together, all output formats, 150 damaged files |
+| `mkmodtable.py DRAWER... --blind` | without the table, on 1,134 borders that are certain: "worked out" 852 right, none wrong; "not sure" 256 right, 26 wrong. The rules were made with these same ROMs |
+| `tests/splitboot.py A4000.rom`, Copperline | 3.1 taken apart as unknown, 35 of 36 modules at another address: starts, same answers as the original. 3.2.3 for the A1200 the same way, three random orders |
+| `tests/tooltest.py ROM ROM2`, opens a window | the ROM tool's window but for the file dialogs |
 | `tests/exetest.py`, Windows | the .exe away from the sources, no Python in reach: the five images; its button pressed; both windows |
 | `tests/romamitest.py`, no emulator | the Amiga program against the PC's: the five recipes, all formats, random recipes: the same text, the same files. 2,000 damaged recipes and modules, with the compiler's memory checks: no crash |
 | | the same with the 68000 program itself in vamos, 4 KB stack, 20 random recipes |

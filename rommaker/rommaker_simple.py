@@ -93,6 +93,8 @@ class Simple:
         if more:
             self.more_button = ttk.Button(g, text="All settings...", command=lambda: more(self))
             self.more_button.pack(side="right")
+        self.apart_button = ttk.Button(g, text="Take a ROM apart...", command=self.apart)
+        self.apart_button.pack(side="right", padx=6)
         self.text = tk.Text(f, height=9, width=92, wrap="word", state="disabled", relief="flat", background="#f6f6f6", padx=10, pady=8, font="TkDefaultFont")
         self.text.tag_configure("bad", foreground="#a3262a")
         self.text.pack(fill="both", expand=True)
@@ -124,6 +126,10 @@ class Simple:
         d = filedialog.askdirectory(title="Where shall the files go?")
         if d:
             self.folder.set(os.path.normpath(d))
+
+    def apart(self):
+        import romtool_gui
+        return romtool_gui.window(self.root)
 
     def open_folder(self):
         d = self.done[0]

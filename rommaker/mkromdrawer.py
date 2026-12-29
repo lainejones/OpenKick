@@ -10,31 +10,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rommaker as rm
-
-W, H = 48, 26
-
-
-def picture():
-    """an EPROM: legs, body, window"""
-    p = [[0] * W for _ in range(H)]
-
-    def box(x0, y0, x1, y1, c):
-        for y in range(y0, y1 + 1):
-            p[y][x0:x1 + 1] = [c] * (x1 - x0 + 1)
-    for x in range(6, 42, 5):
-        box(x, 1, x + 1, 24, 2)
-        box(x + 2, 1, x + 2, 24, 1)
-    box(2, 5, 45, 20, 1)
-    box(3, 6, 44, 6, 2)
-    box(3, 6, 3, 19, 2)
-    for y in range(8, 18):                                      # the round window
-        for x in range(16, 33):
-            r = ((x - 24) / 8) ** 2 + ((y - 12.5) / 4.6) ** 2
-            if r <= 1:
-                p[y][x] = 3 if r < .6 else 2
-    box(4, 11, 6, 14, 0)
-    return p
-
+from rompicture import H, W, picture
 
 def icon():
     p = picture()

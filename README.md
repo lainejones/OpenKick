@@ -98,6 +98,7 @@ Taking part: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 makes all modules and the five images, in `out/images`. No 3.1 ROM is needed. The tests need more: see below.
 
+`rommaker/Amiga ROM tool.pyw` opens any Amiga ROM, also an unknown one: split it, replace modules, write it for an emulator or EPROMs.
 `python rommaker/rommaker.py` opens the ROM maker: choose the modules, see what fits, write files for an EPROM, a KickSmash, SoftKick or an
 emulator; `RomMaker` does the same on the Amiga ([rommaker/README.md](rommaker/README.md)). The same step by step, plain Python 3 as well:
 
