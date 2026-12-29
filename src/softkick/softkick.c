@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* SoftKick FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N - start a Kickstart ROM image from disk on an Amiga with an MMU. See docs/softkick.md
+/* SoftKick FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N,LOWMEM=1MB/S - start a Kickstart ROM image from disk on an Amiga with an MMU. See docs/softkick.md
  *
  * The image lies at the top of chip RAM: the only memory that is there after a reset on every machine. The MMU shows it at
  * $F80000. The machine's own ROM starts first after each reset and hands over through exec's ColdCapture. */
@@ -15,11 +15,13 @@
 #include <proto/dos.h>
 #include <proto/expansion.h>
 
-const char ver[] = "$VER: SoftKick 1.0 (1.1.2027) OpenKick";
+const char ver[] = "$VER: SoftKick 1.1 (1.1.2027) OpenKick";
 
 #define SIZE   0x80000UL
 #define CHIP   0x200000UL
-#define IMAGE  (CHIP - SIZE)            /* on a 256 KB border: the 68030's tables need that */
+#define LOWCHIP 0x100000UL              /* LOWMEM: a machine with 1 MB */
+static ULONG top = CHIP;                /* where this machine's chip RAM ends */
+#define IMAGE  (top - SIZE)             /* on a 256 KB border: the 68030's tables need that */
 #define ROM    0xF80000UL
 #define LOGMAGIC 0x4F4B4C47UL           /* "OKLG", 2 KB behind the start of the code that stays */
 #define MAGIC  0x4F4B534BUL             /* "OKSK", behind the changed restart code in the image */
@@ -114,6 +116,18 @@ static ULONG active(void)
     ULONG i;
     for (i = 0; i < 0x4000; i++) if (p[i] == 0x4EF9 && *(const ULONG *)(p + i + 3) == MAGIC) return *(const ULONG *)(p + i + 1);
     return 0;
+}
+
+/* the end of the chip RAM exec knows. Below the real one while an image of ours runs */
+static ULONG chipend(void)
+{
+    struct MemHeader *m;
+    ULONG end = 0;
+    Forbid();
+    for (m = (APTR)SysBase->MemList.lh_Head; m->mh_Node.ln_Succ; m = (APTR)m->mh_Node.ln_Succ)
+        if ((m->mh_Attributes & MEMF_CHIP) && (ULONG)m->mh_Upper > end) end = (ULONG)m->mh_Upper;
+    Permit();
+    return end;
 }
 
 /* the changes without which an image cannot live here. NULL if they were made */
@@ -279,7 +293,8 @@ static int fail(const char *a, const char *b) { Printf("SoftKick: %s%s\n", (LONG
 static int showlog(void)
 {
     ULONG a, i, *p;
-    for (a = 0x100000; a < IMAGE; a += 0x1000) if (*(p = (ULONG *)(a + 0x800)) == LOGMAGIC && p[1] <= 0x6F0) {
+    if (chipend() <= LOWCHIP) top = LOWCHIP;            /* below 512 KB then */
+    for (a = top == CHIP ? 0x100000 : 0x1000; a < IMAGE; a += 0x1000) if (*(p = (ULONG *)(a + 0x800)) == LOGMAGIC && p[1] <= 0x6F0) {
         UBYTE *c = (UBYTE *)(p + 2);
         Printf("SoftKick: log at $%lx, %ld characters: ", (LONG)p, p[1]);
         for (i = 0; i < p[1]; i++) FPutC(Output(), c[i] ? c[i] : '-');
@@ -300,16 +315,15 @@ static int showlog(void)
 
 int main(void)
 {
-    LONG arg[6] = { 0, 0, 0, 0, 0, 0 };
-    struct RDArgs *ra = ReadArgs("FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N", arg, 0);
-    struct MemHeader *m;
+    LONG arg[7] = { 0, 0, 0, 0, 0, 0, 0 };
+    struct RDArgs *ra = ReadArgs("FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N,LOWMEM=1MB/S", arg, 0);
     struct Data *d;
     struct Go *g;
     struct ExecBase *fake;
     UBYTE *buf = 0, *rom, *keep, *go, *stack;
     const char *why;
     struct Gvp gvp;
-    ULONG *p, big, low, keeps, at, n, i, chip = 0, len, stay = soft_stay_end - soft_stay;
+    ULONG *p, big, low, keeps, at, n, i, chip, len, stay = soft_stay_end - soft_stay;
     UWORD *w, s;
     BPTR f;
     int rc = 20;
@@ -376,9 +390,10 @@ int main(void)
     }
     if (big) findextras();
     if (!regs.hastc || !translates(big)) { fail(!big && findgvp(&gvp) ? "this CPU has no MMU, and the GVP board does not show its memory in the ROM's place (memory fault? tests/gvpmem)" : "this CPU has no MMU", ""); goto out; }
-    for (m = (APTR)SysBase->MemList.lh_Head; m->mh_Node.ln_Succ; m = (APTR)m->mh_Node.ln_Succ)
-        if ((m->mh_Attributes & MEMF_CHIP) && (ULONG)m->mh_Upper > chip) chip = (ULONG)m->mh_Upper;
-    if (chip != CHIP) { fail(active() ? "one is running already: restart with the left mouse button held first" : "needs 2 MB of chip RAM", ""); goto out; }
+    if (active()) { fail("one is running already: SoftKick OFF first", ""); goto out; }
+    chip = chipend();
+    if (chip == LOWCHIP && arg[6]) top = LOWCHIP;
+    if (chip != top) { fail(chip == LOWCHIP ? "only 1 MB of chip RAM, less than half of it would be left: add LOWMEM to do it" : "needs 2 MB of chip RAM, or 1 MB with LOWMEM", ""); goto out; }
 
     low = IMAGE - (big ? (0x3000 + 0x11000 + extras * 0x4200 + 0x3FFF) & ~0x3FFFUL : 0x4000);       /* a 16 KB border: exec's steps */
     keeps = IMAGE - low;

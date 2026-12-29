@@ -5,11 +5,12 @@ For Amigas without a flash ROM. `SoftKick FILE` puts a 512 KB image into chip RA
     SoftKick FILE         start it (CHECK: only look whether it would work)
     SoftKick STATUS       rc 0: this Kickstart was started from disk, 5: it is the machine's own
     SoftKick OFF          restart with the machine's own Kickstart
+    SoftKick FILE LOWMEM  on a machine with 1 MB of chip RAM (1MB is the same switch)
 
 A software reset stays in the image. The left mouse button held during a reset, Ctrl-Amiga-Amiga, `SoftKick OFF` and a power cycle
 give the machine's own Kickstart.
 
-**Needs:** a 68030, 68040 or 68060 with an MMU (EC types are found out and refused; no 68851), 2 MB of chip RAM, 700 KB of fast RAM while
+**Needs:** a 68030, 68040 or 68060 with an MMU (EC types are found out and refused; no 68851), 2 MB of chip RAM (1 MB with `LOWMEM`), 700 KB of fast RAM while
 loading. **Costs:** 528 KB of chip RAM with a 68030, 592 KB or more with a 68040/68060 (672 KB with 256 MB on the
 accelerator). Each model needs its own image: A4000 40.68, A1200 40.68, A2000 40.63, CD32 40.60 (its extended ROM stays the machine's own).
 
@@ -23,6 +24,19 @@ or the start waits for ever. No MMU libraries in `OS3.1/Libs`.
 
 **Put `OkMMU ON` early in the start file.** Until then every instruction from the ROM comes out of slow chip RAM. On the CD32 the network over the serial port (SLIP, 115200 baud) lost packets
 that way with OpenKick; with `OkMMU ON` 11 uploads of 11 arrived. A second `SoftKick` while one runs is refused: `SoftKick OFF` first.
+
+## 1 MB of chip RAM: `LOWMEM`
+
+The image then lies at $80000 instead of $180000, everything else right below it as always. **496 KB of chip RAM are left with a 68030**, 432 KB or less with a
+68040/68060. `OkMMU ON` does not give any back: the copy in chip RAM is the one that is there after a reset. Fast RAM cannot stand in for it either:
+screens, sound and floppy buffers need chip RAM. That is why it has to be asked for: without the switch SoftKick refuses. With 2 MB the switch changes nothing.
+512 KB are not enough, and 512 KB at $C00000 are not chip RAM. On a 68030 `SoftKick LOG`'s log is at $7E800 instead of $17E800 (`tests/execmark.py` and
+expansion.library's `-DMARKS` only know the second).
+
+Checked, emulators only: Copperline 1.5.0 as an A2000 with 1 MB, 68030 and 68040, own ROM 40.63 (68030 also 46.143 and 47.115): start, mmutest without a fault,
+`OkMMU ON`, all free chip RAM written and the image still right, KickTag kept over a software reset, OFF; a damaged image ends in the own ROM. Amiberry 8.6.0, 68030 with
+64 MB of Zorro III RAM: the same run. Real A2000 with 1 MB (68030, TF536, 64 MB): OpenKick starts and runs.
+`python tests/softtest.py ROM 030-1mb 040-1mb 060-1mb 030-1mbno 030-1mboff 030-low` repeats the emulator part.
 
 ## GVP A530 (68EC030, no MMU)
 

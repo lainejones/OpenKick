@@ -91,11 +91,11 @@ static struct { ULONG phys, mode; } model[N];
 
 static ULONG rom0;
 static int moved;
-static int soft(void)                   /* this Kickstart was started by SoftKick */
+static ULONG soft(void)                 /* this Kickstart was started by SoftKick: where its image is, or 0 */
 {
     const UWORD *p = (const UWORD *)0xF80000;
     int i;
-    for (i = 0; i < 0x4000; i++) if (p[i] == 0x4EF9 && *(const ULONG *)(p + i + 3) == 0x4F4B534BUL) return 1;
+    for (i = 0; i < 0x4000; i++) if (p[i] == 0x4EF9 && *(const ULONG *)(p + i + 3) == 0x4F4B534BUL) return *(const ULONG *)(p + i + 5);
     return 0;
 }
 
@@ -157,10 +157,10 @@ int main(int argc, char **argv)
     m = Get(0xDFF006, &ph); check("custom chips", m == OKM_NOCACHE && ph == 0xDFF006);
     m = Get(base + 12, &ph); check("fast RAM", m == (i->speed & OKF_COPYBACK ? OKM_COPYBACK : OKM_THROUGH) && ph == base + 12);
     m = Get(0xF80010, &rom0);
-    moved = m == (OKM_THROUGH | OKM_PROTECT) && rom0 != (soft() ? 0x180010 : 0xF80010);     /* OkMMU ON was here first: back for the test */
+    moved = m == (OKM_THROUGH | OKM_PROTECT) && rom0 != (soft() ? soft() + 0x10 : 0xF80010);     /* OkMMU ON was here first: back for the test */
     if (moved) { Rom(0); m = Get(0xF80010, &rom0); }
-    check("ROM", soft() ? m == (OKM_THROUGH | OKM_PROTECT) && rom0 == 0x180010 : m == OKM_THROUGH && rom0 == 0xF80010);
-    if (soft()) check("SoftKick's part stays", Set(0x180000, 0x180000, 4096, OKM_BLANK) == OKE_UNSAFE && Set(0x17F000, 0x17F000, 4096, OKM_INVALID) == OKE_UNSAFE);
+    check("ROM", soft() ? m == (OKM_THROUGH | OKM_PROTECT) && rom0 == soft() + 0x10 : m == OKM_THROUGH && rom0 == 0xF80010);
+    if (soft()) check("SoftKick's part stays", Set(soft(), soft(), 4096, OKM_BLANK) == OKE_UNSAFE && Set(soft() - 0x1000, soft() - 0x1000, 4096, OKM_INVALID) == OKE_UNSAFE);
     m = Get(0x70000000, &ph); check("empty space", small ? m == OKM_BLANK : m == OKM_NOCACHE && ph == 0x70000000);
     if (small) { check("empty space can be read", rd(0x70000000, &v)); check("and written", wr(0x70000000, 1)); }
 

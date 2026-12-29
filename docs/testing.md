@@ -24,7 +24,7 @@ expected. Without a disk you see OpenKick's own insert-disk screen; both mouse b
 
 ## On a real Amiga, from the hard disk (SoftKick)
 
-Nothing is burnt or flashed, and switching the Amiga off brings your own ROM back. **Needed:** a 68030 with an MMU (not an EC type; a GVP A530 is an exception), 2 MB of chip RAM, 700 KB of free fast RAM, Workbench 3.1 on the
+Nothing is burnt or flashed, and switching the Amiga off brings your own ROM back. **Needed:** a 68030 with an MMU (not an EC type; a GVP A530 is an exception), 2 MB of chip RAM (1 MB is possible but not preferred, see below), 700 KB of free fast RAM, Workbench 3.1 on the
 disk you start from. OpenKick then takes 528 KB of the chip RAM. A 68040 or 68060 works as well but needs more care: read `docs/softkick.md` in the repository first.
 
 1. Copy the drawer `OpenKick` of this archive to your hard disk, and the image for your machine into it. In a Shell, for the A1200:
@@ -51,6 +51,16 @@ disk you start from. OpenKick then takes 528 KB of the chip RAM. A 68040 or 6806
 
 Do not load another MMU library (`mmu.library` and its tools, for example MuFastRom) while OpenKick runs this way: the image would be gone at once and the Amiga stops.
 
+### With 1 MB of chip RAM (not preferred)
+
+It works, but the image takes more than half of the chip RAM: about 490 KB are left with a 68030, less with a 68040 or 68060, and `OkMMU ON` gives none of it back. A plain Workbench should fit; screens with many
+colours, games and demos may run out of memory, however much fast RAM there is. **Prefer 2 MB of chip RAM, or OpenKick in a ROM, where you can.** SoftKick refuses such a machine until you add `LOWMEM`:
+
+    SYS:OpenKick/SoftKick SYS:OpenKick/OpenKick-a2000.rom LOWMEM CHECK
+    SYS:OpenKick/SoftKick SYS:OpenKick/OpenKick-a2000.rom LOWMEM
+
+512 KB of chip RAM are not enough. "Slow" RAM (at $C00000) does not count: `Avail CHIP TOTAL` must say about 1,000,000. When you report something, say that you used `LOWMEM`.
+
 ### A disk with AmigaOS 3.2
 
 OpenKick then starts Workbench 3.1 from a drawer, and your own ROM starts 3.2 as before. The names below are for a start partition called `DH0:`; with another name, change them, in `DualBoot` too.
@@ -68,7 +78,7 @@ would be the first.
 
 ## What has been tried
 
-- Real machines: A4000 (68060), A2000, A1200 and CD32 (68030). An earlier version on an A500 with a 68030.
+- Real machines: A4000 (68060), A2000, A1200 and CD32 (68030). An earlier version on an A500 with a 68030. With 1 MB of chip RAM (`LOWMEM`): one A2000.
 - Emulators: 68000 to 68060.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
 - Small machines from a floppy, PAL and NTSC, 68000 with 512 KB up: as much memory free as with 3.1, or a few KB more (an A600: up to 8 KB less).
