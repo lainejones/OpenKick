@@ -37,12 +37,15 @@ disk you start from. OpenKick then takes 528 KB of the chip RAM. A 68040 or 6806
 
        SYS:OpenKick/SoftKick SYS:OpenKick/OpenKick-a1200.rom
 
-3. For full speed, put these lines at the top of `S:Startup-Sequence`. They move the image from chip RAM to fast RAM, and do nothing when your own ROM runs:
+3. **Do not leave this out:** until then every instruction of the ROM comes from slow chip RAM, and everything is slower, moving windows on a graphics card two to three
+   times. Put these lines at the top of `S:Startup-Sequence`. They move the image from chip RAM to fast RAM, and do nothing when your own ROM runs:
 
        SYS:OpenKick/SoftKick >NIL: STATUS
        If NOT WARN
          SYS:OpenKick/OkMMU >NIL: ON
        EndIf
+
+   `SYS:OpenKick/OkMMU` must then say `tables ours`. If something seems slow, look there first.
 
 **Back to your own ROM:** `SYS:OpenKick/SoftKick OFF`, or Ctrl-Amiga-Amiga, or hold the left mouse button during a reset, or switch the Amiga off.
 

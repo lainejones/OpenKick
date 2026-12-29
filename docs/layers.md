@@ -11,6 +11,14 @@
 - `DoHookClipRects` also serves the parts of a super bitmap outside the window. graphics.library 3.1 draws `RectFill` through it. Without a rectangle it does the whole layer, as in 3.1: Picasso96 creates each layer at the back without filling, brings it to the front and fills it so. `tests/nullrect.c`.
 - graphics.library reaches this library through `gb_LayersBase`, and opening graphics.library while that is empty starts layers.library again. So the start only enters itself there; graphics.library is opened when something is first drawn.
 
+## Order of the cuts
+
+When a layer moves, the ones below are cut up anew. The changed layer is cut last: what the other layers hide keeps its shape, and the store with its picture stays as it is.
+Before, nearly every store was asked for and copied again. A window moved over 12 smart ones (`tests/dragtime.c`): 16 to 24 stores a move became 8 to 12, as many as
+with 3.2.3; on a 68030 with a Zorro II graphics card 66 ms instead of 138, on a 68060 8.5 instead of 11.1. Layers without stores keep the simple order.
+
+With `SoftKick` and without `OkMMU ON` the same move takes 265 ms on that 68030, and each step of the outline 7.1 ms instead of 2.9.
+
 ## Different from 3.1
 
 - With a clip region 3.1 moves, sizes and scrolls only what is inside the region; the rest of the window is then wrong (super bitmap) or not cleared. Ours handles the whole window.

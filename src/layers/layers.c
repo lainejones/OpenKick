@@ -193,12 +193,14 @@ static void unclip(Layer *l)
 
 /* ---- a new arrangement ---- */
 /* the new list of k into OnScreen. The old one is ClipRect; d: how far the layer has moved. OffScreen: the parts that nothing old belongs to; vlink says in which new part */
-static BOOL plan(Info *li, Layer *k, WORD dx, WORD dy, const Rect *screen)
+static BOOL plan(Info *li, Layer *k, WORD dx, WORD dy, const Rect *screen, Layer *last)
 {
-    CR *vis, *hid = NULL, *n, *o, *w, **p; Layer *f; Rect r;
+    CR *vis, *hid = NULL, *n, *o, *w, **p; Layer *f; Rect r; BOOL late = FALSE;
     if (!(vis = newcr(li, &k->bounds))) return FALSE;
     k->OnScreen = vis;
-    for (f = li->top_layer; f != k; f = f->back) if (!cut(li, &k->OnScreen, &f->bounds, &hid, f)) goto bad;
+    /* the layer that changes comes last: what the others hide keeps its shape, and so its store */
+    for (f = li->top_layer; f != k; f = f->back) if (f == last && k->Flags & STORES) late = TRUE; else if (!cut(li, &k->OnScreen, &f->bounds, &hid, f)) goto bad;
+    if (late && !cut(li, &k->OnScreen, &last->bounds, &hid, last)) goto bad;
     if (k->bounds.MinX < 0 || k->bounds.MinY < 0 || k->bounds.MaxX > screen->MaxX || k->bounds.MaxY > screen->MaxY) {	/* what is off the bitmap counts as covered */
         for (n = k->OnScreen, k->OnScreen = NULL; n; n = w) {
             w = n->Next; n->Next = NULL;
@@ -241,7 +243,7 @@ static BOOL change(Info *li, Layer *l, const Rect *was, BOOL gone)
     Layer *k; CR *o, *n, *w, *moves = NULL, *ground = NULL, **p; Rect r, screen; WORD dx = 0, dy = 0; BOOL ok = TRUE, freed = FALSE, sized = FALSE;
     if (was && !gone) { dx = l->bounds.MinX - was->MinX; dy = l->bounds.MinY - was->MinY; sized = l->bounds.MaxX - was->MaxX != dx || l->bounds.MaxY - was->MaxY != dy; }
     extent(l->rp->BitMap, &screen);
-    for (k = li->top_layer; k && ok; k = k->back) if (k == l || cross(&k->bounds, &l->bounds, &r) || (was && cross(&k->bounds, was, &r))) { unclip(k); ok = plan(li, k, k == l ? dx : 0, k == l ? dy : 0, &screen); }
+    for (k = li->top_layer; k && ok; k = k->back) if (k == l || cross(&k->bounds, &l->bounds, &r) || (was && cross(&k->bounds, was, &r))) { unclip(k); ok = plan(li, k, k == l ? dx : 0, k == l ? dy : 0, &screen, l); }
     if (gone) unclip(l);
     if (ok && (dx || dy)) for (n = l->OnScreen; n && ok; n = n->Next) if (!n->obscured) for (o = l->ClipRect; o; o = o->Next) if (!o->obscured) {
         r = o->bounds; shift(&r, dx, dy); if (!cross(&r, &n->bounds, &r)) continue;

@@ -142,7 +142,7 @@ from the IDESCSI project, is under GPL-3.0. Give these along with it:
 - how to put a changed version in, if the ROM can be written again: [docs/testing.md](docs/testing.md) and [rommaker](rommaker/README.md);
 - no terms of your own that forbid copying or changing `scsi.device`.
 
-The few lines that unpack a packed module when it starts (`src/packed/entry.S`) come from IDESCSI too, so this also holds for images with
-packed modules and no `scsi.device`. This is a summary, not legal advice; the licences count.
+The few lines that unpack a packed module when it starts (`src/packed/entry.S`) come from IDESCSI too, but are under the MPL-2.0 here: an image
+without `scsi.device` has nothing under the GPL in it. This is a summary, not legal advice; the licences count.
 
 Not connected with or approved by the owners of the Amiga and Kickstart names.

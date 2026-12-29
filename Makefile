@@ -107,7 +107,8 @@ out/iffparse.library: $(IFFP)
 LAYE = src/layers/entry.S src/layers/layers.c src/layers/end.S
 out/layers.raw: $(LAYE)
 	$(CC) $(MODFLAGS) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -o $@ $(LAYE)
-out/laywin out/scrlook: out/%: tests/%.c
+out/dragtime: CLIFLAGS += -fno-strict-aliasing
+out/laywin out/dragtime out/scrlook: out/%: tests/%.c
 	$(CC) $(CLIFLAGS) -Wno-misleading-indentation -Wno-parentheses -o $@ $<
 out/laycmp: tests/laycmp.c
 	$(CC) $(CLIFLAGS) -fno-auto-inc-dec -Wno-misleading-indentation -Wno-parentheses -Wno-format -o $@ $<
