@@ -1,4 +1,4 @@
-# okmmu.library 1.3 - OpenKick's MMU library
+# okmmu.library 1.5 - OpenKick's MMU library
 
 8 KB, `src/mmu`, interface in `include/okmmu.h`. For the 68030, 68040 and 68060. It opens on a
 68020 or a CPU without an MMU too and says so; on a 68000/68010 it does not open. It is written from
@@ -38,6 +38,11 @@ list, or `LIBS:`. The ROM has 3,224 bytes left.
 - The `smash` tool reads magic addresses in the ROM: `MMURomToFast(0)` before using it.
 
 SoftKick (`softkick.md`): from 1.4 its tables count as "off" and ours show its image too.
+
+**Restart by software (1.5):** exec's `ColdReboot` ends in RESET and a jump into the ROM. With our tables on, RESET takes away the RAM the
+tables are in (memory on an accelerator or a board), the processor finds no way to its next instruction, and the machine hangs. So
+`MMUEnable` puts a routine in front of `ColdReboot` that writes the caches back and switches the MMU off first. Up to 1.4 every
+restart from a real ROM hung on a 68030; under SoftKick it did not show, because that has a restart code of its own.
 
 Not there yet: 68851, the `mmu.library` interface of other tools.
 

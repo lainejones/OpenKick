@@ -25,7 +25,7 @@ _romtag:
 
 	.globl	_m_name, _m_id
 _m_name: .asciz	"okmmu.library"
-_m_id:	.asciz	"okmmu.library 1.4 (1.1.2027) OpenKick\r\n"
+_m_id:	.asciz	"okmmu.library 1.5 (1.1.2027) OpenKick\r\n"
 	.even
 
 inittab:

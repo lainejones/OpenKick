@@ -273,6 +273,32 @@ _ok_cachecontrol:
 	move.l	(sp)+,d0
 	rte
 
+| ---- in place of exec's ColdReboot(): the MMU off first. RESET takes the RAM away that the tables are in (an accelerator's, a board's), and then
+| the processor finds no way to the next instruction. Jumped to with a pointer to struct { ULONG bits; void (*old)(); } on the stack.
+| Not for SoftKick: its tables are what makes the image visible, and it restarts by itself
+	.globl	_ok_coldreboot
+_ok_coldreboot:
+	move.l	(sp)+,a3			| nobody comes back
+	move.l	4(a3),a3
+	lea	1f(pc),a5
+	jmp	-30(a6)				| Supervisor
+1:	move.w	#0x2700,sr
+	btst	#3,297(a6)			| AttnFlags: 68040 or better
+	beq.s	2f
+	.word	0xF4F8				| cpusha bc
+	moveq	#0,d0
+	.word	0x4E7B, 0x0003			| movec d0,tc
+	.word	0xF518				| pflusha
+	jmp	(a3)
+2:	clr.l	-(sp)
+	move.l	sp,a1
+	.word	0xF011, 0x4000			| pmove (a1),tc
+	.word	0xF000, 0x2400			| pflusha
+	.word	0x4E7A, 0x0002			| movec cacr,d0
+	or.w	#0x0808,d0			| clear both caches: they know the image in fast RAM
+	.word	0x4E7B, 0x0002
+	jmp	(a3)				| exec's calls Supervisor() again, from here too
+
 | ---- in place of exec's CachePreDMA() and CachePostDMA(). Jumped to with a pointer to
 | struct { struct Base *b; void (*old)(); ULONG on; void (*f)(); } on the stack, above the return address. a0 a1 d0: exec's
 	.globl	_ok_dma

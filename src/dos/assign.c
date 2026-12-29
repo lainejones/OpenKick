@@ -119,6 +119,7 @@ static __attribute__((noinline)) struct MsgPort *handler(struct DosLibrary *DOSB
     UBYTE b[260]; UBYTE *s; LONG n, i; struct Process *p = 0; struct MsgPort *port; LONG x[5];
     ObtainSemaphore(&info->di_EntryLock);
     if (!(port = d->dol_Task)) {
+        if (!v->dn_SegList && !v->dn_Handler && v->dn_Startup) v->dn_SegList = ((struct RootNode *)DOSBase->dl_Root)->rn_FileHandlerSegment;       /* a disk without a file system of its own gets the ROM's, mounted at the start or later */
         if (!v->dn_SegList && v->dn_Handler && *(s = BADDR(v->dn_Handler))) { n = *s; CopyMem(s + 1, b, n); b[n] = 0; v->dn_SegList = LoadSeg(b); }
         if (v->dn_SegList) {
             struct TagItem t[12]; static const ULONG tags[] = { NP_Seglist, NP_FreeSeglist, NP_Name, NP_StackSize, NP_Priority, NP_Input, NP_Output, NP_CurrentDir, NP_HomeDir, NP_WindowPtr, NP_CopyVars, TAG_DONE };
@@ -196,7 +197,7 @@ struct DevProc *o_GetDeviceProc(STRPTR name, struct DevProc *p, struct DosLibrar
             UNLOCK(LDF_READ);
         }
         if (type == DLT_DEVICE && !p->dvp_Port) {
-            if (!((struct DeviceNode *)d)->dn_SegList && !((struct DeviceNode *)d)->dn_Handler) type = -1;
+            if (!((struct DeviceNode *)d)->dn_SegList && !((struct DeviceNode *)d)->dn_Handler && !((struct DeviceNode *)d)->dn_Startup) type = -1;
             else if (!(p->dvp_Port = handler(DOSBase, d, name))) goto fail;
         }
         if (type == DLT_DEVICE || type == DLT_DIRECTORY || type == DLT_VOLUME) return p;

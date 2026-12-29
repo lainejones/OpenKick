@@ -64,6 +64,8 @@ struct Base {
     struct Load ours, before;
     struct { ULONG bits; APTR old; } cc;        /* for ok_cachecontrol */
     UWORD stub[6];                      /* pea cc; jmp ok_cachecontrol */
+    struct { ULONG bits; APTR old; } cr;        /* for ok_coldreboot */
+    UWORD crstub[6];
     ULONG wasPcr, wasCacr;
     struct { struct Base *b; APTR old; ULONG on; APTR f; UWORD stub[6]; } dma[2];       /* for ok_dma */
     struct Hold hold[HOLDS];
@@ -72,7 +74,7 @@ struct Base {
 typedef char basefits[sizeof(struct Base) <= 3072 ? 1 : -1];
 
 extern LONG ok_super(void (*f)(), APTR arg);
-extern void ok_probe(), ok_load40(), ok_load30(), ok_flush40(), ok_flush30(), ok_trial(), ok_fast(), ok_cachecontrol(), ok_dma(), ok_push(), ok_page(), ok_clear30();
+extern void ok_probe(), ok_load40(), ok_load30(), ok_flush40(), ok_flush30(), ok_trial(), ok_fast(), ok_cachecontrol(), ok_coldreboot(), ok_dma(), ok_push(), ok_page(), ok_clear30();
 extern char romtag[], m_end[], m_name[], m_id[];
 
 static void *zero(void *p, ULONG n) { ULONG *l = p; for (n >>= 2; n; n--) *l++ = 0; return p; }
@@ -280,7 +282,7 @@ struct Base *m_init(struct Base *b)
     b->lib.lib_Node.ln_Name = m_name;
     b->lib.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     b->lib.lib_Version = 1;
-    b->lib.lib_Revision = 4;
+    b->lib.lib_Revision = 5;
     b->lib.lib_IdString = m_id;
     InitSemaphore(&b->sem);
     ok_super(ok_probe, r);
@@ -660,6 +662,18 @@ LONG MMUSetMap(REG(a0, ULONG va), REG(a1, ULONG phys), REG(d0, ULONG len), REG(d
     return e;
 }
 
+/* a restart by software with our tables on: the MMU must go off before RESET. For good, like ok_cachecontrol; harmless with the MMU off */
+static void restart(struct Base *b)
+{
+    if (b->cr.old || b->softRoot) return;
+    b->crstub[0] = 0x4879; b->crstub[1] = (ULONG)&b->cr >> 16; b->crstub[2] = (ULONG)&b->cr;
+    b->crstub[3] = 0x4EF9; b->crstub[4] = (ULONG)ok_coldreboot >> 16; b->crstub[5] = (ULONG)ok_coldreboot;
+    Forbid();
+    b->cr.old = SetFunction((struct Library *)EXEC_BASE_NAME, -726, (APTR)b->crstub);
+    CacheClearU();
+    Permit();
+}
+
 LONG MMUEnable(REG(a6, struct Base *b))
 {
     LONG e = OKE_OK;
@@ -670,6 +684,7 @@ LONG MMUEnable(REG(a6, struct Base *b))
     else if (b->info.state != OKS_OURS) {
         b->before = *(struct Load *)&b->regs.tc;        /* may have changed since the start */
         b->before.branch = b->branch;
+        restart(b);
         ok_super(b->early ? ok_load30 : ok_load40, &b->ours);
         fast(b, TRUE);
         dma(b, TRUE);
