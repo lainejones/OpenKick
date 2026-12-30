@@ -6,7 +6,9 @@ where they cannot see it: memory use, speed, no crashes. What comes next: [docs/
 All modules in an OpenKick image are our own: no Kickstart 3.1 is needed to build or run one. Only the comparison tests need your 3.1 image. **None is
 included, and none may be added:** no ROM images and no modules taken from them. Our own images do not go into the repository either.
 
-**Want to try it?** The test archive under Releases has the ready images: [docs/testing.md](docs/testing.md).
+**Make your ROM in the browser: [the ROM maker](https://lainejones.github.io/OpenKick/).** Pick your Amiga and what you want in it, and download the image.
+
+**Want to try it?** OpenKick 1.0 beta 1 under Releases has the ready images. How to start one, how to get back, what to report: [docs/testing.md](docs/testing.md).
 
 ![The insert-disk screen](docs/insert-disk.png)
 
