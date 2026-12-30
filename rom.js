@@ -411,12 +411,12 @@ const Rom = (() => {
   function produce(format, image) {
     if (format === "eprom") return [["", swab(image)]];
     if (format !== "eproms") return [["", image]];
-    const hi = new Uint8Array(HALF), lo = new Uint8Array(HALF);
-    for (let i = 0; i < HALF; i += 2) {
+    const half = image.length / 2, hi = new Uint8Array(half), lo = new Uint8Array(half), all = half < SIZE ? twice : x => x;       // a 27C400 full in any case
+    for (let i = 0; i < half; i += 2) {
       hi[i] = image[2 * i]; hi[i + 1] = image[2 * i + 1];
       lo[i] = image[2 * i + 2]; lo[i + 1] = image[2 * i + 3];
     }
-    return [["-hi", swab(twice(hi))], ["-lo", swab(twice(lo))]];
+    return [["-hi", swab(all(hi))], ["-lo", swab(all(lo))]];
   }
 
   // what the CPU reads at an address, through the chips' address and data lines. On purpose without anything produce() uses
@@ -426,27 +426,28 @@ const Rom = (() => {
     return format.startsWith("eprom") ? b * 256 + a : a * 256 + b;
   }
 
-  // -> [{name, data}], the last one the report
-  function files(build, format, made, found, maker) {
-    const {image, where} = made, name = build.recipe.name, chips = produce(format, image), burnt = chips.map(c => c[1]);
-    for (const at of [0xF80000, 0xE00000]) {
-      for (let o = 0; o < SIZE; o += 2) if (reads(format, burnt, at + o) !== be16(image, o)) die("reading the files back gave something else");
+  // -> [{name, data}], the last one the report. what: {name, image, whose (a text), sockets, modules: [[from, to, name, whose]], found}
+  function write(format, what) {
+    const {name, image, sockets} = what, size = image.length, chips = produce(format, image), burnt = chips.map(c => c[1]), out = [];
+    for (let at = 0; !(size & size - 1) && at + size <= 2 * SIZE; at += size) {
+      for (let o = 0; o < size; o += 2) if (reads(format, burnt, at + o) !== be16(image, o)) die("reading the files back gave something else");
     }
-    const text = [`${name}: ${build.set.machines[build.machine]}, made by ${maker}`,
-      build.rows.some(r => r.use === "3.1") ? "Contains modules of your own Kickstart ROM: not to be handed on." : "No module of 3.1 is in it.", "",
-      `image: checksum $${hex(be32(image, SIZE - 24), 8)}, sha256 ${sha256(image)}`, ""];
-    const out = chips.map(([part, data]) => {
-      const file = name + part + TAIL[format], sockets = build.set.sockets[build.machine];
-      const chip = part ? `, ${part === "-hi" ? "HIGH" : "LOW"} chip${sockets ? ` (${sockets[+(part === "-lo")]})` : ""}` : "";
-      const total = data.reduce((n, x) => n + x, 0);
-      text.push(`${file}: ${data.length / 1024} KB${chip}${format === "eproms" ? ", written twice" : ""}, CRC32 ${hex(crc32(data), 8).toUpperCase()}, sum of bytes ${hex(total, 8).toUpperCase()}`);
-      return {name: file, data};
-    });
-    const whose = new Map(build.rows.map(r => [r.item ? r.item.name : r.name, r.use + (r.packed ? ", packed" : "")]));
-    text.push("", "modules (offset, end, name, whose):", ...where.map(([off, end, n]) => `${hex(off, 6)} ${hex(end, 6)} ${n.padEnd(32)} ${whose.get(n)}`), "", ...found.map(f => f.join(": ")));
-    out.push({name: name + ".txt", data: new TextEncoder().encode(text.join("\n") + "\n")});
-    return out;
+    const text = [`${name}: ${what.title}`, what.whose, "", `image: checksum $${hex(be32(image, size - 24), 8)}, sha256 ${sha256(image)}`, ""];
+    for (const [part, data] of chips) {
+      const file = name + part + TAIL[format], chip = part ? `, ${part === "-hi" ? "HIGH" : "LOW"} chip${sockets ? ` (${sockets[+(part === "-lo")]})` : ""}` : "";
+      const total = data.reduce((n, x) => n + x, 0), again = format === "eproms" && size <= SIZE ? ", written twice" : "";
+      text.push(`${file}: ${data.length / 1024} KB${chip}${again}, CRC32 ${hex(crc32(data), 8).toUpperCase()}, sum of bytes ${hex(total, 8).toUpperCase()}`);
+      out.push({name: file, data});
+    }
+    text.push("", "modules (offset, end, name, whose):", ...what.modules.map(([off, end, n, w]) => `${hex(off, 6)} ${hex(end, 6)} ${n.padEnd(32)} ${w}`), "", ...what.found.map(f => f.join(": ")));
+    return [...out, {name: name + ".txt", data: new TextEncoder().encode(text.join("\n") + "\n")}];
   }
 
-  return {RomError, Build, hunkRead, splitRom, tags, files, sha256, be32, SIZE, HALF};
+  function files(build, format, {image, where}, found, maker) {
+    const whose = new Map(build.rows.map(r => [r.item ? r.item.name : r.name, r.use + (r.packed ? ", packed" : "")]));
+    return write(format, {name: build.recipe.name, image, found, sockets: build.set.sockets[build.machine], title: `${build.set.machines[build.machine]}, made by ${maker}`,
+      whose: build.rows.some(r => r.use === "3.1") ? "Contains modules of your own Kickstart ROM: not to be handed on." : "No module of 3.1 is in it.", modules: where.map(m => [...m, whose.get(m[2])])});
+  }
+
+  return {RomError, Build, hunkRead, splitRom, tags, files, write, fromBase64, swab, crc32, checksum, sha256, be16, be32, put32, SIZE, HALF};
 })();

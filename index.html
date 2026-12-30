@@ -9,7 +9,7 @@
 <title>OpenKick ROM maker</title>
 <meta name="description" content="Pick your Amiga and what you want in the ROM, and download an OpenKick image. It is put together in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M22 6a18 18 0 1 0 20 20' fill='none' stroke='%23f26522' stroke-width='7'/%3E%3Cpath d='m14 34 18-18' stroke='%23889' stroke-width='6'/%3E%3Cpath d='m24 12 16-4-4 16z' fill='%23889'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?bed084c7">
+<link rel="stylesheet" href="style.css?4ef89d21">
 </head>
 <body>
 <header>
@@ -25,6 +25,7 @@
     <noscript><p class="error">This page puts the ROM together in your browser and needs JavaScript for it.</p></noscript>
     <p id="wait">Loading the modules (under 1 MB)...</p>
     <fieldset id="set-box" hidden><legend>Which Kickstart?</legend><div id="set" class="tiles"></div></fieldset>
+    <div id="classic">
     <fieldset><legend>Which Amiga is it for?</legend>
       <div id="amiga" class="tiles"></div>
       <p class="hint under">There is no ROM for the A1000, A3000, A4000T or CDTV yet.</p>
@@ -37,7 +38,7 @@
     </fieldset>
     <details id="more">
       <summary>All modules, and files of your own</summary>
-      <p class="hint">For people who know what a module is. "Packed" saves room in the ROM and costs memory: the module is unpacked into RAM at each start.</p>
+      <p id="packed-hint" class="hint">For people who know what a module is. "Packed" saves room in the ROM and costs memory: the module is unpacked into RAM at each start.</p>
       <div class="files">
         <label class="button">Add a module of your own<input type="file" id="add"></label>
         <label class="button">Use modules of your own 3.1 ROM<input type="file" id="rom"></label>
@@ -46,6 +47,36 @@
       <p id="file-said" class="hint" role="status">Files you choose are read by this page on your own computer. They are not sent anywhere.</p>
       <div id="modules"></div>
     </details>
+    </div>
+    <div id="own" hidden>
+      <fieldset><legend>Your Kickstart file</legend>
+        <label class="button">Choose the file<input type="file" id="own-rom" multiple></label>
+        <p class="hint under">The complete ROM as one file, or the files of the two chips: choose both together. A file for an EPROM programmer, with its bytes swapped, is fine too.
+          It is read by this page on your own computer and not sent anywhere.</p>
+        <div id="own-said" role="status"></div>
+      </fieldset>
+      <div id="own-more" hidden>
+        <fieldset id="own-amiga-box"><legend>Which Amiga is it for?</legend>
+          <div id="own-amiga" class="tiles"></div>
+          <label id="own-fast-box" class="tick" hidden><input type="checkbox" id="own-fast"><span><b>It has an accelerator</b><small>A 68020, 68030, 68040 or 68060. If you are not sure, leave this off.</small></span></label>
+        </fieldset>
+        <fieldset id="own-way-box"><legend>How will you use it?</legend><div id="own-way" class="lines"></div></fieldset>
+        <fieldset><legend>What do you want to change?</legend>
+          <p class="hint">Everything else stays as it is in your ROM.</p>
+          <label id="own-ide-box" class="tick"><input type="checkbox" id="own-ide"><span><b>A faster IDE driver</b><small id="own-ide-said"></small></span></label>
+        </fieldset>
+        <details id="own-all">
+          <summary>All modules of your ROM, and files of your own</summary>
+          <p class="hint">For people who know what a module is. A file of yours has to be an Amiga executable made for a ROM.</p>
+          <div class="files">
+            <label class="button">Add a module of your own<input type="file" id="own-add"></label>
+            <button type="button" id="own-reset">Undo all changes</button>
+          </div>
+          <p id="own-file-said" class="hint" role="status"></p>
+          <div id="own-modules"></div>
+        </details>
+      </div>
+    </div>
   </form>
 
   <section id="result" aria-label="Your ROM">
@@ -66,10 +97,10 @@
     The IDE driver in the images, <code>scsi.device</code>, comes from IDESCSI and is under the <a href="LICENSE-GPL-3.0.txt">GPL 3.0</a>: <a href="https://github.com/lainejones/IDESCSI/tree/dddff9f">source of this scsi.device</a>.
     If you pass an image on, pass these two links on with it. No part of Commodore's ROMs is on this page. Not connected with or approved by the owners of the Amiga and Kickstart names.</p>
 </footer>
-<script src="data/tables.js?3675a617" defer></script>
+<script src="data/tables.js?dffc9325" defer></script>
 <script src="data/modules.js?673bab52" defer></script>
 <script src="data/scsi.js?7066b1aa" defer></script>
-<script src="rom.js?44b2a264" defer></script>
-<script src="page.js?c81b4e81" defer></script>
+<script src="rom.js?94bab9a5" defer></script>
+<script src="page.js?052852a3" defer></script>
 </body>
 </html>
