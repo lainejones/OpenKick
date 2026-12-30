@@ -197,7 +197,7 @@ Sources:
 | RomMaker's window in Copperline, clicked by script | OS 3.1 and 3.2, also NTSC (200 lines) on 3.1: choosing, packing, leaving out, own file, one more module, checking, output window, machine, open and save, size, start by icon, "This Amiga"; the files written through the window are the PC's |
 | `../tests/boottest.py`, Copperline | A4000: graphics, gadtools, workbench, layers, console, intuition, trackdisk and icon packed by our packer, 145 KB free: starts, same answers as 3.1 |
 
-**Not checked:** RomMaker and RomTool on OS 2 and on a real 68000; RomTool on any real Amiga. No EPROM was burnt. No programmer was used, so the names of the chips and the sockets are from the sources only. The single
+**Not checked:** RomMaker and RomTool on OS 2 and on a real 68000; RomTool's window on a real Amiga (its command line: a 68030 and a 68060, 3.2.3). No EPROM was burnt. No programmer was used, so the names of the chips and the sockets are from the sources only. The single
 EPROM's byte order rests on [3] and Copperline accepting it, not on a dump of a real chip. 1 MB as one file in WinUAE, in a KickSmash with Romy, or in chips. Recipes for a 68000 were built but not started. The window
 on Linux or a Mac. The program's rule for packing says what is possible; programs that run with those libraries packed were not tried beyond the start.
 
