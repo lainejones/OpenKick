@@ -90,6 +90,8 @@ These calls are packets to a file system. `tests/dosfile.c` mounts one of its ow
 - After a failure `ErrorReport()` may ask for the disk, and the packet is sent again. Not for `SameLock ChangeMode SetFileSize SetMode WaitForChar`.
 - A Shell makes handles without a file system, with a command line as the buffer. That buffer is read like any other, never written and never freed.
 - `Read()` and `Write()` pass the buffer by. `Seek()` empties it first.
+- `*` as a name is the window, as in 3.1: `IsFileSystem("*")` is 0 with error 209, also without a window, and `MatchFirst("*")` gives it as its only entry, unless a file has that name. `Copy * file` depends on it
+  (case `programs` in `tests/edittest.py`).
 - `ExAll()` and `ExAllEnd()` work with file systems that do not have them, `IsFileSystem()` too (is there a root directory?).
 - File systems put BCPL strings in the `FileInfoBlock`; `Examine()` and its like turn them into C strings.
 

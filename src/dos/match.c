@@ -193,12 +193,16 @@ LONG o_MatchFirst(STRPTR pat, struct AnchorPath *a, struct DosLibrary *DOSBase)
     if (!a->ap_Base->an_Child) a->ap_Base->an_Flags |= ONE;
     if (!(c->an_Flags & PAT)) c->an_Flags |= FULL;
     c = a->ap_Base;
+    if (pat[0] == '*' && !pat[1] && !(a->ap_Flags & APF_ITSWILD)) {           /* the window, unless there is a file with that name: Copy * file */
+        BPTR l = Lock(pat, ACCESS_READ);
+        if (l) UnLock(l); else { drop(a, a->ap_Base, DOSBase); goto device; }
+    }
     if (start = c->an_Child && !(c->an_Flags & PAT) ? c->an_String : 0) {       /* where it begins. The lock is the second part's; the first one has none */
         c->an_Flags |= ONE | EXD;
         if (!(c->an_Child->an_Lock = begin(start, DOSBase))) {
             e = ioerr(); w = a->ap_Flags & APF_ITSWILD; drop(a, a->ap_Base, DOSBase); a->ap_Flags &= ~APF_ITSWILD;
             if (first > s && !w && (e != ERROR_DEVICE_NOT_MOUNTED || isnil(pat)) && !IsFileSystem(pat)) {        /* a device without files: it is its own only entry */
-                freemem(mem); for (k = 0; k < sizeof(a->ap_Info); k++) ((UBYTE *)&a->ap_Info)[k] = 0;
+device:         freemem(mem); for (k = 0; k < sizeof(a->ap_Info); k++) ((UBYTE *)&a->ap_Info)[k] = 0;
                 if (!(c = part(a, 0, len(pat), ONE | FULL | EXD))) { seterr(ERROR_NO_FREE_STORE); return ERROR_NO_FREE_STORE; }
                 copy(c->an_String, pat); for (k = 0; k < 107 && (a->ap_Info.fib_FileName[k] = pat[k]); k++) ;
                 a->ap_Info.fib_DirEntryType = a->ap_Info.fib_EntryType = -1; c->an_Info = a->ap_Info; c->an_Lock = DupLock(((struct Process *)SysBase->ThisTask)->pr_CurrentDir); a->ap_Last = c; seterr(0);

@@ -113,7 +113,7 @@ LONG o_Format(STRPTR name, STRPTR label, ULONG type, struct DosLibrary *dos) { N
 LONG o_IsFileSystem(STRPTR name, struct DosLibrary *DOSBase)
 {
     ULONG b[NAMESIZE]; UBYTE *t = (UBYTE *)b; LONG r, i; BPTR l;
-    if (isname(name, "NIL:")) { seterr(ERROR_ACTION_NOT_KNOWN); return 0; }
+    if (isname(name, "NIL:") || isname(name, "*")) { seterr(ERROR_ACTION_NOT_KNOWN); return 0; }        /* *: the window, also when there is none */
     r = ondevice(DOSBase, name, ACTION_IS_FILESYSTEM, 0, 0);
     if (r || IoErr() != ERROR_ACTION_NOT_KNOWN) return r;
     for (i = 0; name[i] && name[i] != ':' && i < NAMEMAX - 1; i++) t[i] = name[i];
