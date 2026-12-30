@@ -56,3 +56,9 @@ Both libraries were also compared with 3.1's gadtools on our intuition, and thre
 A fourth fault came from the compiler: `v >> by` with two WORDs became `asr.l` on a register whose upper half had never been set. Now and then intuition found the screen *behind* the front one under the
 pointer, and a click made the window inactive. `tools/halfcheck.py` finds this pattern now; of all modules only `input.c` and `pointer.c` had it.
 Not tested: programs that patch gadtools, a real mouse.
+
+## FreeMenus() and menus that a program changed
+
+Programs hang items made by a second `CreateMenus()` into a menu, or take items out, and free each result by itself. 3.1 gives back exactly what the one `CreateMenus()` made, whatever the lists look like by then
+(`tests/menufree.c`, eleven cases, the same with 3.1 and 3.2.3). Ours walked the lists instead: it freed the other call's items too, which the program then freed again, and lost the ones taken out. 3.2's TextEdit
+stopped with an alert on closing. Now everything one call made is chained through the long word in front of each structure, and `FreeMenus()` follows that chain only.
