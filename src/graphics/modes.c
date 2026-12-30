@@ -101,10 +101,16 @@ static WORD last(LONG t, WORD x) { return t < 0 ? shrink(t + 1, x) - 1 : shrink(
 static void pixels(struct Rectangle *p, const LONG *t, WORD x, WORD y) { p->MinX = shrink(t[0], x); p->MinY = shrink(t[1], y); p->MaxX = last(t[2], x); p->MaxY = last(t[3], y); }
 static void ticks(LONG *t, const struct Rectangle *p, WORD x, WORD y) { t[0] = grow(p->MinX, x); t[1] = grow(p->MinY, y); t[2] = grow(p->MaxX + 1, x) - 1; t[3] = grow(p->MaxY + 1, y) - 1; }
 static BOOL disp(struct GfxBase *GfxBase, Record *r, struct DisplayInfo *d) { struct QueryHeader *q = g_chunk(r, DTAG_DISP); if (q) { copy(d, q, 40); clear((UBYTE *)d + 40, sizeof(*d) - 40); d->RedBits = d->GreenBits = d->BlueBits = AGA ? 8 : 4; }     /* what comes behind the 40 bytes is the way to the next piece */ else if (r->mine == MINE) info(GfxBase, r, d); else return FALSE; return TRUE; }
+/* the largest overscan is what the beam can reach: with the view further left it begins and ends further right in the view */
+static void reach(const Beam *b, const Record *r, LONG *to, const LONG *from, WORD sign)
+{
+    LONG x = 0, y = 0; if (b) { x = grow(b->usual.x - b->view.x, 44); y = grow(b->usual.y - b->view.y, NUMBER(r->id) == 1 ? 52 : 44); if (sign < 0) x = -x, y = -y; } to[0] = from[0] + x; to[1] = from[1] + y; to[2] = from[2] + x; to[3] = from[3] + y;
+}
 static BOOL dims(struct GfxBase *GfxBase, Record *r, struct DimensionInfo *d, struct DisplayInfo *i)
 {
+    LONG t[4];
     Size s, *p = (Size *)g_chunk(r, DTAG_DIMS); Beam *b = (Beam *)g_chunk(r, DTAG_MNTR); WORD x, y; if (!p) { if (r->mine != MINE) return FALSE; size(GfxBase, r, p = &s); } if (!disp(GfxBase, r, i)) return FALSE; x = i->Resolution.x; y = i->Resolution.y; clear(d, sizeof(*d)); copy(d, p, 26);
-    pixels(&d->Nominal, p->at[0], x, y); pixels(&d->MaxOScan, p->at[1], x, y); pixels(&d->VideoOScan, p->at[2], x, y); if (b) { pixels(&d->TxtOScan, b->text, x, y); pixels(&d->StdOScan, b->std, x, y); } return TRUE;
+    pixels(&d->Nominal, p->at[0], x, y); reach(b, r, t, p->at[1], 1); pixels(&d->MaxOScan, t, x, y); reach(b, r, t, p->at[2], 1); pixels(&d->VideoOScan, t, x, y); if (b) { pixels(&d->TxtOScan, b->text, x, y); pixels(&d->StdOScan, b->std, x, y); } return TRUE;
 }
 /* only whole rectangles are given out */
 static UWORD whole(UWORD n) { return n < 26 ? n : n >= 66 ? 66 : 26 + (n - 26 & ~7); }
@@ -138,8 +144,8 @@ ULONG g_SetDisplayInfoData(register Record *x0 R(a0), register const UBYTE *x1 R
     if (!(q = g_chunk(r, tag)) && r->mine == MINE) { if (tag == DTAG_DISP) { struct DisplayInfo d; info(GfxBase, r, &d); g_AddDisplayInfoData(r, &d.Header, sizeof(d), tag, 0, GfxBase); } else if (tag == DTAG_DIMS) { Size s; size(GfxBase, r, &s); g_AddDisplayInfoData(r, &s.h, sizeof(s), tag, 0, GfxBase); } else if (tag == DTAG_VEC) { struct VecInfo v; g_GetDisplayInfoData(r, (UBYTE *)&v, sizeof(v), tag, 0, GfxBase); g_AddDisplayInfoData(r, &v.Header, 32, tag, 0, GfxBase); } q = g_chunk(r, tag); }
     if (q) { if (tag == DTAG_DIMS) { struct DimensionInfo d; struct DisplayInfo i; if (dims(GfxBase, r, &d, &i)) { Size *s = (Size *)q; Beam *b = (Beam *)g_chunk(r, DTAG_MNTR); WORD x = i.Resolution.x, y = i.Resolution.y; struct DimensionInfo was = d; len = whole(n > 66 ? 66 : n); copy(&d, buf, len); copy(s, &d, 26);
                 #define NEW(f) (((ULONG *)&was.f)[0] != ((ULONG *)&d.f)[0] || ((ULONG *)&was.f)[1] != ((ULONG *)&d.f)[1])
-                if (NEW(Nominal)) ticks(s->at[0], &d.Nominal, x, y); if (NEW(MaxOScan)) ticks(s->at[1], &d.MaxOScan, x, y); if (NEW(VideoOScan)) ticks(s->at[2], &d.VideoOScan, x, y); if (b && NEW(TxtOScan)) ticks(b->text, &d.TxtOScan, x, y); if (b && NEW(StdOScan)) ticks(b->std, &d.StdOScan, x, y); } }
-        else { len = 16 + 8 * (ULONG)(UWORD)q->Length; if (n < len) len = n; copy(q, buf, len); if (tag == DTAG_DISP && n > len) len = n < 48 ? n : 48; if (tag == DTAG_MNTR && len > 68) len = 68; } if (tag == DTAG_DISP || tag == DTAG_DIMS) scan(GfxBase, r); }
+                if (NEW(Nominal)) ticks(s->at[0], &d.Nominal, x, y); if (NEW(MaxOScan)) { ticks(s->at[1], &d.MaxOScan, x, y); reach(b, r, s->at[1], s->at[1], -1); } if (NEW(VideoOScan)) { ticks(s->at[2], &d.VideoOScan, x, y); reach(b, r, s->at[2], s->at[2], -1); } if (b && NEW(TxtOScan)) ticks(b->text, &d.TxtOScan, x, y); if (b && NEW(StdOScan)) ticks(b->std, &d.StdOScan, x, y); } }
+        else { len = 16 + 8 * (ULONG)(UWORD)q->Length; if (n < len) len = n; copy(q, buf, len); if (tag == DTAG_DISP && n > len) len = n < 48 ? n : 48; if (tag == DTAG_MNTR && len > 68) len = 68; } if (tag == DTAG_DISP || tag == DTAG_DIMS) scan(GfxBase, r); if (tag == DTAG_MNTR) for (r = r->parent && r->parent->id ? r->parent->child : r->child; r; r = r->next) scan(GfxBase, r); }
     Permit(); return len;
 }
 ULONG g_ModeNotAvailable(register ULONG x0 R(d0), register struct GfxBase *x1 R(a6)) { ULONG id = x0; struct GfxBase *GfxBase = x1; struct DisplayInfo d; Record *r; ULONG n = ~0; Forbid(); if ((r = find(GfxBase, id)) && disp(GfxBase, r, &d)) n = d.NotAvailable; Permit(); return n; }

@@ -86,6 +86,7 @@ would be the first.
 - A large ready-made system on an emulated A1200 (68030, two hard disks with PFS3; Picasso96, NewIcons, FullPalette, MagicMenu, a dock and more): the same picture as with 3.1, also a Shell in it.
 - Picasso96 on WinUAE's own graphics card, on that system: screens in 8, 16 and 24 bit, every drawing call, windows, two and three buffers: the same as with 3.1.
 - Twelve games with WHDLoad on a real A4000.
+- Eleven CD32 discs with the CD32 image and the extended ROM, in the emulator, for the first one to two minutes: nine run as with 3.1. One stops with 3.1 as well, one restarts the CD32 for each game and does not come back in the emulator. Not tried: a real CD32 with a disc.
 - The programs of a Workbench 3.1 disk (Utilities, Tools, Commodities, Prefs, System, and some of C:, 56 in all): each opens, closes and gives its memory back as with 3.1, in the emulator; the same programs on a real A1200 all started.
 - BetterWB, a Workbench 3.1 with a good number of patches and tools (PatchWB, PatchRAM, TagLiFE, MagicMenu, FullPalette, MultiHelp and more): it starts with all its patches, and its 91 programs do the same as with 3.1, in the emulator.
 - BestWB, another such package: its tools and settings, in the emulator. Five faults of ours came out and are repaired (links from RAM:, requesters, scroll gadgets, icon fonts); what still differs is what needs the 3.2 versions of the libraries.

@@ -76,9 +76,9 @@ OURS = {
     "battclock.resource": [("battclock.mod", EVERY, "68000", "")],
     "battmem.resource": [("battmem.mod", EVERY, "68000", "")],
     "icon.library": [("icon.raw", EVERY, "68000", "")],
-    "scsi.device": [("scsi-4812.mod", ("A4000",), "68020", "from IDESCSI, for the A4000's IDE port"),
-                    ("scsi-4812g.mod", ("A1200", "A2000", "CD32"), "68020", "from IDESCSI, for the port of a TF1230/TF1232, else the one an A600 or A1200 has"),
-                    ("scsi-4812g0.mod", ("A2000",), "68000", "from IDESCSI, for the port of an A600")],
+    "scsi.device": [("scsi-4813.mod", ("A4000",), "68020", "from IDESCSI, for the A4000's IDE port"),
+                    ("scsi-4813g.mod", ("A1200", "A2000", "CD32"), "68020", "from IDESCSI, for the port of a TF1230/TF1232, else the one an A600 or A1200 has"),
+                    ("scsi-4813g0.mod", ("A2000",), "68000", "from IDESCSI, for the port of an A600")],
     "expansion": [("expansion-z3.mod", ("A4000",), "68020", ""), ("expansion-12.mod", ("A1200", "CD32"), "68020", ""),
                   ("expansion.mod", ("A2000",), "68000", "")],
 }
@@ -99,13 +99,15 @@ PRESET = [
     ("audio.device", ("A4000", "A2000"), None, False, "up"),
     ("battclock.resource", ("A1200", "A2000"), None, False, "up"),
     ("misc.resource", ("A4000",), None, False, "down"),
+    ("misc.resource", ("A1200",), None, False, "up"),
+    ("wbtask", ("A1200", "A2000"), None, False, "up"),
     ("bootmenu", EVERY, "out", False, None),
     ("card.resource", ("CD32",), "out", False, None),
     ("carddisk.device", ("CD32",), "out", False, None),
 ]
 PACK_TRIED = ("icon.library", "gadtools.library", "workbench.library", "okicon.library", "trackdisk.device")                                  # packed on a real machine
 PACK_BOOTED = ("graphics.lib", "layers.library", "console.device", "intuition.library")      # in an emulator only
-PACKED_INSIDE = ("scsi-4812.mod", "scsi-4812g.mod", "scsi-4812g0.mod")                  # made by packmod.py: a small loader and the packed driver
+PACKED_INSIDE = ("scsi-4813.mod", "scsi-4813g.mod", "scsi-4813g0.mod")                  # made by packmod.py: a small loader and the packed driver
 # places in modules of ours that look like an address or a jump out of the module and were looked at: pictures, fonts, two halves of instructions
 SEEN = {"exec": 1, "graphics.lib": 6, "romboot": 12, "carddisk.device": 1}
 

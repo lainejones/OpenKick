@@ -546,6 +546,7 @@ _x_soft:
 
 | ExitIntr(): back to the program, or to another task
 _x_exitintr:
+	move.l	4.w,a6				| a server or handler may use a5 and a6
 	tst.w	SysFlags(a6)
 	bpl.s	out
 	btst	#5,24(sp)			| not out of another interrupt

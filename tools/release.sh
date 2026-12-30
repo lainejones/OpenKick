@@ -21,12 +21,12 @@ for m in "$@"; do
 	common
 	if [ $m = a500 ]; then s mathieeesingbas.lib out/singbas.000; else s mathieeesingbas.lib out/singbas.mod; fi
 	case $m in
-	a4000) l=A4000.40.68; s bonus out/burst.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s scsi.device out/scsi-4812.mod; s 'expansion_40.2(A4000)' out/expansion-z3.mod
+	a4000) l=A4000.40.68; s bonus out/burst.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s scsi.device out/scsi-4813.mod; s 'expansion_40.2(A4000)' out/expansion-z3.mod
 		a+=(--add openkick.diskretry=out/diskretry.mod --down misc.resource --up audio.device --up ram-handler --up con-handler);;
-	a1200) l=A1200.40.68; s card.resource out/card.mod; s carddisk.device out/carddisk.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s scsi.device out/scsi-4812g.mod; s 'expansion_40.2(A1200)' out/expansion-12.mod; a+=(--pack --up con-handler --up ram-handler --up layers.library --up battclock.resource);;
-	a2000 | a500) l=A2000.40.63; u=020; [ $m = a500 ] && u=000; s utility.library out/utility.$u; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; if [ $m = a500 ]; then s scsi.device out/scsi-4812g0.mod; else s scsi.device out/scsi-4812g.mod; fi	# the usual one needs a 68020
-		s 'expansion_40.2(A500-600-2000)' out/expansion.mod; s card.resource out/card.mod; s carddisk.device out/carddisk.mod; a+=(--pack --up audio.device --up battclock.resource);;
-	cd32) l=CD32.40.60; s scsi.device out/scsi-4812g.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s 'expansion_40.2(CD32)' out/expansion-12.mod; a+=(--pack --drop card.resource --drop carddisk.device);;
+	a1200) l=A1200.40.68; s card.resource out/card.mod; s carddisk.device out/carddisk.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s scsi.device out/scsi-4813g.mod; s 'expansion_40.2(A1200)' out/expansion-12.mod; a+=(--pack --up con-handler --up ram-handler --up layers.library --up misc.resource --up wbtask --up battclock.resource);;
+	a2000 | a500) l=A2000.40.63; u=020; [ $m = a500 ] && u=000; s utility.library out/utility.$u; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; if [ $m = a500 ]; then s scsi.device out/scsi-4813g0.mod; else s scsi.device out/scsi-4813g.mod; fi	# the usual one needs a 68020
+		s 'expansion_40.2(A500-600-2000)' out/expansion.mod; s card.resource out/card.mod; s carddisk.device out/carddisk.mod; a+=(--pack --up audio.device --up battclock.resource --up wbtask);;
+	cd32) l=CD32.40.60; s scsi.device out/scsi-4813g.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s 'expansion_40.2(CD32)' out/expansion-12.mod; a+=(--pack --drop card.resource --drop carddisk.device);;
 	*) echo "no machine $m"; exit 1;;
 	esac
 	for x in $KEEP; do for i in "${!a[@]}"; do [[ ${a[i]} == "$x"* ]] && unset "a[i-1]" "a[i]"; done; done	# KEEP="layers.library ...": 3.1's module instead of ours, to find a fault

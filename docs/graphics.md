@@ -410,3 +410,10 @@ Results: no differences apart from the ones above; over 18,000 refused memory re
 stay PrismD's: never patch those over a graphics card's driver.
 
 Speed (1/50 s, A4000 68060): regions 19 against 52, pens 3 and 3, bitmaps 25 and 25. Emulated 68030: 69 against 229, 19 against 17, 24 and 24.
+
+## Sprites and a covered viewport
+
+- `ChangeExtSprite()` hides a sprite of a viewport that is hidden (`VP_HIDE`), as 3.1 does.
+- The attached second half moves with the first one, once it was placed itself.
+- `tests/logotest.py ROM`: the calls of a start picture with sprites and a quiet screen, 233 lines. Two differences are left: `GetExtSprite()` with `GSTAG_ATTACHED` gives 3.1's -1 a pair here,
+  and the lines of a hidden title bar over a backdrop window are filled differently.

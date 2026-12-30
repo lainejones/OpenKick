@@ -15,18 +15,51 @@ _p_\name:
 	rts
 	.endm
 
+| the same for those that want the library
+	.macro	glub name, regs, n, target
+	.globl	_p_\name
+_p_\name:
+	jbsr	base
+	movem.l	\regs,-(sp)
+	jsr	_o_\target
+	lea	\n(sp),sp
+	rts
+	.endm
+
+| a6 is the library, also for programs that call without it: 1.x never looked at it, 3.1 does not either, and there are games that have exec's there.
+| Changes d0, and a0 when a6 was wrong; the caller gets his own a6 back
+base:	move.l	a6,d0
+	btst	#0,d0
+	bne.s	1f
+	cmp.l	#_libname,10(a6)
+	bne.s	1f
+	rts
+1:	move.l	(sp),a0
+	move.l	a6,(sp)
+	pea	3f(pc)
+	move.l	a0,-(sp)
+	move.l	4.w,a0
+	lea	378(a0),a0			| LibList
+2:	move.l	(a0),a0
+	move.l	a0,a6
+	cmp.l	#_libname,10(a6)
+	bne.s	2b
+	rts
+3:	move.l	(sp)+,a6
+	rts
+
 	glue	FilePart, d1, 4, FilePart
 	glue	PathPart, d1, 4, PathPart
 	glue	AddPart, d1-d3, 12, AddPart
 	glue	SplitName, d1-d5, 20, SplitName
 	glue	StrToLong, d1-d2, 8, StrToLong
 	glue	FreeArgs, d1, 4, FreeArgs
-	glue	Fault, d1-d4/a6, 20, Fault
+	glub	Fault, d1-d4/a6, 20, Fault
 	glue	CompareDates, d1-d2, 8, CompareDates
-	glue	DateToStr, d1/a6, 8, DateToStr
-	glue	StrToDate, d1/a6, 8, StrToDate
-	glue	ReadArgs, d1-d3/a6, 16, ReadArgs
-	glue	ReadItem, d1-d3/a6, 16, ReadItem
+	glub	DateToStr, d1/a6, 8, DateToStr
+	glub	StrToDate, d1/a6, 8, StrToDate
+	glub	ReadArgs, d1-d3/a6, 16, ReadArgs
+	glub	ReadItem, d1-d3/a6, 16, ReadItem
 
 | the template comes first here, whatever the prototype says
 	.globl	_p_FindArg
@@ -39,9 +72,11 @@ _p_FindArg:
 
 	.globl	_p_ParsePattern, _p_ParsePatternNoCase, _p_MatchPattern, _p_MatchPatternNoCase
 _p_ParsePatternNoCase:
+	jbsr	base
 	moveq	#1,d0
 	bra.s	1f
 _p_ParsePattern:
+	jbsr	base
 	moveq	#0,d0
 1:	move.l	a6,-(sp)
 	move.l	d0,-(sp)
@@ -61,35 +96,35 @@ _p_MatchPattern:
 	rts
 
 | ---- match.c ----
-	glue	MatchFirst, d1-d2/a6, 12, MatchFirst
-	glue	MatchNext, d1/a6, 8, MatchNext
-	glue	MatchEnd, d1/a6, 8, MatchEnd
-	glue	StartNotify, d1/a6, 8, StartNotify
-	glue	EndNotify, d1/a6, 8, EndNotify
+	glub	MatchFirst, d1-d2/a6, 12, MatchFirst
+	glub	MatchNext, d1/a6, 8, MatchNext
+	glub	MatchEnd, d1/a6, 8, MatchEnd
+	glub	StartNotify, d1/a6, 8, StartNotify
+	glub	EndNotify, d1/a6, 8, EndNotify
 	glue	LockRecords, d1-d2, 8, LockRecords
 	glue	UnLockRecords, d1, 4, UnLockRecords
 
 | ---- proc.c ----
-	glue	FindCliProc, d1/a6, 8, FindCliProc
-	glue	MaxCli, a6, 4, MaxCli
-	glue	AllocDosObject, d1-d2/a6, 12, AllocDosObject
+	glub	FindCliProc, d1/a6, 8, FindCliProc
+	glub	MaxCli, a6, 4, MaxCli
+	glub	AllocDosObject, d1-d2/a6, 12, AllocDosObject
 	glue	FreeDosObject, d1-d2, 8, FreeDosObject
-	glue	AddSegment, d1-d3/a6, 16, AddSegment
-	glue	FindSegment, d1-d3/a6, 16, FindSegment
-	glue	RemSegment, d1/a6, 8, RemSegment
-	glue	LockDosList, d1/a6, 8, LockDosList
-	glue	AttemptLockDosList, d1/a6, 8, AttemptLockDosList
-	glue	UnLockDosList, d1/a6, 8, UnLockDosList
+	glub	AddSegment, d1-d3/a6, 16, AddSegment
+	glub	FindSegment, d1-d3/a6, 16, FindSegment
+	glub	RemSegment, d1/a6, 8, RemSegment
+	glub	LockDosList, d1/a6, 8, LockDosList
+	glub	AttemptLockDosList, d1/a6, 8, AttemptLockDosList
+	glub	UnLockDosList, d1/a6, 8, UnLockDosList
 	glue	NextDosEntry, d1-d2, 8, NextDosEntry
-	glue	FindDosEntry, d1-d3/a6, 16, FindDosEntry
+	glub	FindDosEntry, d1-d3/a6, 16, FindDosEntry
 	glue	MakeDosEntry, d1-d2, 8, MakeDosEntry
 	glue	FreeDosEntry, d1, 4, FreeDosEntry
-	glue	AddDosEntry, d1/a6, 8, AddDosEntry
-	glue	RemDosEntry, d1/a6, 8, RemDosEntry
+	glub	AddDosEntry, d1/a6, 8, AddDosEntry
+	glub	RemDosEntry, d1/a6, 8, RemDosEntry
 	glue	SendPkt, d1-d3, 12, SendPkt
 	glue	ReplyPkt, d1-d3, 12, ReplyPkt
-	glue	DateStamp, d1/a6, 8, DateStamp
-	glue	Delay, d1/a6, 8, Delay
+	glub	DateStamp, d1/a6, 8, DateStamp
+	glub	Delay, d1/a6, 8, Delay
 
 	.globl	_p_WaitPkt, _p_DoPkt, _p_AbortPkt
 _p_WaitPkt:
@@ -113,6 +148,7 @@ _p_Set\name:
 	addq.l	#8,sp
 	rts
 _p_Get\name:
+	jbsr	base
 	move.l	a6,-(sp)
 	pea	\which
 	movem.l	d1-d2,-(sp)
@@ -191,52 +227,52 @@ _p_CheckSignal:				| the ones of the mask that were set; they are cleared
 	rts
 
 | ---- file.c and buffer.c ----
-	glue	Lock, d1-d2/a6, 12, Lock
-	glue	CreateDir, d1/a6, 8, CreateDir
-	glue	DeleteFile, d1/a6, 8, DeleteFile
-	glue	SetComment, d1-d2/a6, 12, SetComment
-	glue	Rename, d1-d2/a6, 12, Rename
-	glue	MakeLink, d1-d3/a6, 16, MakeLink
-	glue	Inhibit, d1-d2/a6, 12, Inhibit
-	glue	AddBuffers, d1-d2/a6, 12, AddBuffers
-	glue	Relabel, d1-d2/a6, 12, Relabel
-	glue	Format, d1-d3/a6, 16, Format
-	glue	IsFileSystem, d1/a6, 8, IsFileSystem
+	glub	Lock, d1-d2/a6, 12, Lock
+	glub	CreateDir, d1/a6, 8, CreateDir
+	glub	DeleteFile, d1/a6, 8, DeleteFile
+	glub	SetComment, d1-d2/a6, 12, SetComment
+	glub	Rename, d1-d2/a6, 12, Rename
+	glub	MakeLink, d1-d3/a6, 16, MakeLink
+	glub	Inhibit, d1-d2/a6, 12, Inhibit
+	glub	AddBuffers, d1-d2/a6, 12, AddBuffers
+	glub	Relabel, d1-d2/a6, 12, Relabel
+	glub	Format, d1-d3/a6, 16, Format
+	glub	IsFileSystem, d1/a6, 8, IsFileSystem
 	glue	UnLock, d1, 4, UnLock
-	glue	DupLock, d1/a6, 8, DupLock
-	glue	Examine, d1-d2/a6, 12, Examine
-	glue	ExNext, d1-d2/a6, 12, ExNext
-	glue	Info, d1-d2/a6, 12, Info
-	glue	ParentDir, d1/a6, 8, ParentDir
+	glub	DupLock, d1/a6, 8, DupLock
+	glub	Examine, d1-d2/a6, 12, Examine
+	glub	ExNext, d1-d2/a6, 12, ExNext
+	glub	Info, d1-d2/a6, 12, Info
+	glub	ParentDir, d1/a6, 8, ParentDir
 	glue	SameLock, d1-d2, 8, SameLock
 	glue	SameDevice, d1-d2, 8, SameDevice
-	glue	NameFromLock, d1-d3/a6, 16, NameFromLock
-	glue	Open, d1-d2/a6, 12, Open
-	glue	OpenFromLock, d1/a6, 8, OpenFromLock
+	glub	NameFromLock, d1-d3/a6, 16, NameFromLock
+	glub	Open, d1-d2/a6, 12, Open
+	glub	OpenFromLock, d1/a6, 8, OpenFromLock
 	glue	ChangeMode, d1-d3, 12, ChangeMode
 	glue	ReadLink, d1-d5, 20, ReadLink
-	glue	ExAll, d1-d5/a6, 24, ExAll
+	glub	ExAll, d1-d5/a6, 24, ExAll
 	glue	ExAllEnd, d1-d5, 20, ExAllEnd
 
-	glue	SetVar, d1-d4/a6, 20, SetVar
-	glue	GetVar, d1-d4/a6, 20, GetVar
-	glue	DeleteVar, d1-d2/a6, 12, DeleteVar
+	glub	SetVar, d1-d4/a6, 20, SetVar
+	glub	GetVar, d1-d4/a6, 20, GetVar
+	glub	DeleteVar, d1-d2/a6, 12, DeleteVar
 	glue	FindVar, d1-d2, 8, FindVar
-	glue	AssignLock, d1-d2/a6, 12, AssignLock
-	glue	AssignLate, d1-d2/a6, 12, AssignLate
-	glue	AssignPath, d1-d2/a6, 12, AssignPath
-	glue	AssignAdd, d1-d2/a6, 12, AssignAdd
-	glue	RemAssignList, d1-d2/a6, 12, RemAssignList
-	glue	GetDeviceProc, d1-d2/a6, 12, GetDeviceProc
-	glue	FreeDeviceProc, d1/a6, 8, FreeDeviceProc
-	glue	DeviceProc, d1/a6, 8, DeviceProc
-	glue	GetText, d1/a6, 8, GetText
-	glue	ErrorReport, d1-d4/a6, 20, ErrorReport
+	glub	AssignLock, d1-d2/a6, 12, AssignLock
+	glub	AssignLate, d1-d2/a6, 12, AssignLate
+	glub	AssignPath, d1-d2/a6, 12, AssignPath
+	glub	AssignAdd, d1-d2/a6, 12, AssignAdd
+	glub	RemAssignList, d1-d2/a6, 12, RemAssignList
+	glub	GetDeviceProc, d1-d2/a6, 12, GetDeviceProc
+	glub	FreeDeviceProc, d1/a6, 8, FreeDeviceProc
+	glub	DeviceProc, d1/a6, 8, DeviceProc
+	glub	GetText, d1/a6, 8, GetText
+	glub	ErrorReport, d1-d4/a6, 20, ErrorReport
 
 | ---- load.c ----
-	glue	LoadSeg, d1-d3/a6, 16, LoadSeg
-	glue	NewLoadSeg, d1-d2/a6, 12, NewLoadSeg
-	glue	UnLoadSeg, d1/a6, 8, UnLoadSeg
+	glub	LoadSeg, d1-d3/a6, 16, LoadSeg
+	glub	NewLoadSeg, d1-d2/a6, 12, NewLoadSeg
+	glub	UnLoadSeg, d1/a6, 8, UnLoadSeg
 	glue	InternalLoadSeg, d0/a0-a2/a6, 20, InternalLoadSeg
 	glue	InternalUnLoadSeg, d1/a1/a6, 12, InternalUnLoadSeg
 
@@ -262,11 +298,11 @@ _callfree:
 	rts
 
 | ---- run.c ----
-	glue	CreateNewProc, d1/a6, 8, CreateNewProc
-	glue	CreateProc, d1-d4/a6, 20, CreateProc
-	glue	RunCommand, d1-d4/a6, 20, RunCommand
-	glue	SystemTagList, d1-d2/a6, 12, SystemTagList
-	glue	Execute, d1-d3/a6, 16, Execute
+	glub	CreateNewProc, d1/a6, 8, CreateNewProc
+	glub	CreateProc, d1-d4/a6, 20, CreateProc
+	glub	RunCommand, d1-d4/a6, 20, RunCommand
+	glub	SystemTagList, d1-d2/a6, 12, SystemTagList
+	glub	Execute, d1-d3/a6, 16, Execute
 	glue	CliInit, a0/a6, 8, CliInit
 	glue	CliInitNewcli, a0/a6, 8, CliInitNewcli
 	glue	CliInitRun, a0/a6, 8, CliInitRun
@@ -549,31 +585,42 @@ _p_\name:
 	lea	\n(sp),sp
 	rts
 	.endm
-	file	Read, d1-d3/a6, 16
-	file	Write, d1-d3/a6, 16
+	.macro	filb name, regs, n		| and it wants the library
+	.globl	_p_\name
+_p_\name:
+	jbsr	base
+	lsl.l	#2,d1
+	movem.l	\regs,-(sp)
+	jsr	_o_\name
+	lea	\n(sp),sp
+	rts
+	.endm
+	filb	Read, d1-d3/a6, 16
+	filb	Write, d1-d3/a6, 16
 	file	WaitForChar, d1-d2, 8
 	file	SetMode, d1-d2, 8
 	file	IsInteractive, d1, 4
 	file	SetFileSize, d1-d3, 12
-	file	DupLockFromFH, d1/a6, 8
-	file	ParentOfFH, d1/a6, 8
-	file	ExamineFH, d1-d2/a6, 12
-	file	NameFromFH, d1-d3/a6, 16
-	file	UnGetC, d1-d2/a6, 12
-	file	FGets, d1-d3/a6, 16
-	file	FRead, d1-d4/a6, 20
-	file	FPuts, d1-d2/a6, 12
-	file	FWrite, d1-d4/a6, 20
-	file	Flush, d1/a6, 8
-	file	Seek, d1-d3/a6, 16
-	file	Close, d1/a6, 8
-	file	SetVBuf, d1-d4/a6, 20
-	file	VFPrintf, d1-d3/a6, 16
-	file	VFWritef, d1-d3/a6, 16
+	filb	DupLockFromFH, d1/a6, 8
+	filb	ParentOfFH, d1/a6, 8
+	filb	ExamineFH, d1-d2/a6, 12
+	filb	NameFromFH, d1-d3/a6, 16
+	filb	UnGetC, d1-d2/a6, 12
+	filb	FGets, d1-d3/a6, 16
+	filb	FRead, d1-d4/a6, 20
+	filb	FPuts, d1-d2/a6, 12
+	filb	FWrite, d1-d4/a6, 20
+	filb	Flush, d1/a6, 8
+	filb	Seek, d1-d3/a6, 16
+	filb	Close, d1/a6, 8
+	filb	SetVBuf, d1-d4/a6, 20
+	filb	VFPrintf, d1-d3/a6, 16
+	filb	VFWritef, d1-d3/a6, 16
 
 	.macro	setany name, type
 	.globl	_p_\name
 _p_\name:
+	jbsr	base
 	move.l	a6,-(sp)
 	pea	\type
 	movem.l	d1-d2,-(sp)
@@ -588,6 +635,7 @@ _p_\name:
 | the ones that write to Output(): in the order that the call with a file wants
 	.globl	_p_PrintFault, _p_PutStr, _p_WriteChars, _p_VPrintf
 _p_PrintFault:
+	jbsr	base
 	movem.l	d1-d2/a6,-(sp)
 	jsr	_o_PrintFault
 	lea	12(sp),sp
@@ -599,6 +647,7 @@ output:					| Output() as an address in d0
 	lsl.l	#2,d0
 	rts
 _p_PutStr:
+	jbsr	base
 	bsr.s	output
 	move.l	a6,-(sp)
 	move.l	d1,-(sp)
@@ -607,6 +656,7 @@ _p_PutStr:
 	lea	12(sp),sp
 	rts
 _p_WriteChars:
+	jbsr	base
 	bsr.s	output
 	move.l	a6,-(sp)
 	move.l	d2,-(sp)
@@ -617,6 +667,7 @@ _p_WriteChars:
 	lea	20(sp),sp
 	rts
 _p_VPrintf:
+	jbsr	base
 	bsr.s	output
 	movem.l	d1-d2/a6,-(sp)
 	move.l	d0,-(sp)
@@ -657,7 +708,8 @@ _p_FGetC:
 	moveq	#0,d0
 	move.b	(a1),d0
 	rts
-1:	movem.l	d1/a6,-(sp)
+1:	jbsr	base
+	movem.l	d1/a6,-(sp)
 	jsr	_o_FGetC
 	addq.l	#8,sp
 	rts
@@ -682,7 +734,8 @@ _p_FPutC:
 	move.b	d2,(a1,d0.l)
 	move.l	d2,d0
 	rts
-1:	movem.l	d1-d2/a6,-(sp)
+1:	jbsr	base
+	movem.l	d1-d2/a6,-(sp)
 	jsr	_o_FPutC
 	lea	12(sp),sp
 	rts

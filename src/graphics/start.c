@@ -34,7 +34,9 @@ static struct MonitorSpec *own(struct GfxBase *GfxBase, BOOL pal)
 static struct copinit *first(BOOL ecs)
 {
     static const UWORD head[] = { 0x0e0, 0, 0x100, 0x0200, 0x106, 0x0c00, 0x180, 0, 0x1fe, 0, 0x1fe, 0, 0x1fe, 0, 0x1fc, 0, 0x08e, 0x0181, 0x090, 0x0281, 0x1e4, 0, 0x092, 0x0018, 0x094, 0x0020, 0x104, 0x0024 }; static const UWORD tail[] = { 0x0c01, 0xfffe, 0x0c01, 0xfffe, 0x08a, 0, 0x106, 0x0c00, 0xffff, 0xfffe, 0xffff, 0xfffe };
-    struct copinit *c = AllocVec(sizeof(*c), MEMF_CHIP | MEMF_CLEAR); UWORD *p, i; ULONG a; if (!c) return NULL; p = (UWORD *)c; for (i = 0; i < 28; i++) *p++ = ecs || i < 14 ? head[(ULONG)i] : i & 1 ? 0 : 0x1fe;       /* an old Denise would take this window as open from line 1 on */
+    struct copinit *c = NULL; UWORD *p, i; ULONG a, *k;
+    for (k = (ULONG *)0x400; k < (ULONG *)0x2000 && sizeof(*c) <= 256; k += 2) if (k[0] == 0x4F4B4347 && k[1] == ~(ULONG)k) { c = (struct copinit *)k; for (i = 0; i < 64; i++) *k++ = 0; break; }      /* our exec has kept a low place for it, see x_init() */
+    if (!c && !(c = AllocVec(sizeof(*c), MEMF_CHIP | MEMF_CLEAR))) return NULL; p = (UWORD *)c; for (i = 0; i < 28; i++) *p++ = ecs || i < 14 ? head[(ULONG)i] : i & 1 ? 0 : 0x1fe;       /* an old Denise would take this window as open from line 1 on */
     for (i = 0; i < 8; i++) { *p++ = 0x140 + 8 * i; *p++ = 0; } a = (ULONG)c->sprstop; for (i = 0; i < 8; i++) { *p++ = 0x120 + 4 * i; *p++ = a >> 16; *p++ = 0x122 + 4 * i; *p++ = a; } for (i = 0; i < 12; i++) *p++ = tail[(ULONG)i]; return c;
 }
 /* how much more the memory delivers in each fetch mode, as a shift: 1, 2, 2, 4 words at once. The monitor files work out from it how many planes a mode can have */

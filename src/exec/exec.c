@@ -20,6 +20,8 @@
 #define S R(struct ExecBase *, SysBase, a6)
 #define THIS (SysBase->ThisTask)
 
+#define LOWCOP 256
+#define LOWMAGIC 0x4F4B4347		/* also in graphics/start.c */
 struct Base { struct ExecBase e; UBYTE fpu, fmt, cpu, pad; };	/* entry.S: XFpu, XFmt, XCpu */
 struct Chain { struct List list; UWORD bit; };			/* interrupt servers */
 #define SFF_SAR 0x8000
@@ -1159,6 +1161,9 @@ APTR x_init(void)
 		SysBase->IDNestCnt = -1;
 		FreeMem((UBYTE *)old - neg, neg + sizeof(struct Base));
 	}
+	/* room for graphics.library's first copper list (first() in graphics/start.c) at the lowest address there is, as 3.1 has it: games that take
+	 * the machine over after LoadView(NULL) load themselves from $1000 on and leave that list running */
+	if ((k = AllocMem(LOWCOP, MEMF_CHIP))) { k[0] = LOWMAGIC; k[1] = ~(ULONG)k; }
 	if ((k = AllocMem(n * 4, MEMF_PUBLIC))) { CopyMem(t, k, n * 4); SysBase->ResModules = k; FreeMem(t, 4 * 128); }
 	stack = AllocMem(6144, MEMF_PUBLIC | (TypeOfMem(SysBase) & MEMF_CHIP ? MEMF_REVERSE : 0));	/* chip memory: at the end, in one piece it is worth more */
 	SysBase->SysStkLower = stack; SysBase->SysStkUpper = stack + 6144;

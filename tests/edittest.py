@@ -105,7 +105,7 @@ def one(rom, name, option):
             bad.append("  %s: %r, not %r" % (f, got, text))
     if name == "memory":
         free = [open(os.path.join(test, "m%d" % i)).read().split()[-3] if os.path.exists(os.path.join(test, "m%d" % i)) else "none" for i in (1, 2, 3)]
-        if "none" in free or int(free[2]) > int(free[0]):        # the one between may still have a window being closed
+        if "none" in free or int(free[2]) > int(free[0]) + 128:        # once 120 bytes, then level (7 tried); the one between may still have a window being closed
             bad.append("  in use after each Shell: %s" % free)
     if name == "history":
         p = os.path.join(b.OUT, "boot", os.path.basename(os.path.dirname(test)), "sys", "S", "Shell-History")

@@ -19,7 +19,7 @@
     {"name": "intuition.library", "use": "ours"},
     {"name": "gadtools.library", "use": "ours"},
     {"name": "workbench.library", "use": "ours"},
-    {"name": "wbtask", "use": "ours"},
+    {"name": "wbtask", "use": "ours", "place": "up"},
     {"name": "romboot", "use": "ours"},
     {"name": "card.resource", "use": "ours"},
     {"name": "carddisk.device", "use": "ours"},

@@ -79,9 +79,9 @@ every write. (Refused writes were no good: the file system asks with a requester
 
 `bash tools/images.sh` does all of this. The names `tools/release.sh` and the ROM maker look for, in IDESCSI and then here:
 
-    make SMALL=1                            python tools/packmod.py ../IDESCSI/out/small/scsi.device out/scsi-4812.mod                    A4000
-    make BOARD=GAYLE SMALL=1                python tools/packmod.py ../IDESCSI/out/gayle/small/scsi.device out/scsi-4812g.mod             A1200, A2000, CD32
-    make BOARD=GAYLE SMALL=1 CPU=68000      python tools/packmod.py ../IDESCSI/out/gayle/small/68000/scsi.device out/scsi-4812g0.mod      A500, A600 with a 68000
+    make SMALL=1 GIVEBACK=1                            python tools/packmod.py ../IDESCSI/out/small/giveback/scsi.device out/scsi-4813.mod                    A4000
+    make BOARD=GAYLE SMALL=1 GIVEBACK=1                python tools/packmod.py ../IDESCSI/out/gayle/small/giveback/scsi.device out/scsi-4813g.mod             A1200, A2000, CD32
+    make BOARD=GAYLE SMALL=1 GIVEBACK=1 CPU=68000      python tools/packmod.py ../IDESCSI/out/gayle/small/giveback/68000/scsi.device out/scsi-4813g0.mod      A500, A600 with a 68000
 
 To do: processor time while reading (ours polls); the interrupt ($DAC000/$DAE000); both ports at once; the TF4060's port, whose address the board is given at
 the start (its `ehide.device` is in the card's firmware and is the one that now and then misses the disk).
@@ -95,7 +95,7 @@ Copperline cannot test it: with host drawers it leaves scsi.device out, also the
 
 ## 48.10: every processor, and the copy loop
 
-- `make BOARD=GAYLE SMALL=1 CPU=68000` in IDESCSI: for an A600 as it was built (a500 image, `out/scsi-4812g0.mod`, 12,272 bytes). On a 68000 or 68010 Gayle is asked for first: an A500 or A2000 without a port is left alone.
+- `make BOARD=GAYLE SMALL=1 GIVEBACK=1 CPU=68000` in IDESCSI: for an A600 as it was built (a500 image, `out/scsi-4813g0.mod`, 12,392 bytes). On a 68000 or 68010 Gayle is asked for first: an A500 or A2000 without a port is left alone.
 - The CD32 image has it too: no module of 3.1 is left in any of the five images.
 - Buffers at odd addresses work on a 68000 as well (`tests/ideodd.c`).
 - The loop that moves a sector fits the cache of a 68020 or 68030 now. In 48.9 it was 256 instructions in a row, and on an A1200 without fast RAM that was slower than 3.1's driver.

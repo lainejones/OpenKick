@@ -34,7 +34,7 @@ static void place(struct GfxBase *GfxBase, struct ViewPort *vp, struct SimpleSpr
 {
     struct View *v = GfxBase->ActiView; WORD x = s->x, y = s->y, min = 29, tall = s->height; UWORD *d = s->posctldata, pos, ctl, twice = 0; BOOL show = TRUE; const struct MonitorSpec *mon; if (!d || w && w != GfxBase->SpriteWidth) return;
     if ((mon = g_monitor(GfxBase, v))) { min = mon->min_row; if (AGA && mon->ms_Flags & DOUBLE_SPRITES && s->num < 8 && GfxBase->ScanDoubledSprites >> s->num & 1) twice = 0x80, tall <<= 1; }     /* bit 7 of the position: each line twice, these monitors never get that far to the right */
-    if (vp) { UWORD m = g_hardware(vp); WORD top = vp->DyOffset, end = top + vp->DHeight; x = x + vp->DxOffset << (m & HIRES ? (m & SUPERHIRES) == SUPERHIRES ? 0 : 1 : 2); if (w) x -= 4; y += top; if (m & LACE) y >>= 1, end >>= 1, top >>= 1; else if (m & DOUBLESCAN) y <<= 1, end <<= 1, top <<= 1; show = y <= end && (WORD)(y + tall) > top; } else x <<= 2;
+    if (vp) { UWORD m = g_hardware(vp); WORD top = vp->DyOffset, end = top + vp->DHeight; x = x + vp->DxOffset << (m & HIRES ? (m & SUPERHIRES) == SUPERHIRES ? 0 : 1 : 2); if (w) x -= 4; y += top; if (m & LACE) y >>= 1, end >>= 1, top >>= 1; else if (m & DOUBLESCAN) y <<= 1, end <<= 1, top <<= 1; show = y <= end && (WORD)(y + tall) > top && !(vp->Modes & VP_HIDE); } else x <<= 2;
     x += (v ? v->DxOffset : 0x81) << 2; y += v ? v->DyOffset : 0x2c; if (y < min) y = min; pos = y << 8 | x >> 3 & 255 | twice; ctl = x >> 2 & 1 | (AGA ? (x & 3) << 3 : 0) | (y >> 8 & 1) << 2 | (y >> 9 & 1) << 6; if (s->num < 8) pointer(GfxBase, s->num, show ? d : NULL);
     y += tall; ctl |= y << 8 | (y >> 8 & 1) << 1 | (y >> 9 & 1) << 5 | d[1] & 0x80; Disable(); d[0] = pos; d[1] = ctl; if (w > 1) d[(ULONG)w] = ctl; Enable();
 }
@@ -49,7 +49,13 @@ void g_FreeSprite(register WORD x0 R(d0), register struct GfxBase *x1 R(a6))
     if (!(GfxBase->SpriteReserved & ~GfxBase->SoftSprites)) width(GfxBase, GfxBase->SpriteReserved && GfxBase->DefaultSpriteWidth ? GfxBase->DefaultSpriteWidth : 1); Permit();
 }
 static void show(struct GfxBase *GfxBase, struct ViewPort *vp, struct SimpleSprite *s) { APTR *card = g_card(vp ? vp : GfxBase->ActiView ? GfxBase->ActiView->ViewPort : NULL); if (card) g_ask(card[0], vp, s, s->x, s->y, GfxBase); else place(GfxBase, vp, s, wide(GfxBase, s)); }
-void g_MoveSprite(register struct ViewPort *x0 R(a0), register struct SimpleSprite *x1 R(a1), register WORD x2 R(d0), register WORD x3 R(d1), register struct GfxBase *x4 R(a6)) { struct ViewPort *vp = x0; struct SimpleSprite *s = x1; struct GfxBase *GfxBase = x4; s->x = x2; s->y = x3; show(GfxBase, vp, s); }
+/* the second one of a pair (bit 7 of its second word) goes with the first, once it has been somewhere */
+static void pair(struct GfxBase *GfxBase, struct ViewPort *vp, const struct SimpleSprite *s)
+{
+    UWORD n = s->num + 1; struct SimpleSprite *t; UWORD *d; if (!(n & 1) || n > 7 || (GfxBase->ExtSprites >> n - 1 & 3) != 3 || !GfxBase->SimpleSprites || !(t = GfxBase->SimpleSprites[(ULONG)n]) || !(d = t->posctldata) || !(d[1] & 0x80) || !(d[0] | d[1] & ~0x80)) return;
+    t->x = s->x; t->y = s->y; show(GfxBase, vp, t);
+}
+void g_MoveSprite(register struct ViewPort *x0 R(a0), register struct SimpleSprite *x1 R(a1), register WORD x2 R(d0), register WORD x3 R(d1), register struct GfxBase *x4 R(a6)) { struct ViewPort *vp = x0; struct SimpleSprite *s = x1; struct GfxBase *GfxBase = x4; s->x = x2; s->y = x3; show(GfxBase, vp, s); GfxBase->SprMoveDisable &= ~(1 << s->num); pair(GfxBase, vp, s); }
 void g_ChangeSprite(register struct ViewPort *x0 R(a0), register struct SimpleSprite *x1 R(a1), register UWORD *x2 R(a2), register struct GfxBase *x3 R(a6)) { struct SimpleSprite *s = x1; struct GfxBase *GfxBase = x3; struct ViewPort *vp = x0; s->posctldata = x2; show(GfxBase, vp, s); }
 
 /* a sprite's picture out of a bitmap. One without lines is allowed: intuition's empty pointer is one */
@@ -78,7 +84,7 @@ LONG g_GetExtSpriteA(register struct ExtSprite *x0 R(a2), register struct TagIte
 LONG g_ChangeExtSpriteA(register struct ViewPort *x0 R(a0), register struct ExtSprite *x1 R(a1), register struct ExtSprite *x2 R(a2), register struct TagItem *x3 R(a3), register struct GfxBase *x4 R(a6))
 {
     struct ViewPort *vp = x0; struct ExtSprite *old = x1, *new = x2; struct GfxBase *GfxBase = x4; UWORD n; LONG ok = FALSE; if (!old || !new || (n = SIMPLE(old)->num) > 7) return FALSE; Forbid();     /* intuition does not look whether it got a sprite */ SIMPLE(new)->num = n;
-    if (fits(GfxBase, new->es_wordwidth, n)) { SIMPLE(new)->x = SIMPLE(old)->x; SIMPLE(new)->y = SIMPLE(old)->y; if (GfxBase->SimpleSprites) GfxBase->SimpleSprites[(ULONG)n] = SIMPLE(new); width(GfxBase, new->es_wordwidth); GfxBase->SprMoveDisable &= ~(1 << n); if (GetTagData(GSTAG_SCANDOUBLED, 0, x3)) GfxBase->ScanDoubledSprites |= 1 << n; else GfxBase->ScanDoubledSprites &= ~(1 << n); place(GfxBase, vp, SIMPLE(new), new->es_wordwidth); ok = TRUE; } Permit(); return ok;
+    if (fits(GfxBase, new->es_wordwidth, n)) { SIMPLE(new)->x = SIMPLE(old)->x; SIMPLE(new)->y = SIMPLE(old)->y; if (GfxBase->SimpleSprites) GfxBase->SimpleSprites[(ULONG)n] = SIMPLE(new); width(GfxBase, new->es_wordwidth); GfxBase->SprMoveDisable &= ~(1 << n); if (GetTagData(GSTAG_SCANDOUBLED, 0, x3)) GfxBase->ScanDoubledSprites |= 1 << n; else GfxBase->ScanDoubledSprites &= ~(1 << n); place(GfxBase, vp, SIMPLE(new), new->es_wordwidth); pair(GfxBase, vp, SIMPLE(new)); ok = -1; } Permit(); return ok;
 }
 
 /* ---- what belongs to a view, a viewport or a monitor beyond its old structure: found by its address in a table of eight chains ---- */

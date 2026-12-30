@@ -327,3 +327,8 @@ The Shell's set found five faults that the groups had missed, all where a window
 `PATCH="name name"` puts only those calls in, `PATCH="NOT name name"` all but those; the line in the start script must stay short, or nothing is put in: look at `patch.txt`.
 
 134 groups: fixed questions, random ones with fixed seeds, and `tests/dosshell.txt`, about 70 of 3.1's own commands with all output and return codes.
+
+## Calls without DOSBase in a6
+
+3.1's calls work with anything in a6, and some programs leave ExecBase there. `base` in `src/dos/glue.S` looks at a6 for each call that needs the base: odd, or not our name in it, then the library is looked up;
+the caller's a6 comes back unchanged. `LoadSeg`'s inner calls and the CLI's start calls have other registers and are left out. `tests/a6cmp.c`, 48 calls the same as 3.1.

@@ -98,3 +98,12 @@ All in Copperline unless it says otherwise.
 Built with `-DTRAPSHOW`, exec does not go on after a fault in supervisor mode or a `FreeMem()` of nobody's memory, but writes registers, stack and the code around the place to COLOR00, for ever: `$C0nn` and `$C1nn` in the upper word say which word it is. A logic analyser or, on a TF4060, `tests/busseq.py` reads them. Coloured stripes on the screen are the sign that it has caught something. Not for normal images.
 
 `CloseDevice()` leaves `io_Device` and `io_Unit` as the device left them; some of 3.1's devices write 0 there, some -1, and ours the same as each of them.
+
+## What programs take for granted, 2
+
+- An interrupt server may come back with another a6 (3.1 loads ExecBase again before it leaves the interrupt; ours does so now, `_x_exitintr`).
+- The first copper list lies at $420. Programs that switch the display off with `LoadView(NULL)`, load themselves from $1000 on and leave the system's list running
+  overwrote ours, which was higher up. `x_init()` keeps 256 bytes at the lowest address for it, `first()` in `src/graphics/start.c` finds them by a mark.
+- A small machine: `scsi.device` ends itself when no drive is there and gives 35 KB back (IDESCSI, `GIVEBACK=1`).
+
+`tests/a6test.py ROM` checks the first (and the same for dos.library).
