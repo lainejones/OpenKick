@@ -199,3 +199,11 @@ Sources:
 EPROM's byte order rests on [3] and Copperline accepting it, not on a dump of a real chip. 1 MB as one file in WinUAE, in a KickSmash with Romy, or in chips. Recipes for a 68000 were built but not started. The window
 on Linux or a Mac. The program's rule for packing says what is possible; programs that run with those libraries packed were not tried beyond the start.
 
+## A 1 MB ROM for the CD32
+
+Size "1 MB" with a file in front: your own dump of the CD32's extended ROM (512 KB). The result is laid out like the original, extended ROM first, Kickstart second. It holds Commodore's code, so it is for yourself only.
+
+- Two chips, for a CD32 with the second ROM socket (U6B) added: "Two EPROMs, high and low" with 1 MB writes two files of 512 KB for 27C400. By what others report the high half belongs in U6A; the board also needs a few parts for this.
+- One chip in U6A: **not supported yet.** By reports the board wants all the high words first and then all the low ones, and "One EPROM" does not write that.
+
+Nobody has tried either in a CD32.
