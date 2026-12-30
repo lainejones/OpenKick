@@ -12,10 +12,11 @@ struct Base {
     UWORD pad;
     struct KeyMap *def;                 /* 36: used in entry.S */
     struct KeyMapResource res;
-    struct KeyMapNode usa;
+    struct KeyMapNode usa[2];           /* the same map as "usa" and as "usa1", the default: Prefs and SetKeyboard look for that name */
 };
+typedef char size_as_in_entry[sizeof(struct Base) == 160 ? 1 : -1];
 
-extern const char k_resname[], k_usa[];
+extern const char k_resname[], k_usa[], k_usa1[];
 extern const struct KeyMap k_usamap;
 
 #define ALTQ  0x10                      /* what MapANSI reports: left Alt, left Shift, Ctrl */
@@ -33,16 +34,20 @@ void k_init(struct Base *b, struct ExecBase *sys)
 {
     ((struct Library *)b)->lib_Revision = 100;
     struct List *l = &b->res.kr_List;
-    struct Node *n = &b->usa.kn_Node;
+    struct Node *n = &b->usa[0].kn_Node, *m = &b->usa[1].kn_Node;
 
-    b->usa.kn_KeyMap = k_usamap;
-    b->def = &b->usa.kn_KeyMap;
+    b->usa[0].kn_KeyMap = b->usa[1].kn_KeyMap = k_usamap;
+    b->def = &b->usa[1].kn_KeyMap;
     n->ln_Name = (char *)k_usa;
+    m->ln_Name = (char *)k_usa1;
     b->res.kr_Node.ln_Type = NT_RESOURCE;
     b->res.kr_Node.ln_Name = (char *)k_resname;
-    l->lh_Head = l->lh_TailPred = n;
-    n->ln_Succ = (struct Node *)&l->lh_Tail;
+    l->lh_Head = n;
+    l->lh_TailPred = m;
+    n->ln_Succ = m;
     n->ln_Pred = (struct Node *)&l->lh_Head;
+    m->ln_Succ = (struct Node *)&l->lh_Tail;
+    m->ln_Pred = n;
     addresource(sys, &b->res);
 }
 

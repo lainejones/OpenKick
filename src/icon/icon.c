@@ -472,6 +472,13 @@ static const UBYTE p_kick[] = {                 /* 35 x 17: a chip */
     1,2,2,5,3,  1,2,6,5,7,  1,2,10,5,11,  1,2,14,5,15,  1,29,2,32,3,  1,29,6,32,7,  1,29,10,32,11,  1,29,14,32,15,
     2,11,5,12,12,  2,20,5,21,6,  2,18,6,19,7,  2,15,7,17,9,  2,18,9,19,10,  2,20,10,21,12, END };
 
+static const UBYTE p_ram[] = {                  /* 35 x 17: a memory chip with its pins, RAM on it. For the Ram Disk */
+     2,4,1,5,2,  1,6,1,6,2,  2,4,14,5,15,  1,6,14,6,15,  2,9,1,10,2,  1,11,1,11,2,  2,9,14,10,15,  1,11,14,11,15,  2,14,1,15,2,  1,16,1,16,2,  2,14,14,15,15,  1,16,14,16,15,  2,19,1,20,2,  1,21,1,21,2,  2,19,14,20,15,  1,21,14,21,15,  2,24,1,25,2,  1,26,1,26,2,  2,24,14,25,15,  1,26,14,26,15,  2,29,1,30,2,  1,31,1,31,2,  2,29,14,30,15,  1,31,14,31,15,
+    1,1,3,33,13,  3,2,4,32,4,  0,1,7,2,9,
+    2,8,5,9,11,  2,10,5,12,5,  2,10,8,12,8,  2,12,6,13,7,  2,12,9,13,11,  2,17,5,20,5,  2,16,6,17,11,  2,20,6,21,11,  2,18,8,19,8,
+    2,24,5,25,11,  2,29,5,30,11,  2,26,6,28,6,  2,27,7,27,8, END };
+
+#define RAMDISK 0x52414D44                      /* only for our Workbench; other icon libraries answer NULL */
 static const struct Def { char name[9]; UBYTE w, h, flags, act, drawer; const UBYTE *pic, *sel; } defs[] = {
     { "disk", 35, 18, 4, 3, 1, p_disk, NULL },
     { "drawer", 57, 14, 6, 3, 1, p_drawer, p_draweropen },
@@ -480,8 +487,9 @@ static const struct Def { char name[9]; UBYTE w, h, flags, act, drawer; const UB
     { "trashcan", 51, 31, 6, 3, 1, p_trash, p_trashopen },
     { "" },
     { "kick", 35, 18, 4, 3, 0, p_kick, NULL },
+    { "ram", 35, 18, 4, 3, 1, p_ram, NULL },
 };
-static const struct Def *def(LONG type) { return type >= WBDISK && type <= WBKICK ? &defs[type - 1] : NULL; }
+static const struct Def *def(LONG type) { return type == RAMDISK ? &defs[7] : type >= WBDISK && type <= WBKICK ? &defs[type - 1] : NULL; }
 
 static struct Image *draw(const struct Def *t, const UBYTE *p, struct FreeList *f, struct IconBase *b)
 {
@@ -504,6 +512,7 @@ static struct DiskObject *builtin(LONG type, struct IconBase *b)
 {
     const struct Def *t = def(type); struct DiskObject *d = newobject(b); struct FreeList *f = (struct FreeList *)(d + 1); struct Gadget *g = &d->do_Gadget;
     if (!d) return NULL;
+    if (type == RAMDISK) type = WBDISK;
     d->do_Magic = WB_DISKMAGIC; d->do_Version = WB_DISKVERSION; d->do_Type = type;
     d->do_CurrentX = d->do_CurrentY = NO_ICON_POSITION;
     g->Width = t->w; g->Height = t->h; g->Flags = t->flags; g->Activation = t->act; g->GadgetType = GTYP_BOOLGADGET;
@@ -527,7 +536,7 @@ struct DiskObject *i_GetDefDiskObject(register LONG type REG(d0), register struc
     if (t->w) {
         struct Process *me = (struct Process *)FindTask(NULL); BOOL dos = me->pr_Task.tc_Node.ln_Type == NT_PROCESS; APTR old = NULL;
         if (dos) { old = me->pr_WindowPtr; me->pr_WindowPtr = (APTR)-1; }      /* no "insert volume ENV" with a disk of 1.x */
-        d = getobject("ENV:sys/def_", t->name, b); if (dos) me->pr_WindowPtr = old;
+        d = getobject("ENV:sys/def_", t->name, b); if (!d && type == RAMDISK) d = getobject("ENV:sys/def_", "disk", b); if (dos) me->pr_WindowPtr = old;
         if (d) { d->do_CurrentX = d->do_CurrentY = NO_ICON_POSITION; return d; }
         if (!(d = builtin(type, b))) { SetIoErr(ERROR_NO_FREE_STORE); return NULL; }
     } else d = NULL;

@@ -6,7 +6,7 @@ struct WB *w_init(register struct WB *wb R(d0), register BPTR seg R(a0))
 {
     const char *n = w_names; struct Library **l = &wb->dos;
     for (; *n; n++) { if (!(*l++ = OpenLibrary(n, 0))) return NULL; while (*n) n++; }
-    NEWLIST((struct List *)&wb->dirs); NEWLIST((struct List *)&wb->apps); InitSemaphore(&wb->sem); ((struct Library *)wb)->lib_Revision = 100; return wb;
+    NEWLIST((struct List *)&wb->dirs); NEWLIST((struct List *)&wb->apps); InitSemaphore(&wb->sem); w_backs(wb); ((struct Library *)wb)->lib_Revision = 100; return wb;
 }
 
 /* what a process does with its messages: IDCMP of all windows, intuition's when the screen opens or closes, and those of programs that end, come to one port */

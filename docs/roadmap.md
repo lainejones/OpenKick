@@ -11,7 +11,7 @@ No module of 3.1 is left in the images for the A4000, A1200, A2000, A500/A600 an
 - `SER:`, `PAR:` and `PRT:` need a Port-Handler from disk; the one of 3.1 does not work (`dos.md`).
 - What each module's document lists under "Not tested".
 
-**Later, in the ROM:** the icon calls that came with V44; graphics card bitmaps handled inside graphics.library instead of by patches; an A3000 and an A4000T image.
+**Later, in the ROM:** what programs of AmigaOS 3.2 need. Most of them ask for version 47 of `gadtools.library` or `intuition.library` and stop, on a 3.1 ROM as on ours. `tests/want47.c` tells them "47" and writes down the calls that are missing: Find, Mounter and Clock then run without one; the Preferences programs want `VSNPrintf()` and `Strncpy()` of `utility.library` and more that has not been found out yet. The icon calls that came with V44; graphics card bitmaps handled inside graphics.library instead of by patches; an A3000 and an A4000T image.
 
 **On disk: OpenBench.** The C: commands (`ccmd.md`), the math libraries, iffparse.library and the disk tools (`disksetup.md`, `diskrepair.md`, `diskdefrag.md`) are its beginning. They are in this repository for now and are meant to get one of
 their own. Still missing for a disk without Commodore's files: most of `LIBS:` (asl, diskfont, locale, commodities, datatypes), the printer, serial, parallel and clipboard devices, Preferences, the tools, and the start-up commands.

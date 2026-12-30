@@ -71,6 +71,7 @@ SETS={"p":{"proj":OI(10,2),"two":OT+clk(37,*I(10,2))+["--key-after","39","lshift
 "j":{"trash":OT+drag(38,I(10,2),I(190,36)),"copydisk":clk(33,*RAM)+ch(36,"c"),"leaveopen":OT+clk(37,*I(70,36))+ch(40,"l")+dbl(43,*TEST),"leavetwo":OT+clk(37,*I(10,2))+["--key-after","39","lshift","3000"]+clk(39.4,*I(70,36))+ch(43,"l"),
  "movetwo":OT+dbl(35,*I(70,36))+clk(38,*I(10,2))+["--key-after","40","lshift","6000"]+drag(40.6,I(130,2),M(400,150)),"off":OT+drag(38,I(10,2),M(60,60)),"onborder":OT+drag(38,I(10,2),M(200,54)),"slowdrag":OT+drag(38,I(10,2),(I(10,2)[0]+4,I(10,2)[1]))},
 "v":{"projtool":SH((10,2),(130,2)),"toolproj":SH((130,2),(10,2)),"tooltool":SH((130,2),(10,36)),"drawtool":SH((70,36),(130,2)),"tooldraw":SH((130,2),(70,36)),"threetool":SH((10,2),(70,36),(130,2)),"menutp":SH((130,2),(10,2),n=1)+ch(46,"o"),"menupt":SH((10,2),(130,2),n=1)+ch(46,"o")},
+"epat":{"open":OT,"moved":OT+drag(38,M(200,54),M(233,73)),"scroll":OT+drag(38,I(10,2),I(150,64))+clk(43,*M(441,134))+clk(45,*M(441,134)),"sel":OT+clk(37,*I(130,2)),"icon":OT+drag(38,I(10,2),I(150,40)),"root":drag(33,TEST,M(300,100)),"window":ch(33,"b"),"two":OT+dbl(37,*I(70,36))+drag(41,M(300,104),M(320,130))},
 "w":{"wait":[],"wait0":[],"wait3":[],"wait20":[],"waitslow3":[]},
 "q":{"seltool":OT+clk(37,*I(130,2)),"seldraw":OT+clk(37,*I(70,36)),"selproj":OT+clk(37,*I(10,2)),"seldisk":clk(33,*TEST),"about":rk(34,"?"),"quit":ch(34,"q"),"start":[],"menu":clk(33,*TEST)+["--mouse-to-after","36",*map(str,M(170,4)),"--click-after","37","right","60000"]},
 "mem":{"three":MEM[:len(MEM)//2],"six":MEM},"m":{"loop":MEM,"arrow":dbl(32,*WB)+sum([["--mouse-to-after","37","470","247"]]+[["--click-after",str(38+q),"left","300"] for q in range(4)],[]),"zoom":dbl(32,*TEST)+["--mouse-to-after","37","459","125","--click-after","38","left","80"],"shift":clk(32,*RAM)+["--key-after","34","lshift","4000"]+clk(35,*WB)},"o":{"ram":dbl(32,*RAM),"wb":dbl(32,*WB),"info":clk(32,*WB)+ch(36,"i"),"ren":clk(32,*TEST)+ch(36,"r"),"exe":ch(36,"e"),"quit":ch(36,"q"),"test":dbl(32,*TEST),"sel":clk(32,*WB)+ch(36,"a")},"l":{"tool":OT+dbl(38,190,195),"toolarg":OT+clk(38,45,88)+["--key-after","41","lshift","3000"]+dbl(41.3,190,195),"name":OT+["--mouse-to-after","37","150","20","--mouse-to-after","37","150","20"],"close":OT+ch(38,"k"),"new":OT+ch(38,"n"),"del":OT+clk(38,190,195),"info":OT+clk(38,190,195)+ch(41,"i"),"dinfo":OT+clk(38,100,195)+ch(41,"i")}}
@@ -103,6 +104,7 @@ SETS["7"]={"bits2":IK(130,2,BIT(41,1),BIT(42.5,2),BIT(44,3),BIT(45.5,4),SAVE),"b
 # part 6: y and z the lists. VW: menu Window, View By k (icon, name, date, size); SW: Show k (only icons, all files)
 def msub(t,y,k): return ["--mouse-to-after",str(t),"140","24","--click-after",str(t+0.5),"right","2500","--mouse-to-after",str(t+1),"140",str(y),"--mouse-to-after",str(t+1.4),"300",str(y),"--mouse-to-after",str(t+1.8),"300",str(y+18*k)]
 VW=lambda t,k: msub(t,190,k)
+SETS["elist"]={"byname":OT+VW(37,1),"bysel":OT+VW(37,1)+clk(42,*M(150,85))}
 SW=lambda t,k: msub(t,172,k)
 LP2=lambda k,x=18: M(54+x,61+9*k+4)                          # line k of the list in Test:, on its name
 LN=lambda t,k,x=18: clk(t,*LP2(k,x))
@@ -138,9 +140,15 @@ if len(sys.argv)<3:
     raise SystemExit
 S=SETS[TAG.rstrip("x")]
 OWN=TAG.endswith('x') and not os.environ.get('INROM')     # INROM=1: an x set with the library that is in the ROM
+PAT=os.environ.get("PAT","")      # a backdrop from wbpat.py: root, draw, both, pic; set epat
+if PAT:
+    import wbpat
+    PATS=wbpat.write(os.path.join(b.OUT,"wbpat"))+[os.path.join(b.OUT,"wbpat","pic.iff")]
+else: PATS=[]
 def first(n):
     old=TAG[0] in "olm"
     t='FailAt 30\n'+('Test:wbspy LOAD Test:workbench.library >Test:load.txt\n' if OWN else '')
+    if PAT: t+='C:Copy >NIL: Test:p-%s ENV:sys/wbpattern.prefs\nC:Run >NIL: <NIL: C:IPrefs\nC:Wait 2\n'%PAT
     if n not in ("quit","quitok","quitrun","again") or old: t+='Test:wbspy ON >Test:on.txt\n'
     if old: t+='C:Copy Test:wbarg Test:slowtool\nC:Copy SYS:Utilities/Clock.info Test:slowtool.info\nC:Copy SYS:Utilities/Clock.info Test:wbarg.info\nC:Delete Test:slowtool.info\nC:Copy SYS:Prefs.info Test:drawer.info\nC:MakeDir Test:drawer\n'
     else: t+=MANY+(WBST if n=="start" else "")+("C:MakeDir SYS:WBStartup\nC:Copy Test:wbarg SYS:WBStartup/slow%s\nC:Copy Test:%s.info SYS:WBStartup/slow%s.info\nC:Run >NIL: <NIL: C:Execute Test:never.s\n"%("" if n=="waitslow3" else "-never",{"wait0":"w0","wait3":"w3","waitslow3":"w3","wait20":"w20"}.get(n,"small"),"" if n=="waitslow3" else "-never") if n[:4] in("neve","wait") else "")
@@ -176,7 +184,7 @@ def floppy(n):
     if n[:4]!="full": return ()
     import shutil; a=os.path.abspath(os.path.join(b.OUT,"boot","small-%s%s.adf"%(TAG,n))); shutil.copy(os.path.join(b.OUT,"tmp","small.adf"),a)
     return [("[memory]",'[floppy]\ndrives = 2\n\n[floppy.df1]\npath = "%s"\nwrite_protected = %s\n\n[memory]'%(a.replace("\\","/"),"true" if n=="fullro" else "false"))]
-def go(n): return n,b.boot(R,"wbs-"+TAG+n,first(n),[os.path.join(b.OUT,"wbspy"),os.path.join(b.OUT,"wbarg"),os.path.join(b.OUT,"wbapp"),s]+([] if TAG[0] in "olm" else ICONS+([trash()] if n=="trash" else [])+([big()] if n[:4]=="full" else [])+([icon("nopos",4,-0x80000000,-0x80000000)] if n=="ramorder" else [])+([icon("long",3,130,2,None,["LINE%d=%d"%(k,k*k) for k in range(14)],20000)] if n[:4]=="many" and TAG[0]=="0" else [])+(START if n=="start" or n[:4]=="wait" else [])+([os.path.join(b.OUT,"tmp","wbi.s" if n=="wbi" else n),os.path.join(b.OUT,"wbinfo")] if n[:3]=="wbi" else [])+[nv,ag,s4])+([os.path.join(b.OUT,"workbench.library")] if OWN else []),90 if n[:4] in("neve","wait") else 72,args=tuple(S[n]),machine=floppy(n),prepare=place(n) if TAG[0]=='h' else german if TAG[0]=='G' else None)
+def go(n): return n,b.boot(R,"wbs-"+TAG+n,first(n),[os.path.join(b.OUT,"wbspy"),os.path.join(b.OUT,"wbarg"),os.path.join(b.OUT,"wbapp"),s]+([] if TAG[0] in "olm" else ICONS+([trash()] if n=="trash" else [])+([big()] if n[:4]=="full" else [])+([icon("nopos",4,-0x80000000,-0x80000000)] if n=="ramorder" else [])+([icon("long",3,130,2,None,["LINE%d=%d"%(k,k*k) for k in range(14)],20000)] if n[:4]=="many" and TAG[0]=="0" else [])+(START if n=="start" or n[:4]=="wait" else [])+([os.path.join(b.OUT,"tmp","wbi.s" if n=="wbi" else n),os.path.join(b.OUT,"wbinfo")] if n[:3]=="wbi" else [])+[nv,ag,s4]+PATS)+([os.path.join(b.OUT,"workbench.library")] if OWN else []),90 if n[:4] in("neve","wait") else 72,args=tuple(S[n]),machine=floppy(n),prepare=place(n) if TAG[0]=='h' else german if TAG[0]=='G' else None)
 with cf.ThreadPoolExecutor(8) as ex: r=list(ex.map(go,S))
 from PIL import Image
 im=[Image.open(os.path.join(b.OUT,"boot","wbs-"+TAG+n+".png")).convert("RGB") for n in S]; w,h=im[0].size; o=Image.new("RGB",(w*2,h*4))

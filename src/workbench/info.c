@@ -133,7 +133,7 @@ ULONG w_WBInfo(register BPTR lock R(a0), register const char *name R(a1), regist
     z->wb = wb; z->s = scr; z->lock = lock; z->name = name; NEWLIST(&z->tt); old = CurrentDir(lock);
     if (!(z->f = AllocDosObject(DOS_FIB, NULL)) || !(z->di = GetScreenDrawInfo(scr)) || !(z->vi = GetVisualInfoA(scr, NULL))) goto out;
     if (!Stricmp((char *)name, "Disk")) { if ((l = ParentDir(lock))) UnLock(l); else z->disk = TRUE; }
-    z->own = (z->o = GetDiskObject((char *)name)) != NULL; if (!z->o) z->o = z->disk ? GetDefDiskObject(WBDISK) : GetDiskObjectNew((char *)name); if (!z->o) goto out;
+    z->own = (z->o = GetDiskObject((char *)name)) != NULL; if (!z->o) z->o = z->disk ? w_diskicon(wb, lock) : GetDiskObjectNew((char *)name); if (!z->o) goto out;
     z->type = z->disk ? WBDISK : z->o->do_Type; if (!NameFromLock(lock, z->title, 256)) z->title[0] = 0;
     if (z->disk) {
         struct DosList *v = BADDR(((struct FileLock *)BADDR(lock))->fl_Volume); Info(lock, &z->id); w_number(wb, z->num[0], z->id.id_NumBlocks); w_number(wb, z->num[1], z->id.id_NumBlocksUsed); w_number(wb, z->num[2], z->id.id_NumBlocks - z->id.id_NumBlocksUsed); w_number(wb, z->num[3], z->id.id_BytesPerBlock);

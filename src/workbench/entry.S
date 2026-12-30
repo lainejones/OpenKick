@@ -29,7 +29,7 @@ _w_names:	.asciz	"dos.library"		| in the order of struct WB
 	.even
 
 inittab:
-	.long	512			| struct WB: WBSIZE
+	.long	640			| struct WB: WBSIZE
 	.long	vectors
 	.long	0
 	.long	_w_init
@@ -38,7 +38,7 @@ vectors:
 	.long	open, close, null, null
 	.long	_w_UpdateWorkbench, _w_Quote, _w_StartWorkbench					| -30
 	.long	_w_AddAppWindowA, _w_RemoveAppWindow, _w_AddAppIconA, _w_RemoveAppIcon		| -48
-	.long	_w_AddAppMenuItemA, _w_RemoveAppMenuItem, null, _w_WBInfo			| -72
+	.long	_w_AddAppMenuItemA, _w_RemoveAppMenuItem, _w_SetBack, _w_WBInfo			| -72
 	.long	null, null, null, null, null							| -96, later versions'
 	.long	-1
 

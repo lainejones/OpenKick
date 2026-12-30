@@ -25,14 +25,15 @@
 
 struct Kept; struct Drag;
 struct WB { struct Library lib; UWORD pad; struct Library *dos, *icon, *util, *lay, *ib; struct GfxBase *gfx; struct Library *gt; struct Process *proc; struct MsgPort *port; BPTR path; struct Screen *scr; struct DrawInfo *di; struct MinList dirs; struct TextFont *font;
-    ULONG clicks, clickm, says, saym; struct Ico *last; BOOL quit, backdrop; UBYTE sep, nosep; UWORD running, menupad; ULONG seq; struct Menu *menu; APTR vi; struct Dir *act; struct Kept *kept; struct MinList apps; struct SignalSemaphore sem; struct MsgPort *replies; BOOL changed; UWORD out; struct Drag *drag; struct Ico *grab; WORD gx, gy; char say[128], lastsay[128]; struct Library *loc; struct Catalog *cat; const char **text; };
+    ULONG clicks, clickm, says, saym; struct Ico *last; BOOL quit, backdrop; UBYTE sep, nosep; UWORD running, mem /* the title has the memory in it, not a message */; ULONG seq; struct Menu *menu; APTR vi; struct Dir *act; struct Kept *kept; struct MinList apps; struct SignalSemaphore sem; struct MsgPort *replies; BOOL changed; UWORD out; struct Drag *drag; struct Ico *grab; WORD gx, gy; char say[128], lastsay[128]; struct Library *loc; struct Catalog *cat; const char **text;
+    struct Back *fill[2]; struct SignalSemaphore fillsem; struct Hook back[2]; UBYTE refill; };     /* back.c */
 /* a drawer that was open when the screen went */
 struct Kept { struct Kept *next; BPTR lock; WORD x, y, w, h; UBYTE view, all, setview, setshow; };
 /* what a line of a list says */
 struct Stat { LONG type, size, prot; struct DateStamp date; };
 enum { V_ICON = 1, V_NAME, V_DATE, V_SIZE };       /* as in an icon's drawer data: 0 is not decided there */
 #define LINE 38     /* letters behind the name */
-#define WBSIZE 512  /* entry.S makes that much */
+#define WBSIZE 640  /* entry.S makes that much */
 typedef char wbsize_[sizeof(struct WB) <= WBSIZE ? 1 : -1];
 #define DOS_BASE_NAME wb->dos
 #define ICON_BASE_NAME wb->icon
@@ -80,13 +81,15 @@ struct Ico *w_take(W, struct Dir *d, const char *name, struct DiskObject *o); BO
 void w_stat(W, BPTR home, struct Ico *i), w_list(W, struct Dir *d), w_unlist(W, struct Ico *i), w_line(W, struct Dir *d, struct Ico *i, LONG x, LONG y), w_view(W, struct Dir *d, WORD v), w_all(W, struct Dir *d, BOOL all), w_howto(struct Dir *d, struct DiskObject *o);
 LONG w_reach(struct Image *i, BOOL v);
 /* window.c */
-struct Dir *w_opendir(W, struct Ico *from, BPTR lock); void w_update(W, struct Dir *d), w_select(W, struct Dir *d, struct Ico *i, BOOL on), w_unselect(W, struct Ico *but), w_poll(W); void w_closedir(W, struct Dir *d), w_draw(W, struct Dir *d), w_one(W, struct Dir *d, struct Ico *i), w_scrollbars(W, struct Dir *d), w_memory(W), w_message(W, struct Dir *d, struct IntuiMessage *m), w_inner(struct Dir *d, struct Rectangle *r), w_patch(W, struct Dir *d, struct Ico *i, LONG x, LONG y), w_busy(W, BOOL on), w_title(W, struct Dir *d, BOOL disk);
+struct Dir *w_opendir(W, struct Ico *from, BPTR lock); struct DiskObject *w_diskicon(W, BPTR lock); void w_update(W, struct Dir *d), w_select(W, struct Dir *d, struct Ico *i, BOOL on), w_unselect(W, struct Ico *but), w_poll(W); void w_closedir(W, struct Dir *d), w_draw(W, struct Dir *d), w_one(W, struct Dir *d, struct Ico *i), w_scrollbars(W, struct Dir *d), w_memory(W), w_message(W, struct Dir *d, struct IntuiMessage *m), w_inner(struct Dir *d, struct Rectangle *r), w_patch(W, struct Dir *d, struct Ico *i, LONG x, LONG y), w_busy(W, BOOL on), w_title(W, struct Dir *d, BOOL disk);
 /* menu.c */
 BOOL w_menus(W), w_strip(W); void w_menustate(W), w_menu(W, struct Dir *d, UWORD code), w_quit(W);
 /* launch.c */
 void w_open(W, struct Ico *hit), w_ended(W, struct Run *r), w_startup(W), w_args(W, struct WBArg *a, struct Ico **l, LONG n), w_freeargs(W, struct WBArg *a, LONG n), w_diskcopy(W, struct Ico *from, struct Ico *to), w_diskprog(W, const char *prog, struct Ico *from, struct Ico *to); struct Ico **w_selected(W, LONG *n);
 /* app.c */
 void w_apps(W, BOOL draw), w_send(W, struct App *a, struct Ico **l, LONG n, LONG x, LONG y), w_replies(W);
+/* back.c */
+void w_backs(W), w_refill(W), w_wake(W), w_backset(W, struct Dir *d); struct Hook *w_backhook(W, struct Dir *d);
 /* drag.c */
 void w_dragto(W, LONG x, LONG y), w_dragshow(W, BOOL on), w_dragend(W, BOOL drop), w_leave(W), w_putaway(W);
 /* files.c */

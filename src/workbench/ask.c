@@ -7,7 +7,7 @@ void w_say(W, const char *fmt, ...)
 {
     struct Dir *d; char *p[2]; char *b = wb->say; if (fmt[0] != '%' || fmt[1] != 's' || fmt[2]) b = wb->lastsay;
     p[0] = b; p[1] = b + 127; w_format(wb, p, fmt, (LONG *)(&fmt + 1)); *p[0] = 0; if (b != wb->say) CopyMem(b, wb->say, 128);
-    EACH(d, &wb->dirs) SetWindowTitles(d->w, (char *)-1, wb->say); CurrentTime(&wb->says, &wb->saym);
+    wb->mem = 0; EACH(d, &wb->dirs) SetWindowTitles(d->w, (char *)-1, wb->say); CurrentTime(&wb->says, &wb->saym);
 }
 LONG w_ask(W, const char *title, const char *text, const char *gads, ...)
 {

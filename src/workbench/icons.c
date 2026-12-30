@@ -50,6 +50,12 @@ static BOOL nodos(W, struct vname *v)
     if (DoPkt1(v->dev, ACTION_DISK_INFO, MKBADDR(d))) { t = d->id_DiskType; if (!d->id_VolumeNode && t && t != ID_NO_DISK_PRESENT) { if (t == ID_UNREADABLE_DISK) t = 0x3f3f3f3f; else for (k = 24; k >= 0; k -= 8) if ((t >> k & 0xff) < 0x20 || (t >> k & 0xff) > 0x7e) t = ID_NOT_REALLY_DOS; for (n = 0; v->name[n]; n++); v->name[n++] = ':'; for (k = 24; k >= 0; k -= 8) v->name[n++] = t >> k; v->name[n] = 0; r = TRUE; } }
     FreeVec(d); return r;
 }
+/* the icon of a disk that has none of its own. The Ram Disk's is a memory chip, if icon.library is ours; it knows one for this number only */
+struct DiskObject *w_diskicon(W, BPTR lock)
+{
+    struct DiskObject *o = NULL; if (lock && ((struct FileLock *)BADDR(lock))->fl_Task == DeviceProc("RAM:")) o = GetDefDiskObject(0x52414D44);
+    return o ? o : GetDefDiskObject(WBDISK);
+}
 void w_volumes(W, struct Dir *d)
 {
     struct DosList *l; struct MinList names; struct vname *v, *nv; struct Ico *i, *nx; UBYTE *b; WORD k; char p[44]; BPTR lock, old; struct DiskObject *o;
@@ -65,7 +71,7 @@ void w_volumes(W, struct Dir *d)
         if (!there && v->dev) w_take(wb, d, v->name, GetDefDiskObject(WBDISK));
         else if (!there) {
             w_print(p, 44, "%s:", v->name);
-            if ((lock = Lock(p, ACCESS_READ))) { old = CurrentDir(lock); if (!(o = GetDiskObject("Disk"))) o = GetDefDiskObject(WBDISK); w_take(wb, d, v->name, o); CurrentDir(old); w_backdrop(wb, lock, NULL, 0); UnLock(lock); }
+            if ((lock = Lock(p, ACCESS_READ))) { old = CurrentDir(lock); if (!(o = GetDiskObject("Disk"))) o = w_diskicon(wb, lock); w_take(wb, d, v->name, o); CurrentDir(old); w_backdrop(wb, lock, NULL, 0); UnLock(lock); }
         }
         FreeVec(v);
     }

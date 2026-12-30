@@ -1,6 +1,6 @@
 # keymap.library 40.100
 
-Our replacement for 3.1's keymap.library 40.4: `src/keymap/`. Written from the NDK headers, the public description of the
+Our replacement for 3.1's keymap.library 40.4: `src/keymap/`. `keymap.resource` has the US keymap twice, as `usa` and as `usa1`, which is the default one: Preferences Input and `SetKeyboard usa1` look for that name (`tests/usamaps.c`). Written from the NDK headers, the public description of the
 keymap format and tests against the original, which was not disassembled. `usa.S`, the built-in US keymap, is made by
 `tools/keymap2s.py` from what the original shows through `AskKeyMapDefault`. One 68000 build for every machine:
 `out/keymap.mod`, 4,240 bytes of code against 3,200.

@@ -199,7 +199,11 @@ process lets whoever started it go first, then answers what is there. `tests/old
 | -30, -48 to -78, -90 | the documented ones | programs |
 | -36 | gives a text of its own by number | 3.1's Workbench itself, nobody else seen |
 | -42 | starts the Workbench: `d0` flags (0 seen), `d1` the caller's search path (BPTR), which is the Workbench's from then on. LoadWB's nodes are not from `AllocVec()`, so they cannot go to `NP_Path` as they are: DOS frees that with `FreeVec()` | `LoadWB` |
-| -84 | not called by anything so far | |
+| -84 | what lies behind the icons: `d0` 1 the Workbench window, 2 the drawers; `d1` NULL or a record: a `BitMap *`, width and height in words. The caller keeps it, and lets it go after the call that replaces it | `IPrefs`, from `ENV:sys/wbpattern.prefs` |
+
+## Behind the icons
+
+Patterns and pictures of Preferences WBPattern (`src/workbench/back.c`): laid side by side from the window's corner; they stay when the icons are scrolled, and move with the window. Icon names keep their plain ground. Lists have no pattern. `tests/wbtest.py`, sets `epat` and `elist` with `PAT=both` or `PAT=pic`: the same pixels as 3.1. Changing them while Workbench runs: `tests/wbpat.py`.
 
 ## Process and windows
 
@@ -208,7 +212,7 @@ process lets whoever started it go first, then answers what is there. `tests/old
 - Workbench window: whole screen under the title bar, smallest 92 x 65, title `Workbench`, IDCMP `$D836E`. Drawer windows: IDCMP `$C036E`, title of a volume
   `NAME  77% full, 4,070M free, 4,061M in use`. Position and size from the icon; without them 50,50 and 400 x 100.
 - Six gadgets of its own in the borders: scrollers right and below, two arrows each, ids 1 to 6.
-- Screen title: `Amiga Workbench  2,027,488 graphics mem  8,135,272 other mem`, and the last message in its place.
+- Screen title: `Amiga Workbench  2,027,488 graphics mem  8,135,272 other mem`, and the last message in its place. The numbers are read again when a window of Workbench becomes active, on a click beside the icons and when the menu button is let go (`tests/wbmem.c`: as 3.1), with ours also when a disk comes or goes and when a program that Workbench started ends.
 - Information is a process of its own (`Information...`), 463 wide; Rename and Execute are windows of the Workbench, 400 x 67.
 
 ## What a started program gets

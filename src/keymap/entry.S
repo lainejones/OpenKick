@@ -19,15 +19,16 @@ _romtag:
 	.long	_k_id
 	.long	inittab
 
-	.globl	_k_name, _k_id, _k_resname, _k_usa
+	.globl	_k_name, _k_id, _k_resname, _k_usa, _k_usa1
 _k_name:	.asciz	"keymap.library"
 _k_id:		.asciz	"keymap 40.100 (1.1.2027) OpenKick\r\n"
 _k_resname:	.asciz	"keymap.resource"
 _k_usa:		.asciz	"usa"
+_k_usa1:	.asciz	"usa1"
 	.even
 
 inittab:
-	.long	128			| library base, see struct Base in keymap.c
+	.long	160			| library base, see struct Base in keymap.c
 	.long	vectors
 	.long	0
 	.long	init

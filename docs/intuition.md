@@ -156,6 +156,7 @@ and address 0; the event goes on to the handlers below with `IEQUALIFIER_MULTIBR
 
 - `IECLASS_POINTERPOS` counts lines as in interlace and columns as in high resolution. On a mode whose monitor says that a mouse step is one of its small pixels (`MouseTicks` under 16, a graphics card) it counts pixels. A press makes the window under the pointer active first (`INACTIVEWINDOW` to the old one, `ACTIVEWINDOW` to the new one) and is not told as `MOUSEBUTTONS` then; on the
   bare screen no window is active afterwards.
+- `IECLASS_NEWPOINTERPOS` with `IESUBCLASS_PIXEL` and the qualifier `IEQUALIFIER_RELATIVEMOUSE` counts from where the pointer is (`tests/newpos.c`).
 - `GADGETDOWN` with `GACT_IMMEDIATE`, `GADGETUP` with `GACT_RELVERIFY` and the button up inside; outside it is `MOUSEBUTTONS` with `SELECTUP`. While held, `GACT_ACTIVEGADGET` is set and `GFLG_SELECTED` follows the pointer;
   `GACT_TOGGLESELECT` keeps its new state. `GACT_FOLLOWMOUSE` gives `MOUSEMOVE`, one at the press. A disabled gadget gives `MOUSEBUTTONS`.
 - Zoom: `SIZEVERIFY` at the release, then `NEWSIZE`, `CHANGEWINDOW`, `REFRESHWINDOW`. Size gadget: `SIZEVERIFY` at the press.

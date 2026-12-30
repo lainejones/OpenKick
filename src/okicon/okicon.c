@@ -100,6 +100,7 @@ static BOOL screen(struct State *s, struct Screen *scr)
         for (i = 0; i < 32; i++) s->seen[i] = 0;
         /* the last four are the inverse of the first four and have colours from Prefs: not for icons */
         if (d > 5) for (i = s->colours - 4; i < s->colours; i++) { GetRGB32(cm, i, 1, rgb); ObtainPen(cm, i, rgb[0], rgb[1], rgb[2], PENF_NO_SETCOLOR); }
+        if (d < 4) for (i = 0; i < s->colours; i++) { GetRGB32(cm, i, 1, rgb); match(s, rgb[0] >> 24, rgb[1] >> 24, rgb[2] >> 24, TRUE); }
         if (d == 4 || d == 5) for (i = 0; i < sizeof(spread) && s->mine < (1 << d); i += 3) match(s, spread[i], spread[i + 1], spread[i + 2], TRUE);
     }
     GetRGB32(cm, 0, 1, rgb);
@@ -187,7 +188,7 @@ static struct Image *image(struct State *s, const struct Pic *p, BOOL dark, stru
             ULONG v[2], q; UBYTE *b = (UBYTE *)v, *to = o;
             v[0] = v[1] = 0;
             for (k = 0; k < 8 && x + k < p->w; k++) {
-                if (p->pal) {
+                if (p->pal && d > 3) {
                     UWORD c = *in++;
                     if (!(done[c >> 3] & 1 << (c & 7))) {
                         const UBYTE *a = p->pal + c * 4;
@@ -195,13 +196,14 @@ static struct Image *image(struct State *s, const struct Pic *p, BOOL dark, stru
                     }
                     b[k] = map[c];
                 } else {
-                    const UBYTE *a = in; in += 4;
+                    const UBYTE *a = in; if (p->pal) { a = p->pal + *in * 4; in++; } else in += 4;
                     if (a[0] < 8) b[k] = 0;
                     else {                                              /* 16 steps for each part, dithered */
                         UBYTE c[4]; UWORD add = bayer[(y & 3) << 2 | ((x + k) & 3)], n, at;
                         if (a[0] != 255 || dark) { *(ULONG *)c = over(a, s->back, dark); a = c; }
 #define STEP(v) ((UWORD)((v) - ((v) >> 4) + add) >> 4)
-                        at = STEP(a[1]) << 8 | STEP(a[2]) << 4 | STEP(a[3]);
+                        if (d > 3) at = STEP(a[1]) << 8 | STEP(a[2]) << 4 | STEP(a[3]);
+                        else for (at = 0, n = 1; n < 4; n++) { WORD v = a[n] + add * 8 - 60; at = at << 4 | (v < 0 ? 0 : v > 255 ? 15 : v >> 4); }     /* few pens: coarser */
                         if (!(n = s->direct[at])) n = s->direct[at] = match(s, (at >> 8) * 17, (at >> 4 & 15) * 17, (at & 15) * 17, FALSE) + 1;
                         b[k] = n - 1;
                     }
@@ -391,8 +393,9 @@ LONG o_Load(register struct DiskObject *d REG(a0), register struct FreeList *f R
     if (!(scr = LockPubScreen("Workbench"))) return 0;
     ObtainSemaphore(&s->lock);
     screen(s, scr);
-    /* on 8 colours or less the classic picture is the better one */
-    if ((e->img[0] && s->depth < 4) || !(n = d_decode(&mem, e->data, e->len, e->img[0] ? (char **)d->do_ToolTypes : NULL, pic))) goto out;
+    /* on 8 colours or less the classic picture is the better one, unless it only stands there for the other: many NewIcons have a dot */
+    if ((e->img[0] && s->depth < 4 && (ULONG)e->w * e->h > 400) || !(n = d_decode(&mem, e->data, e->len, e->img[0] ? (char **)d->do_ToolTypes : NULL, pic))) goto out;
+    if (e->img[0] && s->depth < 4 && (ULONG)pic[0].w * pic[0].h < 2 * (ULONG)e->w * e->h) goto out;
     if (!e->img[0] && !fields(s, d, f, e, icon)) goto out;
     if (!(i0 = image(s, &pic[0], FALSE, f, e, icon)) || !(i1 = image(s, &pic[n > 1], n < 2, f, e, icon))) goto out;
     if (e->img[0] && !e->data) hide(d, f, e, icon);

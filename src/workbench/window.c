@@ -16,7 +16,7 @@ static void unclip(W, struct Dir *d, struct Region *g) { InstallClipRegion(d->w-
 
 /* the first of the list lies on top */
 static void icons(W, struct Dir *d) { struct Ico *i; for (i = (struct Ico *)d->icons.mlh_TailPred; i->n.mln_Pred; i = (struct Ico *)i->n.mln_Pred) w_drawicon(wb, d, i); }
-void w_draw(W, struct Dir *d) { struct Region *g = clip(wb, d); struct Rectangle r; w_inner(d, &r); if (r.MaxX >= r.MinX && r.MaxY >= r.MinY) EraseRect(d->w->RPort, r.MinX, r.MinY, r.MaxX, r.MaxY); icons(wb, d); unclip(wb, d, g); }
+void w_draw(W, struct Dir *d) { struct Region *g; struct Rectangle r; w_backset(wb, d); g = clip(wb, d); w_inner(d, &r); if (r.MaxX >= r.MinX && r.MaxY >= r.MinY) EraseRect(d->w->RPort, r.MinX, r.MinY, r.MaxX, r.MaxY); icons(wb, d); unclip(wb, d, g); }
 void w_one(W, struct Dir *d, struct Ico *i) { struct Region *g = clip(wb, d); w_drawicon(wb, d, i); unclip(wb, d, g); }
 
 /* only what is under an icon that is, or was, at x, y */
@@ -124,8 +124,8 @@ struct Dir *w_opendir(W, struct Ico *from, BPTR lock)
         if (!from) EACH(s, &wb->dirs) EACH(i, &s->icons) if (s == d->up && !i->win && !Stricmp(i->name, d->name)) { d->from = from = i; }
     }
     w_title(wb, d, disk);
-    if (back) d->w = OpenWindowTagList(NULL, T(WA_Left, x, WA_Top, y, WA_Width, w, WA_Height, h, WA_CustomScreen, (ULONG)wb->scr, WA_Flags, WFLG_BACKDROP | WFLG_BORDERLESS | WFLG_SIMPLE_REFRESH | WFLG_REPORTMOUSE | WFLG_ACTIVATE | WFLG_NEWLOOKMENUS | WFLG_WBENCHWINDOW));
-    else if (gadgets(wb, d)) d->w = OpenWindowTagList(NULL, T(WA_Left, x, WA_Top, y, WA_Width, w, WA_Height, h, WA_MinWidth, 92, WA_MinHeight, 65, WA_MaxWidth, ~0, WA_MaxHeight, ~0, WA_AutoAdjust, TRUE, WA_Title, (ULONG)d->title, WA_CustomScreen, (ULONG)wb->scr,
+    if (back) d->w = OpenWindowTagList(NULL, T(WA_Left, x, WA_Top, y, WA_Width, w, WA_Height, h, WA_CustomScreen, (ULONG)wb->scr, WA_BackFill, (ULONG)w_backhook(wb, d), WA_Flags, WFLG_BACKDROP | WFLG_BORDERLESS | WFLG_SIMPLE_REFRESH | WFLG_REPORTMOUSE | WFLG_ACTIVATE | WFLG_NEWLOOKMENUS | WFLG_WBENCHWINDOW));
+    else if (gadgets(wb, d)) d->w = OpenWindowTagList(NULL, T(WA_Left, x, WA_Top, y, WA_Width, w, WA_Height, h, WA_MinWidth, 92, WA_MinHeight, 65, WA_MaxWidth, ~0, WA_MaxHeight, ~0, WA_AutoAdjust, TRUE, WA_Title, (ULONG)d->title, WA_CustomScreen, (ULONG)wb->scr, WA_BackFill, (ULONG)w_backhook(wb, d),
         WA_Flags, WFLG_SIZEGADGET | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET | WFLG_SIZEBRIGHT | WFLG_SIZEBBOTTOM | WFLG_SIMPLE_REFRESH | WFLG_REPORTMOUSE | WFLG_ACTIVATE | WFLG_NEWLOOKMENUS | WFLG_WBENCHWINDOW, WA_Gadgets, (ULONG)d->g[HPROP]));
     if (!d->w) { d->from = NULL; w_closedir(wb, d); return NULL; }
     d->w->UserPort = wb->port; ModifyIDCMP(d->w, (root ? 0xd836e : 0xc036e) | IDCMP_IDCMPUPDATE);
@@ -153,7 +153,7 @@ void w_closedir(W, struct Dir *d)
 void w_memory(W)
 {
     struct Dir *d; ULONG c = AvailMem(MEMF_CHIP);
-    w_print(wb->say, 128, w_text(wb, 26), c, AvailMem(MEMF_ANY) - c);
+    w_print(wb->say, 128, w_text(wb, 26), c, AvailMem(MEMF_ANY) - c); wb->mem = 1;
     EACH(d, &wb->dirs) SetWindowTitles(d->w, (char *)-1, wb->say);
 }
 
@@ -173,7 +173,7 @@ void w_message(W, struct Dir *d, struct IntuiMessage *m)
     case IDCMP_DISKINSERTED: case IDCMP_DISKREMOVED: fill(wb, d); w_memory(wb); break;
     case IDCMP_ACTIVEWINDOW: wb->act = d; w_menustate(wb); if (!before(m, wb)) w_memory(wb); break;
     case IDCMP_INACTIVEWINDOW: release(wb, d); w_dragend(wb, FALSE); break;
-    case IDCMP_MENUPICK: release(wb, d); w_dragend(wb, FALSE); w_menu(wb, d, m->Code); break;
+    case IDCMP_MENUPICK: release(wb, d); w_dragend(wb, FALSE); if (m->Code != MENUNULL) w_menu(wb, d, m->Code); else if (!before(m, wb)) w_memory(wb); break;
     case IDCMP_IDCMPUPDATE:
         if (m->Code == 1 && v != -1) { range(d, FALSE, &lo, &vis, &tot); scrollto(wb, d, lo + v, d->oy); }
         else if (m->Code == 2 && v != -1) { range(d, TRUE, &lo, &vis, &tot); scrollto(wb, d, d->ox, lo + v); }
@@ -187,7 +187,7 @@ void w_message(W, struct Dir *d, struct IntuiMessage *m)
     case IDCMP_MOUSEBUTTONS:
         if (m->Code == SELECTUP) { release(wb, d); w_dragto(wb, d->w->LeftEdge + m->MouseX, d->w->TopEdge + m->MouseY); w_dragend(wb, TRUE); break; }
         if (m->Code != SELECTDOWN) break;
-        i = w_at(wb, d, m->MouseX, m->MouseY); if (!(m->Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))) w_unselect(wb, i); if (!i) { wb->last = NULL; w_menustate(wb); break; }
+        i = w_at(wb, d, m->MouseX, m->MouseY); if (!(m->Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))) w_unselect(wb, i); if (!i) { wb->last = NULL; w_menustate(wb); if (!before(m, wb)) w_memory(wb); break; }
         if (wb->last == i && DoubleClick(wb->clicks, wb->clickm, m->Seconds, m->Micros)) { wb->last = NULL; w_select(wb, d, i, TRUE); w_menustate(wb); w_open(wb, i); break; }
         w_select(wb, d, i, !i->sel || !(m->Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))); w_menustate(wb);
         wb->last = i; wb->clicks = m->Seconds; wb->clickm = m->Micros;

@@ -22,7 +22,7 @@ Other programs still get the classic images, and a PNG icon in the screen's colo
 `okicon.library` lies packed in the ROM (9,520 bytes for 12,484), nothing has to be copied to `LIBS:`. Exec prefers what is in the ROM, a file of an older
 version in `LIBS:` does nothing and can go. RAM is taken only once a colour icon is shown. It is built for size (-Os): 24 icons at 256 colours, 362 ticks of 1/50 s on the emulated 68030.
 
-- 16 colours or more; with fewer the classic image is shown (a PNG icon has none).
+- 16 colours or more; with 4 or 8 the classic image is shown, unless it only stands there for the other one (up to 400 pixels and less than half of the colour picture: many NewIcons have a dot). Those and PNG icons are drawn with the pens that are there, dithered.
 - Pens: pictures with a palette get exact ones, up to 5 of 8 of the screen's (216 on a screen of more than 8 bits), less exact as they run out, so that one icon does not take them all; true colour is dithered. In 16 and 32 colours all icons share one fixed set. The pens stay taken until the screen closes.
 - With 64 colours and more the last four pens are never taken: they are the inverse of the first four and have their colours from Prefs.
 - Without a selected picture the icon gets a darker one.
@@ -71,6 +71,8 @@ Tests (with okicon.library in the ROM: `ROMONLY=1` before the two Copperline one
 | A file cut inside the count of tool types: goes on with what was in memory | Refused |
 | Writing fails half way: half an icon stays | It is deleted (not tested: needs a full disk) |
 | A string without its 0 at the end | Gets one |
+
+The Ram Disk has a picture of its own, a memory chip: our Workbench asks for it with `GetDefDiskObject(0x52414D44)`, which gives `ENV:sys/def_ram`, `ENV:sys/def_disk` or the built-in one. Other icon libraries answer NULL, then it is the disk's.
 
 The built-in icons have 3.1's sizes, flags and drawer windows, but the pictures are our own: lists of rectangles, drawn when asked for.
 

@@ -5,20 +5,20 @@
  * disk or an answer. A program's DiskObject and port are its own again when the Remove call returns: they are used only under wb->sem while `gone' is not set */
 #include "workbench.h"
 
-static void wake(W) { struct MsgPort *p; Forbid(); wb->changed = TRUE; if ((p = wb->port)) Signal(p->mp_SigTask, 1UL << p->mp_SigBit); Permit(); }
+void w_wake(W) { struct MsgPort *p; Forbid(); wb->changed = TRUE; if ((p = wb->port)) Signal(p->mp_SigTask, 1UL << p->mp_SigBit); Permit(); }
 static struct App *make(W, UWORD type, ULONG id, ULONG user, const char *text, struct MsgPort *port)
 {
     struct App *a; LONG n = 0; if (!wb->port) return NULL;
     while (text && text[n]) n++; if (!(a = AllocVec(sizeof(*a) + n, MEMF_PUBLIC | MEMF_CLEAR))) return NULL;
     a->type = type; a->id = id; a->user = user; a->port = port; if (n) CopyMem((APTR)text, a->text, n); return a;
 }
-static struct App *enter(W, struct App *a) { ObtainSemaphore(&wb->sem); AddTail((struct List *)&wb->apps, (struct Node *)a); ReleaseSemaphore(&wb->sem); wake(wb); return a; }
+static struct App *enter(W, struct App *a) { ObtainSemaphore(&wb->sem); AddTail((struct List *)&wb->apps, (struct Node *)a); ReleaseSemaphore(&wb->sem); w_wake(wb); return a; }
 static LONG removeapp(W, struct App *a, UWORD type)
 {
     struct App *b; BOOL found = FALSE; if (!a) return FALSE;
     ObtainSemaphore(&wb->sem); EACH(b, &wb->apps) if (b == a && b->type == type && !b->gone) { b->gone = 1; b->d = NULL; b->port = NULL; b->w = NULL; found = TRUE; break; }
     if (found && !wb->port) { Remove((struct Node *)a); FreeVec(a); }
-    ReleaseSemaphore(&wb->sem); if (found) wake(wb); return found;
+    ReleaseSemaphore(&wb->sem); if (found) w_wake(wb); return found;
 }
 
 struct App *w_AddAppIconA(register ULONG id R(d0), register ULONG user R(d1), register const char *text R(a0), register struct MsgPort *port R(a1), register BPTR lock R(a2), register struct DiskObject *d R(a3), register struct TagItem *tags R(a4), BASE)
@@ -76,6 +76,7 @@ void w_apps(W, BOOL draw)
         }
     }
     ReleaseSemaphore(&wb->sem);
+    if (draw) w_refill(wb);
     if (menu) {     /* a new strip; the old one shows the items' texts, so they go after it */
         EACH(d, &wb->dirs) ClearMenuStrip(d->w); FreeMenus(wb->menu); wb->menu = NULL; w_strip(wb); if (wb->menu) EACH(d, &wb->dirs) SetMenuStrip(d->w, wb->menu); w_menustate(wb);
     }

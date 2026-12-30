@@ -35,7 +35,7 @@ static void discard(W, struct Run *r)
     w_freeargs(wb, r->m.sm_ArgList, r->m.sm_NumArgs);
     FreeVec(r);
 }
-void w_ended(W, struct Run *r) { wb->running--; discard(wb, r); }
+void w_ended(W, struct Run *r) { wb->running--; discard(wb, r); if (wb->mem) w_memory(wb); }
 
 /* the tool's file: as it is from the current directory, then along the search path, then C: */
 static BPTR find(W, const char *name)

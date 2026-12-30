@@ -92,7 +92,7 @@ out/gadtools.library: $(GADT) src/gadtools/gadtools.h
 out/oktools.library: $(GADT) src/gadtools/gadtools.h
 	$(CC) $(GTFLAGS) -DNAME='"oktools.library"' -DFLAGS=0x80 -DPRI=0 -o $@ $(GADT)
 
-WBL = $(addprefix src/workbench/,entry.S start.c icons.c window.c menu.c ask.c launch.c app.c drag.c files.c remove.c info.c text.c list.c end.S)
+WBL = $(addprefix src/workbench/,entry.S start.c icons.c window.c menu.c ask.c launch.c app.c drag.c files.c remove.c info.c text.c list.c back.c end.S)
 # constant tables go with the code: a ROM module is one hunk
 WBS = $(patsubst src/workbench/%.c,out/wb-%.s,$(filter %.c,$(WBL)))
 out/wb-%.s: src/workbench/%.c src/workbench/workbench.h
