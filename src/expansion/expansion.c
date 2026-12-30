@@ -534,7 +534,7 @@ void k_init(struct Base *b)
     boardram();                         /* after this an address where nobody is means a bus error */
 #else
     preset(b);
-    chain(b, Z2AREA, 0);
+    chain(b, Z2AREA, Z2AREA);           /* asks once more after an empty answer, as 3.1: a board without CFGIN waits for that (tests/snooptest.py) */
     autosizes(b);
     oldexec();
 #ifdef CARDRAM

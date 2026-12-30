@@ -16,6 +16,7 @@ documents and tests against the original, which was not disassembled. Three buil
   address space (`busrig.c`, `busrig.py`), up to nine random boards of every size and kind, RAM on the motherboard, ROMs on boards, then 25
   random calls. Compared: addresses, ConfigDevs, slot map, memory lists, what the board ROMs are called with, all answers.
   About 11,000 sets of boards and 360,000 calls without a difference other than the ones below.
+- `tests/snooptest.py EXPANSION...`: a model of a memory board without a CFGIN wire (GottaGoFastRAM, branch `snoopy`), alone and behind other boards. 3.1 for the A500, A2000 and A1200 finds it, so does ours.
 - `tests/boardsuae.py ROM...` (not included, for the author's machines): WinUAE machines with 7 boards each (Zorro II and III memory, graphics, sound, UAE's own board with a
   ROM that boots DH0:), 3.1 against ours. `tests/boards.c` lists what was found: the same.
 - `tests/boottest.py`, `tests/extest.py` (Copperline); `tests/a2kuae.py` (not included, for the author's machines): SoftKick, software reset, and back.
@@ -33,6 +34,7 @@ KickTags and ColdCapture in expansion memory must survive a software reset: `tes
   ColdCapture and calls it (a6 = old ExecBase, back with `jmp (a5)`), then copies KickMemPtr, KickTagPtr, KickCheckSum, the three captures and
   LastAlert[3] to the new one. Without this every reset-proof program in fast RAM is lost.
 - The A1200's memory at $08000000: 1 MB steps, up to where nothing is or the start shows up again (mirrors), priority 40.
+- After an empty answer 3.1 asks at $E80000 once more before it stops, on machines without Zorro III too. Boards count on it that listen until all others have their address and answer only then. (Told by LIV2.)
 - A 64 KB board that cannot be told to go gets $E80000 itself when there is no room: it works, but nothing behind it is found.
 - AllocExpansionMem looks at $E9-$EF first and ignores the offset there, then from $20 on with the offset, then $E9-$EF with it.
 - The size of a device's name in a DosNode counts the 0 at its end, that of the DOS name does not.

@@ -7,7 +7,7 @@
 #include <string.h>
 #include "../src/dos/dos.h"
 
-const char libname[] = "dos.library";	/* glue.S compares with it; 3.1's base has another one and is looked up each time */
+const char libname[] = "dos.library";	/* glue.S compares with its address; main() gives it to 3.1's library */
 #define CALLS X(FilePart, 0x366) X(PathPart, 0x36c) X(AddPart, 0x372) X(SplitName, 0x19e) X(StrToLong, 0x330) X(ReadItem, 0x32a) X(FindArg, 0x324) \
     X(ReadArgs, 0x31e) X(FreeArgs, 0x35a) X(ParsePattern, 0x348) X(ParsePatternNoCase, 0x3c6) X(MatchPattern, 0x34e) X(MatchPatternNoCase, 0x3cc) \
     X(CompareDates, 0x2e2) X(DateToStr, 0x2e8) X(StrToDate, 0x2ee) X(Fault, 0x1d4) \
@@ -62,6 +62,7 @@ int main(int argc, char **argv)
     struct Process *me = (struct Process *)FindTask(0); int i, k, not = 0;
     if (argc > 1 && !strcmp(argv[argc - 1], "FAST")) { bufset.fast = 1; argc--; }
     if (argc > 1 && !strcmp(argv[1], "NOT")) { not = 1; argv++; argc--; }
+    ((struct Library *)DOSBase)->lib_Node.ln_Name = (char *)libname;       /* our calls know the library by the address of its name (glue.S, base) */
     if (!learn()) { printf("cannot see how the handles work\n"); return 20; }
     for (i = 0; c[i].name; i++) {
         for (k = 1; k < argc && strcmp(argv[k], c[i].name); k++) ;
