@@ -42,6 +42,13 @@ static struct cprlist *room(struct GfxBase *GfxBase, struct cprlist *c, WORD n)
     UWORD *p, *was; if (c && c->MaxCount >= n) return c; if (!(p = AllocMem(CPR(n), MEMF_CHIP | MEMF_PUBLIC | MEMF_CLEAR))) return NULL;
     if (!c) { if (!(c = AllocMem(sizeof(*c), MEMF_PUBLIC | MEMF_CLEAR))) { FreeMem(p, CPR(n)); return NULL; } } else { was = c->start; *(ULONG *)p = 0xfffffffe; if (GfxBase->LOFlist == was) GfxBase->LOFlist = p; if (GfxBase->SHFlist == was) GfxBase->SHFlist = p; if (was) FreeMem(was, CPR(c->MaxCount)); } c->start = p; c->MaxCount = n; return c;
 }
+/* The old Denise: the window is open to the end of the frame and the copper switches the planes off (vport.c). With 4 planes in hires a line leaves it hardly a cycle, and if it misses the end
+   of line 255, what lies behind the bitmap is shown below the screen. So the last window ends where the lowest viewport does. Only below line 255: diwstop has bit 8 = not bit 7 there */
+static void bottom(struct GfxBase *GfxBase, struct View *view, UWORD *p, const UWORD *end)
+{
+    struct ViewPort *vp; Geometry g; UWORD low = 0, *stop = NULL; for (vp = view->ViewPort; vp; vp = vp->Next) if (!(vp->Modes & VP_HIDE) && !g_geometry(GfxBase, view, vp, &g) && (UWORD)g.bottom > low) low = g.bottom;
+    for (; p < end; p += 2) if (*p == 0x090) stop = p + 1; if (stop && low > 255) *stop = low << 8 | *stop & 255;
+}
 /* the monitor's own function does it, see g_LoadView */
 ULONG g_MrgCop(register struct View *x0 R(a1), register struct GfxBase *x1 R(a6))
 {
@@ -59,6 +66,7 @@ ULONG g_mrgcop(register struct View *x0 R(a1), register struct GfxBase *x1 R(a6)
                 for (q = s, vp = view->ViewPort; vp; vp = vp->Next) if (!(vp->Modes & VP_HIDE)) { UWORD j; m = g_hardware(vp); for (j = 0; j < 4; j++) { if (!(l = j == 0 ? vp->DspIns : j == 1 ? vp->SprIns : j == 2 ? vp->ClrIns : vp->UCopIns ? vp->UCopIns->FirstCopList : NULL)) { if (!j) break; continue; }
                     q->begun = FALSE; if (!t) l->CopLStart = l->CopSStart = NULL; q->list = l; q->i = l->CopIns; q->left = l->Count; q->user = j; q->lace = m & LACE ? 1 : 0; q->scan = m & DOUBLESCAN ? 1 : 0; q->clip = j == 3 && vp->ColorMap && vp->ColorMap->Flags & 0x20 ? vp->DHeight : 0x7fff; q->base = view->DyOffset; q->dy = vp->DyOffset; q->lead = j ? 0 : g_lines(GfxBase, mon, l->Count, 0); q++; } }
                 p = merge(s, q, t ? CPR_NT_LOF : CPR_NT_SHT, t ? b->start : a->start, rows, clocks);
+                if (!(GfxBase->ChipRevBits0 & GFXF_HR_DENISE)) bottom(GfxBase, view, t ? b->start : a->start, p);
                 /* the other frame comes next, also if the interrupt is late */
                 if (lace) { ULONG o = (ULONG)(t ? a : b)->start; *p++ = 0x084; *p++ = o >> 16; *p++ = 0x086; *p++ = o; } *p++ = 0xffff; *p = 0xfffe;
             } err = MCOP_OK; } }
