@@ -114,15 +114,16 @@ static DISPATCHER(frbutton)
 
 /* ---- propgclass ---- */
 struct prp { struct PropInfo p; struct Image im; UWORD total, visible, top; };       /* 100, 25 and 0 at first */
-static BOOL propset(struct IntBase *ib, struct Gadget *g, struct prp *d, const struct TagItem *l)
+static BOOL propset(struct IntBase *ib, struct Gadget *g, struct prp *d, const struct TagItem *l, BOOL made)
 {
-    struct TagItem *s = (struct TagItem *)l, *t; UWORD old = d->top, pot = d->p.Flags & FREEHORIZ ? d->p.HorizPot : d->p.VertPot, body = d->p.Flags & FREEHORIZ ? d->p.HorizBody : d->p.VertBody; BOOL scale = FALSE;
+    struct TagItem *s = (struct TagItem *)l, *t; BOOL scale = FALSE, other = FALSE;
     while ((t = NextTagItem(&s))) { ULONG v = t->ti_Data; switch (t->ti_Tag) {
         case PGA_Freedom: d->p.Flags = d->p.Flags & ~(FREEHORIZ | FREEVERT) | (v & (FREEHORIZ | FREEVERT) ? v & (FREEHORIZ | FREEVERT) : FREEVERT); break; case PGA_Borderless: bit(&d->p.Flags, PROPBORDERLESS, v); break; case PGA_NewLook: bit(&d->p.Flags, PROPNEWLOOK, v); break;
         /* PGA_HorizPot, HorizBody, VertPot and VertBody do nothing in 3.1 either */
-        case PGA_Total: d->total = v; scale = TRUE; break; case PGA_Visible: d->visible = v; scale = TRUE; break; case PGA_Top: d->top = v; scale = TRUE; break; case GA_Image: if (v) d->p.Flags &= ~AUTOKNOB; break; } }
-    if (scale) { UWORD body = 0xffff, pot = 0, hidden = d->total > d->visible ? d->total - d->visible : 0; if (d->top > hidden) d->top = hidden; if (hidden) { WORD over = d->visible > 1; body = d->visible ? UDivMod32(UMult32(d->visible - over, 0xffff), d->total - over) : 0; pot = UDivMod32(UMult32(d->top, 0xffff), hidden); } if (d->p.Flags & FREEHORIZ) { d->p.HorizBody = body; d->p.HorizPot = pot; } else { d->p.VertBody = body; d->p.VertPot = pot; } }
-    return d->top != old || pot != (d->p.Flags & FREEHORIZ ? d->p.HorizPot : d->p.VertPot) || body != (d->p.Flags & FREEHORIZ ? d->p.HorizBody : d->p.VertBody);
+        /* drawn again when one of the numbers is another one than before, wherever the knob then is; the direction alone draws nothing, and the same numbers again leave the knob as it is (tests/propdraw.c) */
+        case PGA_Total: if (d->total != (UWORD)v) other = TRUE; d->total = v; scale = TRUE; break; case PGA_Visible: if (d->visible != (UWORD)v) other = TRUE; d->visible = v; scale = TRUE; break; case PGA_Top: if (d->top != (UWORD)v) other = TRUE; d->top = v; scale = TRUE; break; case GA_Image: if (v) d->p.Flags &= ~AUTOKNOB; break; } }
+    if (scale && (other || made)) { UWORD body = 0xffff, pot = 0, hidden = d->total > d->visible ? d->total - d->visible : 0; if (d->top > hidden) d->top = hidden; if (hidden) { WORD over = d->visible > 1; body = d->visible ? UDivMod32(UMult32(d->visible - over, 0xffff), d->total - over) : 0; pot = UDivMod32(UMult32(d->top, 0xffff), hidden); } if (d->p.Flags & FREEHORIZ) { d->p.HorizBody = body; d->p.HorizPot = pot; } else { d->p.VertBody = body; d->p.VertPot = pot; } }
+    return other;
 }
 /* the first line that the knob stands for */
 static UWORD topline(struct IntBase *ib, const struct prp *d) { UWORD hidden = d->total > d->visible ? d->total - d->visible : 0; return UDivMod32(UMult32(d->p.Flags & FREEHORIZ ? d->p.HorizPot : d->p.VertPot, hidden) + 0x7fff, 0xffff); }
@@ -130,8 +131,8 @@ static DISPATCHER(prop)
 {
     struct IntBase *ib = cl->cl_Dispatcher.h_Data; struct Gadget *g = (struct Gadget *)o; struct prp *d = INST_DATA(cl, o); ULONG v; struct opGet *q = (struct opGet *)m;
     switch (m[0]) {
-    case OM_NEW: if (!(o = (Object *)super(cl, o, m))) return 0; g = (struct Gadget *)o; d = INST_DATA(cl, o); SPEC(g) = &d->p; d->p.Flags = AUTOKNOB | FREEVERT; d->total = 100; d->visible = 25; if (!g->GadgetRender) g->GadgetRender = &d->im; g->Flags |= GFLG_GADGIMAGE; propset(ib, g, d, ((struct opSet *)m)->ops_AttrList); return (ULONG)o;
-    case OM_SET: case OM_UPDATE: v = super(cl, o, m); if (propset(ib, g, d, ((struct opSet *)m)->ops_AttrList)) redraw(ib, o, ((struct opSet *)m)->ops_GInfo, GREDRAW_UPDATE); return v;
+    case OM_NEW: if (!(o = (Object *)super(cl, o, m))) return 0; g = (struct Gadget *)o; d = INST_DATA(cl, o); SPEC(g) = &d->p; d->p.Flags = AUTOKNOB | FREEVERT; d->total = 100; d->visible = 25; if (!g->GadgetRender) g->GadgetRender = &d->im; g->Flags |= GFLG_GADGIMAGE; propset(ib, g, d, ((struct opSet *)m)->ops_AttrList, TRUE); return (ULONG)o;
+    case OM_SET: case OM_UPDATE: v = super(cl, o, m); if (propset(ib, g, d, ((struct opSet *)m)->ops_AttrList, FALSE)) redraw(ib, o, ((struct opSet *)m)->ops_GInfo, GREDRAW_UPDATE); return v;
     case OM_GET: if (q->opg_AttrID == PGA_Top) { *q->opg_Storage = d->top; return TRUE; } if (q->opg_AttrID == PGA_Freedom) { *q->opg_Storage = d->p.Flags & (FREEHORIZ | FREEVERT); return TRUE; } break;
     case GM_RENDER: { struct gpRender *r = (struct gpRender *)m; struct IBox b; if (!r->gpr_GInfo || r->gpr_Redraw == GREDRAW_TOGGLE) return 0; i_prop(ib, r->gpr_GInfo, r->gpr_RPort, g, r->gpr_Redraw); if (g->Flags & GFLG_DISABLED && !(g->Flags & GFLG_IMAGEDISABLE)) { i_gbox(&r->gpr_GInfo->gi_Domain, g, &b); i_ghost(ib, r->gpr_GInfo, r->gpr_RPort, &b); } return 0; }
     case GM_GOACTIVE: case GM_HANDLEINPUT: {
