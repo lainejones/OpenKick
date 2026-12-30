@@ -121,6 +121,7 @@ def german(sys):
     shutil.copy(g+"/Locale/Catalogs/deutsch/Sys/workbench.catalog",D("Locale/Catalogs/deutsch/Sys/workbench.catalog")); shutil.copy(g+"/Locale/Languages/deutsch.language",D("Locale/Languages/deutsch.language"))
     p=bytearray(open(g+"/Prefs/Env-Archive/Sys/locale.prefs","rb").read()); i=p.index(b"LCLE")+8+16+32; p[i:i+300]=b"deutsch".ljust(30,b"\0")+bytes(270); open(D("Prefs/Env-Archive/Sys/locale.prefs"),"wb").write(p)
 # 0: Information once more: the zoom gadget, more tool types than fit, a file in a drawer, a write-protected disk
+SETS["F"]={"open":OT+drag(34,I(10,2),I(120,40)),"byname":OT+VW(36,1),"line":OT+VW(36,1)+LN(41,3),"sel":OT+clk(36,*I(10,2))+clk(41,*M(60,200))}
 SETS["0"]={"zoom":IK(130,2,clk(42,*M(430,16))),"zoomback":IK(130,2,clk(42,*M(430,16)),clk(45,*M(430,16))),"manytt":IK(130,2,IC(41,446,163),IC(43,446,163),IC(45,200,107)),"manynew":IK(130,2,IC(41,446,163),IC(43,200,107),rk(45,"x"),TY(46,"Z=9"),RET(46.8),SAVE),
  "indraw":OT+dbl(36,*I(70,36))+ch(40,"a")+ch(42,"i"),"fullro":clk(33,*FL)+ch(36,"i")}
 # 8: links in a drawer that goes, and a drawer that is a link: what they point to (RAM:keep) must stay; a disk that gets full, and what was copied until then; 9: memory after one round and after three
@@ -145,24 +146,33 @@ if PAT:
     import wbpat
     PATS=wbpat.write(os.path.join(b.OUT,"wbpat"))+[os.path.join(b.OUT,"wbpat","pic.iff")]
 else: PATS=[]
+FONT=os.environ.get("FONT","")      # Font prefs, set F: icon,13,helvetica,front,back,mode;sys,13,courier,1,0,0 - "late:" or "late44:" in front: 24 or 44 seconds after the start
+if FONT:
+    import struct
+    fp=b"FORM\0\0\0\0PREFPRHD\0\0\0\x06"+bytes(6)
+    for q in FONT.split(":")[-1].split(";"):
+        k,h,nm,f,bk,m=q.split(","); fp+=b"FONT"+struct.pack(">I",156)+bytes(12)+struct.pack(">HHBBBBIHBB",0,("icon","sys","screen").index(k),int(f),int(bk),int(m),0,0,int(h),0,1 if nm=="topaz" else 0x42)+(nm+".font").encode().ljust(128,b"\0")
+    fp=fp[:4]+struct.pack(">I",len(fp)-8)+fp[8:]; ff=os.path.join(b.OUT,"tmp","fp"+os.environ.get("NAME",""),"font.prefs"); os.makedirs(os.path.dirname(ff),exist_ok=True); open(ff,"wb").write(fp); PATS.append(ff)
+    fl=os.path.join(os.path.dirname(ff),"fontlate.s"); open(fl,"w",newline="\n").write("C:Wait %s\nC:Copy >NIL: Test:font.prefs ENV:sys/font.prefs\n"%(FONT.split(":")[0][4:] or 24)); PATS.append(fl)
 def first(n):
     old=TAG[0] in "olm"
     t='FailAt 30\n'+('Test:wbspy LOAD Test:workbench.library >Test:load.txt\n' if OWN else '')
     if PAT: t+='C:Copy >NIL: Test:p-%s ENV:sys/wbpattern.prefs\nC:Run >NIL: <NIL: C:IPrefs\nC:Wait 2\n'%PAT
+    if FONT: t+='C:Run >NIL: <NIL: C:IPrefs\nC:Run >NIL: <NIL: C:Execute Test:fontlate.s\n' if FONT[:4]=='late' else 'C:Copy >NIL: Test:font.prefs ENV:sys/font.prefs\nC:Run >NIL: <NIL: C:IPrefs\nC:Wait 2\n'
     if n not in ("quit","quitok","quitrun","again") or old: t+='Test:wbspy ON >Test:on.txt\n'
     if old: t+='C:Copy Test:wbarg Test:slowtool\nC:Copy SYS:Utilities/Clock.info Test:slowtool.info\nC:Copy SYS:Utilities/Clock.info Test:wbarg.info\nC:Delete Test:slowtool.info\nC:Copy SYS:Prefs.info Test:drawer.info\nC:MakeDir Test:drawer\n'
     else: t+=MANY+(WBST if n=="start" else "")+("C:MakeDir SYS:WBStartup\nC:Copy Test:wbarg SYS:WBStartup/slow%s\nC:Copy Test:%s.info SYS:WBStartup/slow%s.info\nC:Run >NIL: <NIL: C:Execute Test:never.s\n"%("" if n=="waitslow3" else "-never",{"wait0":"w0","wait3":"w3","waitslow3":"w3","wait20":"w20"}.get(n,"small"),"" if n=="waitslow3" else "-never") if n[:4] in("neve","wait") else "")
     if TAG[0]=='h': return t+'C:Copy SYS:Set Test:draw ALL\nC:Copy SYS:Set.info Test:draw.info\nC:Run >NIL: <NIL: C:Execute Test:wbs4.s\n'
     t+={"existcopy":"Echo older >RAM:proj\nC:Copy Test:two.info RAM:proj.info\n","backdropfile":'Echo >Test:.backdrop ":proj*N:draw/in*N:nothere*N:draw"\n',"backdropplace":'Echo >Test:.backdrop ":two*N:gone*N:small*N:proj*N:tool"\n',"ramorder":"".join("Echo x >RAM:%s\nC:Copy Test:nopos.info \"RAM:%s.info\"\n"%(q if " " not in q else '"'+q+'"',q) for q in ("Second","a","x","A much longer name","tiny","b2","Z","k","lone")).replace("Echo x >RAM:lone\n","").replace('RAM:"A much longer name"','"RAM:A much longer name"')+"C:Delete Test:nopos.info\n","format":"C:Copy Test:wbarg SYS:System/Format\n","formattwo":"C:Copy Test:wbarg SYS:System/Format\n","delprot":"C:Protect Test:proj d SUB\n","diskcopy":"C:Copy Test:wbarg SYS:System/DiskCopy\n","copydisk":"C:Copy Test:wbarg SYS:System/DiskCopy\n","trash":"C:MakeDir Test:Trashcan\nC:Copy Test:Trashcan2 Test:Trashcan.info\nC:Delete Test:Trashcan2\n"}.get(n,"")
     if TAG[0]=="u": t+={"protected":"Echo older >RAM:proj\nC:Copy Test:two.info RAM:proj.info\nC:Protect RAM:proj r\n","replace":"Echo older >RAM:proj\nC:Copy Test:two.info RAM:proj.info\n","cancel":"Echo older >RAM:proj\nC:Copy Test:two.info RAM:proj.info\n","full":"C:Copy Test:big Test:proj\n"}.get(n,"")+("C:MakeDir Test:draw/a Test:draw/a/b Test:draw/a/b/c Test:draw/a/b/c/d Test:draw/a/b/c/d/e Test:draw/a/b/c/d/e/f Test:draw/a/b/c/d/e/f/g\nEcho bottom >Test:draw/a/b/c/d/e/f/g/last\nC:Protect Test:draw/a/b/c/d/e/f/g/last +s\n" if n[:4]=="deep" else "")+("C:Copy Test:big Test:draw/big\n" if n=="fulldraw" else "")
-    if TAG[0] in 'efghijktuyzZG0123456789': t+='Echo hello >Test:draw/in\nC:Copy Test:proj.info Test:draw/in.info\nC:MakeDir Test:draw/sub\nEcho deep >Test:draw/sub/deep\n'+('Echo old >Test:draw/proj\nC:Copy Test:two.info Test:draw/proj.info\n' if n=='exists' else '')+'C:Copy Test:proj Test:noticon\n'
+    if TAG[0] in 'efghijktuyzZGF0123456789': t+='Echo hello >Test:draw/in\nC:Copy Test:proj.info Test:draw/in.info\nC:MakeDir Test:draw/sub\nEcho deep >Test:draw/sub/deep\n'+('Echo old >Test:draw/proj\nC:Copy Test:two.info Test:draw/proj.info\n' if n=='exists' else '')+'C:Copy Test:proj Test:noticon\n'
     if n[:4]=="link": t+="C:Copy Test:draw.info RAM:\nC:MakeDir RAM:keep\nEcho kept >RAM:keep/f\n"+{"links":"C:MakeDir RAM:draw RAM:draw/in\nEcho x >RAM:draw/in/file\nC:MakeLink RAM:draw/hard RAM:keep FORCE\nC:MakeLink RAM:draw/hfile RAM:keep/f\nC:MakeLink RAM:draw/soft RAM:keep SOFT\n","linktop":"C:MakeLink RAM:draw RAM:keep FORCE\n","linkfile":"C:MakeLink RAM:draw RAM:keep/f\n"}[n]+"C:List RAM: ALL >Test:before.txt\n"
     if n[:4]=="many" and TAG[0]=="0": t+="C:Copy Test:long.info Test:tool.info\nC:Delete Test:long.info\n"
     if TAG[0]=="8" and n[:4]=="full": t+="C:Copy Test:big Test:draw/big\n"
     if TAG[0] in '34' and n=="trash": t+='Echo x >Test:Trashcan/old\nC:Copy Test:proj.info Test:Trashcan/old.info\nC:MakeDir Test:Trashcan/deep\nEcho y >Test:Trashcan/deep/er\n'
     if n[:3]=='wbi': t+='C:Run >NIL: <NIL: C:Execute Test:wbi.s\n'; open(os.path.join(b.OUT,'tmp','wbi.s' if n=='wbi' else n),'w',newline='\n').write('C:Wait 28\nTest:wbinfo >Test:wbi.txt %s\n'%{'wbi':'Test: tool','wbinone':'Test: noticon','wbidisk':'Test: Disk'}[n]); t=t.replace('Test:wbi.s','Test:'+('wbi.s' if n=='wbi' else n))
     if TAG[0] in 'abcd': t+='C:Run >NIL: <NIL: Test:wbapp %s\n'%APP[n]
-    return t+('C:Run >NIL: <NIL: C:Execute Test:again.s\n' if n=='again' else '')+('C:Run >NIL: <NIL: C:Execute Test:wbs4.s\n' if TAG[0] in 'efghijktuyzZG0123456789' else 'C:Run >NIL: <NIL: C:Execute Test:wbs.s\n')
+    return t+('C:Run >NIL: <NIL: C:Execute Test:again.s\n' if n=='again' else '')+('C:Run >NIL: <NIL: C:Execute Test:wbs4.s\n' if TAG[0] in 'efghijktuyzZGF0123456789' else 'C:Run >NIL: <NIL: C:Execute Test:wbs.s\n')
 s4=os.path.join(b.OUT,'wbs4.s'); open(s4,'w',newline='\n').write(open(s).read().replace('Echo end','C:MakeDir Test:ram\nC:Copy RAM: Test:ram ALL CLONE\nC:List RAM: ALL >Test:ram.txt\nC:List Test: ALL >Test:list.txt\nEcho end'))
 nv=os.path.join(b.OUT,"never.s"); open(nv,"w",newline="\n").write("FailAt 30\n"+"".join("C:Wait 1\nC:Date >Test:ndate%02d.txt\nTest:wbspy LOOK >Test:nlook%02d.txt\n"%(k,k) for k in range(1,41)))
 ag=os.path.join(b.OUT,"again.s"); open(ag,"w",newline="\n").write("FailAt 30\nC:Wait 40\nC:LoadWB\n")
@@ -184,9 +194,9 @@ def floppy(n):
     if n[:4]!="full": return ()
     import shutil; a=os.path.abspath(os.path.join(b.OUT,"boot","small-%s%s.adf"%(TAG,n))); shutil.copy(os.path.join(b.OUT,"tmp","small.adf"),a)
     return [("[memory]",'[floppy]\ndrives = 2\n\n[floppy.df1]\npath = "%s"\nwrite_protected = %s\n\n[memory]'%(a.replace("\\","/"),"true" if n=="fullro" else "false"))]
-def go(n): return n,b.boot(R,"wbs-"+TAG+n,first(n),[os.path.join(b.OUT,"wbspy"),os.path.join(b.OUT,"wbarg"),os.path.join(b.OUT,"wbapp"),s]+([] if TAG[0] in "olm" else ICONS+([trash()] if n=="trash" else [])+([big()] if n[:4]=="full" else [])+([icon("nopos",4,-0x80000000,-0x80000000)] if n=="ramorder" else [])+([icon("long",3,130,2,None,["LINE%d=%d"%(k,k*k) for k in range(14)],20000)] if n[:4]=="many" and TAG[0]=="0" else [])+(START if n=="start" or n[:4]=="wait" else [])+([os.path.join(b.OUT,"tmp","wbi.s" if n=="wbi" else n),os.path.join(b.OUT,"wbinfo")] if n[:3]=="wbi" else [])+[nv,ag,s4]+PATS)+([os.path.join(b.OUT,"workbench.library")] if OWN else []),90 if n[:4] in("neve","wait") else 72,args=tuple(S[n]),machine=floppy(n),prepare=place(n) if TAG[0]=='h' else german if TAG[0]=='G' else None)
+def go(n): return n,b.boot(R,"wbs-"+TAG+os.environ.get("NAME","")+n,first(n),[os.path.join(b.OUT,"wbspy"),os.path.join(b.OUT,"wbarg"),os.path.join(b.OUT,"wbapp"),s]+([] if TAG[0] in "olm" else ICONS+([trash()] if n=="trash" else [])+([big()] if n[:4]=="full" else [])+([icon("nopos",4,-0x80000000,-0x80000000)] if n=="ramorder" else [])+([icon("long",3,130,2,None,["LINE%d=%d"%(k,k*k) for k in range(14)],20000)] if n[:4]=="many" and TAG[0]=="0" else [])+(START if n=="start" or n[:4]=="wait" else [])+([os.path.join(b.OUT,"tmp","wbi.s" if n=="wbi" else n),os.path.join(b.OUT,"wbinfo")] if n[:3]=="wbi" else [])+[nv,ag,s4]+PATS)+([os.path.join(b.OUT,"workbench.library")] if OWN else []),90 if n[:4] in("neve","wait") else 72,args=tuple(S[n]),machine=floppy(n),prepare=place(n) if TAG[0]=='h' else german if TAG[0]=='G' else None)
 with cf.ThreadPoolExecutor(8) as ex: r=list(ex.map(go,S))
 from PIL import Image
-im=[Image.open(os.path.join(b.OUT,"boot","wbs-"+TAG+n+".png")).convert("RGB") for n in S]; w,h=im[0].size; o=Image.new("RGB",(w*2,h*4))
+im=[Image.open(os.path.join(b.OUT,"boot","wbs-"+TAG+os.environ.get("NAME","")+n+".png")).convert("RGB") for n in S]; w,h=im[0].size; o=Image.new("RGB",(w*2,h*4))
 for i,x in enumerate(im): o.paste(x,(i%2*w,i//2*h))
-o.save(os.path.join(b.OUT,"tmp","wbs-"+TAG+".png"))
+o.save(os.path.join(b.OUT,"tmp","wbs-"+TAG+os.environ.get("NAME","")+".png"))

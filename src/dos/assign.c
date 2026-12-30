@@ -261,24 +261,25 @@ LONG o_ErrorReport(LONG code, LONG type, ULONG arg, struct MsgPort *port, struct
     r = DOSTRUE;
     /* the texts not on the stack: intuition needs 2 KB of it for the requester, and many programs have 4 in all (tests/reqstack.c) */
     if (me->pr_WindowPtr != (APTR)-1 && (v = getmem(64 + 260))) {
-        struct Library *IntuitionBase = OpenLibrary("intuition.library", 0); struct EasyStruct es; ULONG id = type == REPORT_VOLUME ? 0 : IDCMP_DISKINSERTED; ULONG a[2]; const char *how; WORD t;
+        struct Library *IntuitionBase = OpenLibrary("intuition.library", 0); struct EasyStruct es; ULONG id = type == REPORT_VOLUME ? 0 : IDCMP_DISKINSERTED; ULONG a[2]; const char *how, *line[3]; WORD t, n;
         if (type == REPORT_INSERT) { for (i = 0; i < MAXNAME && ((UBYTE *)arg)[i] && ((UBYTE *)arg)[i] != ':'; i++) v[i] = ((UBYTE *)arg)[i]; v[i] = 0; }
         else bname(v, vol);
         b = v + 64; end = b + 259;
         for (i = 0; texts[i].code != code; i++) ;
-        t = texts[i].first; p = put(b, end, systext(t == -105 && type == REPORT_INSERT ? -104 : t, DOSBase)); p = put(p, end, "\n");
-        if (type == REPORT_INSERT || vol) { p = put(p, end, v); p = put(p, end, "\n"); }
-        if (texts[i].second) p = put(p, end, systext(texts[i].second, DOSBase));
+        /* the lines one by one, as 3.1 hands them on: AssignWedge looks for the name of the volume among them (tests/errform.c) */
+        t = texts[i].first; n = 0; line[n++] = systext(t == -105 && type == REPORT_INSERT ? -104 : t, DOSBase);
+        if (type == REPORT_INSERT || vol) line[n++] = (const char *)v;
+        if (texts[i].second) line[n++] = systext(texts[i].second, DOSBase);
         else {
-            how = code == ABORT_BUSY ? "!!!" : ""; d = 0;
-            if (port && (drive || type == REPORT_STREAM)) { for (d = NextDosEntry(LockDosList(LDF_DEVICES | LDF_READ), LDF_DEVICES); d && d->dol_Task != port; d = NextDosEntry(d, LDF_DEVICES)) ; if (d) bname(v, d); UnLockDosList(LDF_DEVICES | LDF_READ); }
-            if (d) { a[0] = (ULONG)v; a[1] = (ULONG)how; p = textf(p, systext(-112, DOSBase), a); }
-            else if (port && unit >= 0 && (drive || type == REPORT_STREAM)) { a[0] = unit; a[1] = (ULONG)how; p = textf(p, systext(-111, DOSBase), a); }
-            else { p = put(p, end, systext(-106, DOSBase)); put(p, end, how); }
+            how = code == ABORT_BUSY ? "!!!" : ""; d = 0; p = b + 64;
+            if (port && (drive || type == REPORT_STREAM)) { for (d = NextDosEntry(LockDosList(LDF_DEVICES | LDF_READ), LDF_DEVICES); d && d->dol_Task != port; d = NextDosEntry(d, LDF_DEVICES)) ; if (d) bname(b, d); UnLockDosList(LDF_DEVICES | LDF_READ); }
+            if (d) { a[0] = (ULONG)b; a[1] = (ULONG)how; textf(p, systext(-112, DOSBase), a); }
+            else if (port && unit >= 0 && (drive || type == REPORT_STREAM)) { a[0] = unit; a[1] = (ULONG)how; textf(p, systext(-111, DOSBase), a); }
+            else put(put(p, end, systext(-106, DOSBase)), end, how);
+            line[n++] = (const char *)p;
         }
-        es.es_StructSize = sizeof(es); es.es_Flags = 0; es.es_Title = 0; es.es_TextFormat = "%s"; es.es_GadgetFormat = (UBYTE *)systext(-126, DOSBase); if (!es.es_GadgetFormat) es.es_GadgetFormat = "Retry|Cancel";
-        a[0] = (ULONG)b;
-        if (IntuitionBase) { if (EasyRequestArgs(me->pr_WindowPtr, &es, &id, a)) r = 0; CloseLibrary(IntuitionBase); }          /* -1: a disk was put in */
+        es.es_StructSize = sizeof(es); es.es_Flags = 0; es.es_Title = 0; es.es_TextFormat = n == 3 ? "%s\n%s\n%s" : "%s\n%s"; es.es_GadgetFormat = (UBYTE *)systext(-126, DOSBase); if (!es.es_GadgetFormat) es.es_GadgetFormat = "Retry|Cancel";
+        if (IntuitionBase) { if (EasyRequestArgs(me->pr_WindowPtr, &es, &id, line)) r = 0; CloseLibrary(IntuitionBase); }          /* -1: a disk was put in */
         freemem(v);
     }
     seterr(code);

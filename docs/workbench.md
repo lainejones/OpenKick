@@ -200,10 +200,15 @@ process lets whoever started it go first, then answers what is there. `tests/old
 | -36 | gives a text of its own by number | 3.1's Workbench itself, nobody else seen |
 | -42 | starts the Workbench: `d0` flags (0 seen), `d1` the caller's search path (BPTR), which is the Workbench's from then on. LoadWB's nodes are not from `AllocVec()`, so they cannot go to `NP_Path` as they are: DOS frees that with `FreeVec()` | `LoadWB` |
 | -84 | what lies behind the icons: `d0` 1 the Workbench window, 2 the drawers; `d1` NULL or a record: a `BitMap *`, width and height in words. The caller keeps it, and lets it go after the call that replaces it | `IPrefs`, from `ENV:sys/wbpattern.prefs` |
+| -84 | the fonts: `d0` 3 the icons' names, 4 the system font; `d1` a record: `TextAttr *`, `TextFont *`, draw mode in a word, front and back pen in bytes | `IPrefs`, from `ENV:sys/font.prefs` |
+
+## Fonts
+
+Icon names have the font, pens and mode chosen in Preferences Font. Lists have the system font; the columns behind the names take the icon font's pens. A new icon font, or new pens, take effect at once, and all open windows are cleaned up, as in 3.1. Differences: 3.1 does not draw an open list again when only the pens change; settings that are saved without a change leave the icons where they are. `FONT="icon,13,helvetica,3,2,1;sys,13,courier,1,0,0" python tests/wbtest.py ROM F`, with `late44:` in front to change them while windows are open.
 
 ## Behind the icons
 
-Patterns and pictures of Preferences WBPattern (`src/workbench/back.c`): laid side by side from the window's corner; they stay when the icons are scrolled, and move with the window. Icon names keep their plain ground. Lists have no pattern. `tests/wbtest.py`, sets `epat` and `elist` with `PAT=both` or `PAT=pic`: the same pixels as 3.1. Changing them while Workbench runs: `tests/wbpat.py`.
+Patterns and pictures of Preferences WBPattern (`src/workbench/back.c`): laid side by side from the window's corner; they stay when the icons are scrolled, and move with the window. Icon names have a ground of their own only if Font prefs says so (field and text). Lists have no pattern. `tests/wbtest.py`, sets `epat` and `elist` with `PAT=both` or `PAT=pic`: the same pixels as 3.1. Changing them while Workbench runs: `tests/wbpat.py`.
 
 ## Process and windows
 

@@ -116,13 +116,13 @@ static DISPATCHER(frbutton)
 struct prp { struct PropInfo p; struct Image im; UWORD total, visible, top; };       /* 100, 25 and 0 at first */
 static BOOL propset(struct IntBase *ib, struct Gadget *g, struct prp *d, const struct TagItem *l)
 {
-    struct TagItem *s = (struct TagItem *)l, *t; UWORD old = d->top; BOOL scale = FALSE;
+    struct TagItem *s = (struct TagItem *)l, *t; UWORD old = d->top, pot = d->p.Flags & FREEHORIZ ? d->p.HorizPot : d->p.VertPot, body = d->p.Flags & FREEHORIZ ? d->p.HorizBody : d->p.VertBody; BOOL scale = FALSE;
     while ((t = NextTagItem(&s))) { ULONG v = t->ti_Data; switch (t->ti_Tag) {
         case PGA_Freedom: d->p.Flags = d->p.Flags & ~(FREEHORIZ | FREEVERT) | (v & (FREEHORIZ | FREEVERT) ? v & (FREEHORIZ | FREEVERT) : FREEVERT); break; case PGA_Borderless: bit(&d->p.Flags, PROPBORDERLESS, v); break; case PGA_NewLook: bit(&d->p.Flags, PROPNEWLOOK, v); break;
         /* PGA_HorizPot, HorizBody, VertPot and VertBody do nothing in 3.1 either */
         case PGA_Total: d->total = v; scale = TRUE; break; case PGA_Visible: d->visible = v; scale = TRUE; break; case PGA_Top: d->top = v; scale = TRUE; break; case GA_Image: if (v) d->p.Flags &= ~AUTOKNOB; break; } }
     if (scale) { UWORD body = 0xffff, pot = 0, hidden = d->total > d->visible ? d->total - d->visible : 0; if (d->top > hidden) d->top = hidden; if (hidden) { WORD over = d->visible > 1; body = d->visible ? UDivMod32(UMult32(d->visible - over, 0xffff), d->total - over) : 0; pot = UDivMod32(UMult32(d->top, 0xffff), hidden); } if (d->p.Flags & FREEHORIZ) { d->p.HorizBody = body; d->p.HorizPot = pot; } else { d->p.VertBody = body; d->p.VertPot = pot; } }
-    return d->top != old;
+    return d->top != old || pot != (d->p.Flags & FREEHORIZ ? d->p.HorizPot : d->p.VertPot) || body != (d->p.Flags & FREEHORIZ ? d->p.HorizBody : d->p.VertBody);
 }
 /* the first line that the knob stands for */
 static UWORD topline(struct IntBase *ib, const struct prp *d) { UWORD hidden = d->total > d->visible ? d->total - d->visible : 0; return UDivMod32(UMult32(d->p.Flags & FREEHORIZ ? d->p.HorizPot : d->p.VertPot, hidden) + 0x7fff, 0xffff); }

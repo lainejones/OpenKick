@@ -179,7 +179,7 @@ void w_message(W, struct Dir *d, struct IntuiMessage *m)
         else if (m->Code == 2 && v != -1) { range(d, TRUE, &lo, &vis, &tot); scrollto(wb, d, d->ox, lo + v); }
         else if (m->Code >= 3) {
             BOOL ver = m->Code < 5; LONG o = ver ? d->oy : d->ox, s = m->Code & 1 ? -8 : 8; range(d, ver, &lo, &vis, &tot);
-            if (ver && d->view > V_ICON) { LONG h = wb->font->tf_YSize + 1; o = s > 0 ? (o / h + 1) * h : (o - 1) / h * h; } else o += s;       /* a list goes line by line */
+            if (ver && d->view > V_ICON) { LONG h = wb->lfont->tf_YSize + 1; o = s > 0 ? (o / h + 1) * h : (o - 1) / h * h; } else o += s;       /* a list goes line by line */
             if (o + vis > lo + tot) o = lo + tot - vis; if (o < lo) o = lo;
             if (ver) scrollto(wb, d, d->ox, o); else scrollto(wb, d, o, d->oy); w_scrollbars(wb, d);
         }

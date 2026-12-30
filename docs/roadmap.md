@@ -11,6 +11,8 @@ No module of 3.1 is left in the images for the A4000, A1200, A2000, A500/A600 an
 - `SER:`, `PAR:` and `PRT:` need a Port-Handler from disk; the one of 3.1 does not work (`dos.md`).
 - What each module's document lists under "Not tested".
 
+**Later, two sets of images:** a classic one, which stays what 3.1 was to every program, and one with 3.2's functions for newer programs. What does not change 3.1's behaviour, such as the faster disk driver, is in both. The ROM maker will ask which one you want first, then for the machine and the extras as now; the web page below too.
+
 **Later, in the ROM:** what programs of AmigaOS 3.2 need. Most of them ask for version 47 of `gadtools.library` or `intuition.library` and stop, on a 3.1 ROM as on ours. `tests/want47.c` tells them "47" and writes down the calls that are missing: Find, Mounter and Clock then run without one; the Preferences programs want `VSNPrintf()` and `Strncpy()` of `utility.library` and more that has not been found out yet. The icon calls that came with V44; graphics card bitmaps handled inside graphics.library instead of by patches; an A3000 and an A4000T image.
 
 **Later, the extended ROM of the CD32:** OpenKick replaces the 512 KB Kickstart only; the CD32 goes on using Commodore's extended ROM, so a complete 1 MB image cannot be handed out. Its 17 modules, in the order that makes sense:

@@ -24,7 +24,7 @@
 #define R(r) __asm(#r)
 
 struct Kept; struct Drag;
-struct WB { struct Library lib; UWORD pad; struct Library *dos, *icon, *util, *lay, *ib; struct GfxBase *gfx; struct Library *gt; struct Process *proc; struct MsgPort *port; BPTR path; struct Screen *scr; struct DrawInfo *di; struct MinList dirs; struct TextFont *font;
+struct WB { struct Library lib; UWORD pad; struct Library *dos, *icon, *util, *lay, *ib; struct GfxBase *gfx; struct Library *gt; struct Process *proc; struct MsgPort *port; BPTR path; struct Screen *scr; struct DrawInfo *di; struct MinList dirs; struct TextFont *font, *lfont, *newfont[2]; UBYTE nfront, nback, nmode, front, behind, mode, pens;
     ULONG clicks, clickm, says, saym; struct Ico *last; BOOL quit, backdrop; UBYTE sep, nosep; UWORD running, mem /* the title has the memory in it, not a message */; ULONG seq; struct Menu *menu; APTR vi; struct Dir *act; struct Kept *kept; struct MinList apps; struct SignalSemaphore sem; struct MsgPort *replies; BOOL changed; UWORD out; struct Drag *drag; struct Ico *grab; WORD gx, gy; char say[128], lastsay[128]; struct Library *loc; struct Catalog *cat; const char **text;
     struct Back *fill[2]; struct SignalSemaphore fillsem; struct Hook back[2]; UBYTE refill; };     /* back.c */
 /* a drawer that was open when the screen went */
@@ -89,7 +89,7 @@ void w_open(W, struct Ico *hit), w_ended(W, struct Run *r), w_startup(W), w_args
 /* app.c */
 void w_apps(W, BOOL draw), w_send(W, struct App *a, struct Ico **l, LONG n, LONG x, LONG y), w_replies(W);
 /* back.c */
-void w_backs(W), w_refill(W), w_wake(W), w_backset(W, struct Dir *d); struct Hook *w_backhook(W, struct Dir *d);
+void w_fonts(W), w_namepens(W, struct RastPort *r), w_backs(W), w_refill(W), w_wake(W), w_backset(W, struct Dir *d); struct Hook *w_backhook(W, struct Dir *d);
 /* drag.c */
 void w_dragto(W, LONG x, LONG y), w_dragshow(W, BOOL on), w_dragend(W, BOOL drop), w_leave(W), w_putaway(W);
 /* files.c */

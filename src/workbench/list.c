@@ -65,9 +65,9 @@ static LONG order(W, APTR a, APTR b, WORD how)
 }
 void w_list(W, struct Dir *d)
 {
-    struct Ico *i, **p; LONG n = 0, k = 0, w = 0, y = 0; EACH(i, &d->icons) { n++; if (i->tw > w) w = i->tw; }
+    struct Ico *i, **p; struct RastPort r; LONG n = 0, k = 0, w = 0, y = 0; InitRastPort(&r); SetFont(&r, wb->lfont); EACH(i, &d->icons) { n++; k = TextLength(&r, i->name, i->len); if (k > w) w = k; } k = 0;
     if (n && (p = AllocVec(n * sizeof(*p), MEMF_PUBLIC))) { EACH(i, &d->icons) p[k++] = i; sort(wb, (APTR *)p, n, order, d->view); NEWLIST((struct List *)&d->icons); for (k = 0; k < n; k++) AddTail((struct List *)&d->icons, (struct Node *)p[k]); FreeVec(p); }
-    EACH(i, &d->icons) { if (!i->list) { i->sx = i->x; i->sy = i->y; i->sp = i->placed; i->list = TRUE; } i->x = 4; i->y = y; i->w = w; i->h = wb->font->tf_YSize + 1; i->placed = 1; y += i->h; }
+    EACH(i, &d->icons) { if (!i->list) { i->sx = i->x; i->sy = i->y; i->sp = i->placed; i->list = TRUE; } i->x = 4; i->y = y; i->w = w; i->h = wb->lfont->tf_YSize + 1; i->placed = 1; y += i->h; }
 }
 /* back to what it is as an icon */
 void w_unlist(W, struct Ico *i) { if (!i->list) return; i->list = FALSE; i->x = i->sx; i->y = i->sy; i->placed = i->sp; w_measure(wb, i); }
@@ -76,14 +76,14 @@ void w_unlist(W, struct Ico *i) { if (!i->list) return; i->list = FALSE; i->x = 
 void w_line(W, struct Dir *d, struct Ico *i, LONG x, LONG y)
 {
     struct RastPort *r = d->w->RPort; char b[80], q[16]; struct DateTime *t; const UWORD *pen = wb->di->dri_Pens; const char *s = "hsparwed"; LONG k, n;
-    SetFont(r, wb->font); SetDrMd(r, JAM2); SetAPen(r, pen[i->sel ? FILLPEN : BACKGROUNDPEN]); RectFill(r, x, y, x + i->w - 1, y + i->h - 2);
-    SetAPen(r, pen[i->sel ? HIGHLIGHTTEXTPEN : TEXTPEN]); SetBPen(r, pen[i->sel ? FILLPEN : BACKGROUNDPEN]); Move(r, x, y + wb->font->tf_Baseline); Text(r, i->name, i->len);
+    SetFont(r, wb->lfont); SetDrMd(r, JAM2); SetAPen(r, pen[i->sel ? FILLPEN : BACKGROUNDPEN]); RectFill(r, x, y, x + i->w - 1, y + i->h - 2);
+    SetAPen(r, pen[i->sel ? HIGHLIGHTTEXTPEN : TEXTPEN]); SetBPen(r, pen[i->sel ? FILLPEN : BACKGROUNDPEN]); Move(r, x, y + wb->lfont->tf_Baseline); Text(r, i->name, i->len);
     SetAPen(r, pen[i->sel ? SHINEPEN : BACKGROUNDPEN]); Move(r, x, y + i->h - 1); Draw(r, x + i->w, y + i->h - 1);
     for (k = 0; k < 40; k++) b[k] = ' ';
     if (i->s.type > 0) { s = w_text(wb, 68); while (*s == ' ') s++; } else { w_print(q, 16, "%ld", i->s.size); s = q; } n = length(s); if (n > 10) n = 10; CopyMem((APTR)s, b + 10 - n, n);
     for (s = "hsparwed", k = 0; k < 8; k++) b[11 + k] = ((i->s.prot & (128 >> k)) == 0) == (k > 3) ? s[k] : '-';
     if ((t = AllocVec(sizeof(*t) + 2 * LEN_DATSTRING, MEMF_PUBLIC | MEMF_CLEAR))) { t->dat_Stamp = i->s.date; t->dat_Format = FORMAT_DOS; t->dat_StrDate = (UBYTE *)(t + 1); t->dat_StrTime = t->dat_StrDate + LEN_DATSTRING; if (DateToStr(t)) { n = length(t->dat_StrDate); if (n > 9) n = 9; CopyMem(t->dat_StrDate, b + 20, n); n = length(t->dat_StrTime); if (n > 8) n = 8; CopyMem(t->dat_StrTime, b + 30, n); } FreeVec(t); }
-    SetAPen(r, pen[TEXTPEN]); SetBPen(r, pen[BACKGROUNDPEN]); Move(r, x + i->w, y + wb->font->tf_Baseline); Text(r, b, LINE); SetBPen(r, 0);
+    w_namepens(wb, r); Move(r, x + i->w, y + wb->lfont->tf_Baseline); Text(r, b, LINE); SetBPen(r, 0);
 }
 
 /* menu View By and Show */

@@ -645,6 +645,7 @@ static LONG makelink(struct Ram *r, struct DosPacket *k)
     if (k->dp_Arg4 != LINK_HARD) FAIL(ERROR_NOT_IMPLEMENTED);
     if (!bwalk(r, k->dp_Arg1, k->dp_Arg2, &p)) return 0;
     if (p.entry) FAIL(ERROR_OBJECT_EXISTS);
+    if (k->dp_Arg3 && ((struct FileLock *)BADDR(k->dp_Arg3))->fl_Task != r->port) FAIL(ERROR_INVALID_LOCK);     /* of another file system */
     to = nodeof(r, k->dp_Arg3);
     if (!(e = create(r, &p, to->type))) return 0;
     e->target = to;

@@ -59,6 +59,7 @@ Names cut at 30 characters, no soft links (error 236, not implemented), `SetOwne
 - Opening an existing file as new puts it first in the listing and takes the new spelling of its name; protection and comment stay.
 - `SetFileSize` does not make a file shorter than where another open file on it stands; a longer file leaves the position at its end.
 - The lock `CreateDir` gives back clears the new drawer's archive bit when it is freed.
+- A hard link to a file on another volume is refused with "invalid object lock", as in 3.1.
 - A hard link can be deleted when its target is protected against it.
 - Write and read protection are not looked at, only delete protection. Which error comes first is 3.1's order.
 

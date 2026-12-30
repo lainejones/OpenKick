@@ -14,7 +14,7 @@ static BOOL openall(W)
 {
     struct Dir *d; struct Kept *k;
     if (!(wb->scr = LockPubScreen(w_wbname))) return FALSE;
-    wb->di = GetScreenDrawInfo(wb->scr); wb->font = wb->gfx->DefaultFont; w_menus(wb);
+    wb->di = GetScreenDrawInfo(wb->scr); w_fonts(wb); w_menus(wb);
     d = w_opendir(wb, NULL, 0); UnlockPubScreen(NULL, wb->scr); if (!d) return FALSE;
     while ((k = wb->kept)) {
         wb->kept = k->next; if ((d = w_opendir(wb, NULL, k->lock)) && d->w && k->x + k->w <= wb->scr->Width && k->y + k->h <= wb->scr->Height) ChangeWindowBox(d->w, k->x, k->y, k->w, k->h);

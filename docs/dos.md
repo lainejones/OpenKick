@@ -133,6 +133,7 @@ These calls are packets to a file system. `tests/dosfile.c` mounts one of its ow
 - `NIL:` is no device: 0 and error 218, without a requester. `CONSOLE:` and `PROGDIR:` belong to the process; without one there is a requester for the volume `PROGDIR`.
 - A handler is started when it is first asked for: a packet with the whole name, `dn_Startup` and the node. Two programs that ask at the same time get the same one. A handler that
   asks for another one while it starts waits for ever, in 3.1 and in ours.
+- `ErrorReport()` hands its requester over line by line, as 3.1 does: format `%s\n%s\n%s` and three texts. AssignWedge reads the volume's name there to add its buttons. `tests/errform.c` writes down the form for all errors; where 3.1 names a unit by the error's number ("in unit 225") ours says "in any drive".
 - `ErrorReport()` knows the errors 213, 214, 218, 221, 225, 226, 288 and 296. It asks the file system for the volume (`ACTION_CURRENT_VOLUME`), sends `ACTION_FLUSH` before all but
   the last two, also when `pr_WindowPtr` is -1, and takes "disk inserted" for Retry.
 

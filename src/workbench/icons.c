@@ -12,7 +12,7 @@ static LONG length(const char *s) { LONG n = 0; while (s[n]) n++; return n; }
 
 void w_measure(W, struct Ico *i)
 {
-    struct RastPort r; InitRastPort(&r); SetFont(&r, wb->font); i->cw = wb->font->tf_XSize; i->len = length(i->name); i->tw = TextLength(&r, i->name, i->len);
+    struct RastPort r; InitRastPort(&r); SetFont(&r, wb->font); i->cw = wb->lfont->tf_XSize; i->len = length(i->name); i->tw = TextLength(&r, i->name, i->len);
     i->w = i->d->do_Gadget.Width + 2 * EDGEX; i->h = i->d->do_Gadget.Height + 2 * EDGEY - 1;
 }
 BPTR w_home(struct Ico *i) { return i->lock ? i->lock : i->in->lock; }
@@ -211,6 +211,6 @@ void w_drawicon(W, struct Dir *d, struct Ico *i)
     if (i->sel && !comp) im = g->SelectRender;
     if (im && !comp) DrawImage(r, im, x + EDGEX, y + EDGEY);
     if (comp) w_turned(wb, r, im, x + EDGEX, y + EDGEY, i->w - 2 * EDGEX, i->h - 2 * EDGEY);
-    SetFont(r, wb->font); SetAPen(r, wb->di->dri_Pens[TEXTPEN]); SetBPen(r, 0); SetDrMd(r, JAM2); Move(r, x + NAMEX(i), y + i->h + 1 + wb->font->tf_Baseline); Text(r, i->name, i->len);
+    SetFont(r, wb->font); w_namepens(wb, r); Move(r, x + NAMEX(i), y + i->h + 1 + wb->font->tf_Baseline); Text(r, i->name, i->len);
 out:if (i->app) ReleaseSemaphore(&wb->sem);
 }
