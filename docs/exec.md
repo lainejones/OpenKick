@@ -107,3 +107,10 @@ Built with `-DTRAPSHOW`, exec does not go on after a fault in supervisor mode or
 - A small machine: `scsi.device` ends itself when no drive is there and gives 35 KB back (IDESCSI, `GIVEBACK=1`).
 
 `tests/a6test.py ROM` checks the first (and the same for dos.library).
+
+- Registers after a call. d1, a0 and a1 are free by the rules, and still there are games that go on using them, because 3.1 happens to leave them alone. One puts the old interrupt into the structure at a1 right behind
+  `SetIntVector()`; with another a1 the sound interrupt jumped into data. Calls written in C go through `keep` in `entry.S`: d1, a0 and a1 come back as they were.
+- The flags after a call. A program that branches right behind `AllocMem()` without testing d0 works with 3.1, where the last instruction before the RTS happens to be about d0. Now ours tell about d0, too.
+
+`tests/regtest.py ROM` makes about 250 calls to exec, dos, graphics and intuition on 3.1 and on ours and names each register and flag that 3.1 leaves intact and ours does not. Left as they are: d1 after a `Wait()` whose signal was there
+already, a1 after `FPutC()`, d1 after `UnLock(0)`.

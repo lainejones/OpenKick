@@ -40,10 +40,8 @@ _g_none:
 	.macro	KEEP n
 	.globl	_g_k_\n
 _g_k_\n:
-	movem.l	d1/a0/a1,-(sp)
-	jbsr	_g_\n
-	movem.l	(sp)+,d1/a0/a1
-	rts
+	bsr.w	keep
+	.long	_g_\n
 	.endm
 	.macro	KEEPA1 n
 	.globl	_g_k_\n
@@ -55,6 +53,7 @@ _g_k_\n:
 	.endm
 	KEEPA1	Draw
 	KEEPA1	WritePixel
+	KEEPA1	RectFill
 	KEEP	ClearEOL
 	KEEP	BltClear
 	KEEP	WaitBOVP
@@ -62,6 +61,24 @@ _g_k_\n:
 	KEEP	VBeamPos
 	KEEP	InitBitMap
 	KEEP	ScrollVPort
+	KEEP	SetRast
+	KEEP	MrgCop
+	KEEP	GetSprite
+	KEEP	NewRegion
+	KEEP	OrRectRegion
+	KEEP	AndRectRegion
+	KEEP	ClearRectRegion
+	KEEP	XorRectRegion
+	KEEP	ClearRegion
+
+keep:	movem.l	d1/a0-a2,-(sp)
+	move.l	16(sp),a2
+	move.l	(a2),a2
+	jsr	(a2)
+	movem.l	(sp)+,d1/a0-a2
+	addq.l	#4,sp
+	tst.l	d0				| the flags, too
+	rts
 
 | exec: d0 base; 0 back if it does not work
 	.globl	_g_init

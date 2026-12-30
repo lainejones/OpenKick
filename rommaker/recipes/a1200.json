@@ -33,7 +33,7 @@
     {"name": "misc.resource", "use": "ours", "place": "up"},
     {"name": "potgo.resource", "use": "ours"},
     {"name": "filesystem.resource", "use": "ours"},
-    {"name": "cia.resource", "use": "ours"},
+    {"name": "cia.resource", "use": "ours", "place": "up"},
     {"name": "disk.resource", "use": "ours"},
     {"name": "trackdisk.device", "use": "ours"},
     {"name": "battclock.resource", "use": "ours", "place": "up"},

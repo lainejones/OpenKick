@@ -34,10 +34,8 @@ _i_none:
 	.macro	KEEP n
 	.globl	_i_k_\n
 _i_k_\n:
-	movem.l	d1/a0/a1,-(sp)
-	jbsr	_i_\n
-	movem.l	(sp)+,d1/a0/a1
-	rts
+	bsr.w	keep
+	.long	_i_\n
 	.endm
 	KEEP	MoveWindow
 	KEEP	SizeWindow
@@ -51,6 +49,17 @@ _i_k_\n:
 	KEEP	ScreenToFront
 	KEEP	ScreenToBack
 	KEEP	ShowTitle
+	KEEP	LockPubScreen
+	KEEP	UnlockPubScreen
+
+keep:	movem.l	d1/a0-a2,-(sp)
+	move.l	16(sp),a2
+	move.l	(a2),a2
+	jsr	(a2)
+	movem.l	(sp)+,d1/a0-a2
+	addq.l	#4,sp
+	tst.l	d0				| the flags, too
+	rts
 
 | exec: d0 base; 0 back if it does not work
 	.globl	_i_init

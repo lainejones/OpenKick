@@ -828,29 +828,29 @@ _x_cce0:
 _x_null:
 	rts
 _x_ccu20:					| CacheClearU()
-	move.l	a5,a1
+	move.l	a5,-(sp)
 	lea	1f(pc),a5
 	jsr	-30(a6)
-	move.l	a1,a5
+	move.l	(sp)+,a5
 	rts
 1:	.word	0x4E7A, 0x0002
 	ori.w	#0x0808,d0
 	.word	0x4E7B, 0x0002
 	rte
 _x_ccu40:
-	move.l	a5,a1
+	move.l	a5,-(sp)
 	lea	2f(pc),a5
 	jsr	-30(a6)
-	move.l	a1,a5
+	move.l	(sp)+,a5
 	rts
 2:	nop
 	.word	0xF4F8				| cpusha bc
 	rte
 _x_cce20:					| CacheClearE(a0, d0 length, d1 CACRF_ClearI | CACRF_ClearD)
-	move.l	a5,a1
+	move.l	a5,-(sp)
 	lea	1f(pc),a5
 	jsr	-30(a6)
-	move.l	a1,a5
+	move.l	(sp)+,a5
 	rts
 1:	andi.w	#0x0808,d1
 	.word	0x4E7A, 0x0002
@@ -858,10 +858,10 @@ _x_cce20:					| CacheClearE(a0, d0 length, d1 CACRF_ClearI | CACRF_ClearD)
 	.word	0x4E7B, 0x0002
 	rte
 _x_cce40:					| up to 4 KB line by line, else all
-	move.l	a5,a1
+	move.l	a5,-(sp)
 	lea	2f(pc),a5
 	jsr	-30(a6)
-	move.l	a1,a5
+	move.l	(sp)+,a5
 	rts
 2:	nop
 	cmpi.l	#4096,d0
@@ -1024,6 +1024,8 @@ _x_remtail:
 	exg	d0,a1
 	addq.l	#4,a0
 	move.l	a0,(a1)
+	subq.l	#4,a0				| a0 stays the list
+	tst.l	d0
 1:	rts
 _x_enqueue:
 	move.b	9(a1),d1
@@ -1276,6 +1278,24 @@ _x_stackswap:
 	move.l	d1,-(sp)
 	rts
 
+| ---- C functions as 3.1's were written: d1, a0 and a1 come back as they were, the flags tell about d0. Nobody promises that, and programs count on it: tests/regcmp.c
+	.macro	REGS names:vararg
+	.irp	n, \names
+_k_\n:	bsr.w	keep
+	.long	_c_\n
+	.endr
+	.endm
+	.balign	2
+	REGS	setintvector, addintserver, remintserver, cause, allocabs, availmem, settaskpri, allocsignal, freesignal, alloctrap, freetrap, waitport, opendevice, doio, sendio, checkio, waitio, openresource, findresident, initsemaphore, attempt, attemptshared, createpool, createio, createport, oldopenlibrary, allocentry, findport
+keep:	movem.l	d1/a0-a2,-(sp)
+	move.l	16(sp),a2
+	move.l	(a2),a2
+	jsr	(a2)
+	movem.l	(sp)+,d1/a0-a2
+	addq.l	#4,sp
+	tst.l	d0
+	rts
+
 | ---- the table: addresses (word distances to exec.c are beyond this assembler)
 	.globl	_x_table, _x_tableend
 	.macro	F names:vararg
@@ -1287,21 +1307,21 @@ _x_stackswap:
 _x_table:
 	F	_x_open, _x_close, _x_null0, _x_null0
 	F	_x_supervisor, _x_exitintr, _x_schedule, _x_reschedule, _x_switch, _x_dispatch, _x_exception
-	F	_c_initcode, _c_initstruct, _c_makelibrary, _c_makefunctions, _c_findresident, _c_initresident, _x_alert, _x_null
+	F	_c_initcode, _c_initstruct, _c_makelibrary, _c_makefunctions, _k_findresident, _c_initresident, _x_alert, _x_null
 	F	_x_disable, _x_enable, _x_forbid, _x_permit, _x_setsr, _x_superstate, _x_userstate
-	F	_c_setintvector, _c_addintserver, _c_remintserver, _c_cause
-	F	_x_allocate, _x_deallocate, _x_allocmem, _c_allocabs, _x_freemem, _c_availmem, _c_allocentry, _c_freeentry
+	F	_k_setintvector, _k_addintserver, _k_remintserver, _k_cause
+	F	_x_allocate, _x_deallocate, _x_allocmem, _k_allocabs, _x_freemem, _k_availmem, _k_allocentry, _c_freeentry
 	F	_x_insert, _x_addhead, _x_addtail, _x_remove, _x_remhead, _x_remtail, _x_enqueue, _x_findname
-	F	_c_addtask, _c_remtask, _x_findtask, _c_settaskpri, _c_setsignal, _c_setexcept, _x_wait, _x_signal, _c_allocsignal, _c_freesignal, _c_alloctrap, _c_freetrap
-	F	_c_addport, _x_remnode, _x_putmsg, _x_getmsg, _x_replymsg, _c_waitport, _c_findport
-	F	_c_addlibrary, _c_remlibrary, _c_oldopenlibrary, _x_closelibrary, _c_setfunction, _c_sumlibrary
-	F	_c_adddevice, _c_remlibrary, _c_opendevice, _c_closedevice, _c_doio, _c_sendio, _c_checkio, _c_waitio, _c_abortio
-	F	_c_addresource, _x_remnode, _c_openresource
+	F	_c_addtask, _c_remtask, _x_findtask, _k_settaskpri, _c_setsignal, _c_setexcept, _x_wait, _x_signal, _k_allocsignal, _k_freesignal, _k_alloctrap, _k_freetrap
+	F	_c_addport, _x_remnode, _x_putmsg, _x_getmsg, _x_replymsg, _k_waitport, _k_findport
+	F	_c_addlibrary, _c_remlibrary, _k_oldopenlibrary, _x_closelibrary, _c_setfunction, _c_sumlibrary
+	F	_c_adddevice, _c_remlibrary, _k_opendevice, _c_closedevice, _k_doio, _k_sendio, _k_checkio, _k_waitio, _c_abortio
+	F	_c_addresource, _x_remnode, _k_openresource
 	F	_c_rawioinit, _c_rawmaygetchar, _c_rawputchar, _c_rawdofmt, _x_getcc, _c_typeofmem, _c_procure, _c_vacate, _x_openlibrary
-	F	_c_initsemaphore, _x_fastobtain, _x_fastrelease, _c_attempt, _c_obtainlist, _c_releaselist, _c_findsemaphore, _c_addsemaphore, _x_remnode
+	F	_k_initsemaphore, _x_fastobtain, _x_fastrelease, _k_attempt, _c_obtainlist, _c_releaselist, _c_findsemaphore, _c_addsemaphore, _x_remnode
 	F	_c_sumkickdata, _c_addmemlist, _x_copymem, _x_copyquick, _x_ccu0, _x_cce0, _x_cc0
-	F	_c_createio, _c_deleteio, _c_createport, _c_deleteport, _x_obtainshared, _x_allocvec, _x_freevec, _c_createpool, _c_deletepool, _x_allocpooled, _x_freepooled
-	F	_c_attemptshared, _x_coldreboot, _x_stackswap
+	F	_k_createio, _c_deleteio, _k_createport, _c_deleteport, _x_obtainshared, _x_allocvec, _x_freevec, _k_createpool, _c_deletepool, _x_allocpooled, _x_freepooled
+	F	_k_attemptshared, _x_coldreboot, _x_stackswap
 	F	_x_null0, _x_null0, _x_null0, _x_null0		| tree functions that never came
 	F	_x_pre, _x_null, _c_addmemhandler, _c_remmemhandler, _c_quickvector
 	F	_x_null, _x_null, _x_null, _c_taggedopen, _c_readgayle, _x_null

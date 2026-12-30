@@ -5,7 +5,7 @@ typedef void (*F)(void);
 #define X(n, o) extern void i_##n(void);
 CALLS X(OpenIntuition, 0) X(Intuition, 0) X(none, 0) X(SetIPrefs, 0) X(libopen, 0) X(libclose, 0) X(init, 0)
 #undef X
-#define KEPT K(MoveWindow, 0xa8) K(SizeWindow, 0x120) K(WindowToFront, 0x138) K(WindowToBack, 0x132) K(ActivateWindow, 0x1c2) K(WindowLimits, 0x13e) K(ReportMouse, 0xea) K(ModifyIDCMP, 0x96) K(MoveScreen, 0xa2) K(ScreenToFront, 0xfc) K(ScreenToBack, 0xf6) K(ShowTitle, 0x11a)        /* the same, but d1, a0 and a1 are kept: entry.S */
+#define KEPT K(LockPubScreen, 0x1fe) K(UnlockPubScreen, 0x204) K(MoveWindow, 0xa8) K(SizeWindow, 0x120) K(WindowToFront, 0x138) K(WindowToBack, 0x132) K(ActivateWindow, 0x1c2) K(WindowLimits, 0x13e) K(ReportMouse, 0xea) K(ModifyIDCMP, 0x96) K(MoveScreen, 0xa2) K(ScreenToFront, 0xfc) K(ScreenToBack, 0xf6) K(ShowTitle, 0x11a)        /* the same, but d1, a0 and a1 are kept: entry.S */
 #define K(n, o) extern void i_k_##n(void);
 KEPT
 #undef K

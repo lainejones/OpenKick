@@ -48,7 +48,13 @@ base:	move.l	a6,d0
 3:	move.l	(sp)+,a6
 	rts
 
-	glue	FilePart, d1, 4, FilePart
+	.globl	_p_FilePart
+_p_FilePart:				| as glue, with the flags
+	move.l	d1,-(sp)
+	jsr	_o_FilePart
+	addq.l	#4,sp
+	tst.l	d0
+	rts
 	glue	PathPart, d1, 4, PathPart
 	glue	AddPart, d1-d3, 12, AddPart
 	glue	SplitName, d1-d5, 20, SplitName
@@ -712,6 +718,7 @@ _p_FGetC:
 	movem.l	d1/a6,-(sp)
 	jsr	_o_FGetC
 	addq.l	#8,sp
+	tst.l	d0			| the flags, as in 3.1
 	rts
 _p_FPutC:
 	lsl.l	#2,d1

@@ -7,7 +7,7 @@ typedef void (*F)(void);
 #define X(n, o) extern void g_##n(void);
 CALLS X(none, 0) X(libopen, 0) X(libclose, 0) X(init, 0)
 #undef X
-#define KEPT K(Draw, 0xf6) K(WritePixel, 0x144) K(ClearEOL, 0x2a) K(BltClear, 0x12c) K(WaitBOVP, 0x192) K(GetRGB4, 0x246) K(VBeamPos, 0x180) K(InitBitMap, 0x186) K(ScrollVPort, 0x24c)        /* the same, but d1, a0 and a1 are kept: entry.S */
+#define KEPT K(Draw, 0xf6) K(WritePixel, 0x144) K(ClearEOL, 0x2a) K(BltClear, 0x12c) K(WaitBOVP, 0x192) K(GetRGB4, 0x246) K(VBeamPos, 0x180) K(InitBitMap, 0x186) K(ScrollVPort, 0x24c) K(SetRast, 0xea) K(RectFill, 0x132) K(MrgCop, 0xd2) K(GetSprite, 0x198) K(NewRegion, 0x204) K(OrRectRegion, 0x1fe) K(AndRectRegion, 0x1f8) K(ClearRectRegion, 0x20a) K(XorRectRegion, 0x22e) K(ClearRegion, 0x210)        /* the same, but d1, a0 and a1 are kept: entry.S */
 #define K(n, o) extern void g_k_##n(void);
 KEPT
 #undef K

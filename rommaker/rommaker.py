@@ -100,6 +100,8 @@ PRESET = [
     ("battclock.resource", ("A1200", "A2000"), None, False, "up"),
     ("misc.resource", ("A4000",), None, False, "down"),
     ("misc.resource", ("A1200",), None, False, "up"),
+    ("cia.resource", ("A1200",), None, False, "up"),
+    ("filesystem.resource", ("A2000",), None, False, "up"),
     ("wbtask", ("A1200", "A2000"), None, False, "up"),
     ("bootmenu", EVERY, "out", False, None),
     ("card.resource", ("CD32",), "out", False, None),

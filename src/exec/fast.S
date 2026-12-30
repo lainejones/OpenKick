@@ -211,6 +211,8 @@ _x_allocmem:
 13:	subq.l	#1,d4
 	bcc.s	12b
 8:	movem.l	(sp)+,d2-d4/a2-a3
+	move.l	d0,a1				| as in 3.1; and the flags: programs branch right behind AllocMem()
+	tst.l	d0
 9:	rts
 
 | FreeMem(a1 memory, d0 size)
@@ -233,9 +235,9 @@ _x_freemem:
 	jmp	freeshow
 #endif
 	jmp	_c_freemem
-4:	movem.l	d2/a2-a3,-(sp)
+4:	movem.l	d2/a1-a3,-(sp)			| a1 stays, too
 	bsr	give
-	movem.l	(sp)+,d2/a2-a3
+	movem.l	(sp)+,d2/a1-a3
 	jmp	-138(a6)
 
 | ---- signals and messages
