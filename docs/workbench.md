@@ -165,6 +165,9 @@ window (`dd_Flags`, `dd_ViewModes`), and 0 for what was not chosen.
 **Languages.** All texts have the numbers of 3.1's catalog. A translated text is taken only if it wants the same arguments as ours: a wrong catalog cannot crash anything. Numbers get the language's separator. Catalogs of later
 versions mark keys with `_`, which 3.1 shows and ours leaves out. The Information window grows with its longest label.
 
+**Scrolling** copies what stays in sight and draws what comes in, also what was behind another window; a window with a picture behind the icons is drawn whole (by fboldog). Checked: the same points as after
+Redraw All, up, down, sideways and with the knob, in front and half behind another window.
+
 Differences on purpose:
 
 - Files with the same date or size are sorted by name; 3.1 leaves them in any order.

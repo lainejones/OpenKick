@@ -80,6 +80,8 @@ What 3.1 does and the documentation does not say, found by trying; ours does the
   Before, a program could get the upper colours of an 8-colour Workbench for itself and change them.
 - **Attached screens** follow their parent up and down, not sideways, and keep their distance to it, counted from the start of the display clips, in the child's lines. A new child opens in front of its family. If a child or a parent closes, the other one comes back inside its limits.
 - A public screen without a title gets its name as title; "name in use" comes before "unknown mode"; the last screen that closes opens the Workbench.
+- **Interleaved:** a screen like the Workbench's is, as in 3.1, unless `SA_Interleaved` says no (by fboldog). One blit moves all planes, so nothing scrolled or dragged has wrong colours on the way. Without a piece of chip RAM that
+  large the planes lie apart. 3.1 also keeps them apart when ScreenMode's preferences name a mode that is not there; ours does not.
 - `SetPrefs` takes everything but the position of the View. `DisplayBeep` shows the complement of colour 0 for seven or eight frames.
 
 Different on purpose: the pictures in the depth gadget and the pointer are our own drawings. A screen takes 240 bytes less chip memory.
