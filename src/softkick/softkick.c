@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* SoftKick FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N,LOWMEM=1MB/S - start a Kickstart ROM image from disk on an Amiga with an MMU. See docs/softkick.md
+/* SoftKick FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N,LOWMEM=1MB/S,FASTMEM/S - start a Kickstart ROM image from disk on an Amiga with an MMU. See docs/softkick.md
  *
  * The image lies at the top of chip RAM: the only memory that is there after a reset on every machine. The MMU shows it at
- * $F80000. The machine's own ROM starts first after each reset and hands over through exec's ColdCapture. */
+ * $F80000. FASTMEM: at the end of a TF536's memory instead, which is there after a reset too. The machine's own ROM starts first
+ * after each reset and hands over through exec's ColdCapture. */
 #include <string.h>
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -15,13 +16,14 @@
 #include <proto/dos.h>
 #include <proto/expansion.h>
 
-const char ver[] = "$VER: SoftKick 1.1 (1.1.2027) OpenKick";
+const char ver[] = "$VER: SoftKick 1.2 (1.1.2027) OpenKick";
 
 #define SIZE   0x80000UL
 #define CHIP   0x200000UL
 #define LOWCHIP 0x100000UL              /* LOWMEM: a machine with 1 MB */
 static ULONG top = CHIP;                /* where this machine's chip RAM ends */
-#define IMAGE  (top - SIZE)             /* on a 256 KB border: the 68030's tables need that */
+static ULONG fast;                      /* FASTMEM: where the image lies then, else 0 */
+#define IMAGE  (fast ? fast : top - SIZE)       /* on a 256 KB border: the 68030's tables need that */
 #define ROM    0xF80000UL
 #define LOGMAGIC 0x4F4B4C47UL           /* "OKLG", 2 KB behind the start of the code that stays */
 #define MAGIC  0x4F4B534BUL             /* "OKSK", behind the changed restart code in the image */
@@ -128,6 +130,23 @@ static ULONG chipend(void)
         if ((m->mh_Attributes & MEMF_CHIP) && (ULONG)m->mh_Upper > end) end = (ULONG)m->mh_Upper;
     Permit();
     return end;
+}
+
+/* A TF536 (5080/5) answers at $40000000 whether it has been given an address or not (its rtl/autoconfig.v: DECODE does not look at `configured'), so its memory
+ * is there right after a RESET. The end of it, or 0. FASTTEST: a processor card's memory at that address, for the emulators */
+static ULONG tf536(void)
+{
+#ifdef FASTTEST
+    return FASTTEST;
+#else
+    struct Library *ExpansionBase = OpenLibrary("expansion.library", 0);
+    struct ConfigDev *cd;
+    ULONG end = 0;
+    if (!ExpansionBase) return 0;
+    if ((cd = FindConfigDev(0, 5080, 5)) && (ULONG)cd->cd_BoardAddr == 0x40000000 && cd->cd_BoardSize >= 0x200000) end = 0x40000000 + cd->cd_BoardSize;
+    CloseLibrary(ExpansionBase);
+    return end;
+#endif
 }
 
 /* the changes without which an image cannot live here. NULL if they were made */
@@ -292,9 +311,9 @@ static int fail(const char *a, const char *b) { Printf("SoftKick: %s%s\n", (LONG
  * still there after a keyboard reset with the left mouse button held, not after a power cycle */
 static int showlog(void)
 {
-    ULONG a, i, *p;
-    if (chipend() <= LOWCHIP) top = LOWCHIP;            /* below 512 KB then */
-    for (a = top == CHIP ? 0x100000 : 0x1000; a < IMAGE; a += 0x1000) if (*(p = (ULONG *)(a + 0x800)) == LOGMAGIC && p[1] <= 0x6F0) {
+    ULONG a, i, *p, on = active() & ~0xFFFUL;           /* the one that runs, else the last place there is one: FASTMEM's is at the very end of chip RAM */
+    if (chipend() <= LOWCHIP) top = LOWCHIP;
+    for (a = on ? on : top - 0x1000; a >= (on ? on : top == CHIP ? 0x100000 : 0x1000); a -= 0x1000) if (*(p = (ULONG *)(a + 0x800)) == LOGMAGIC && p[1] <= 0x6F0) {
         UBYTE *c = (UBYTE *)(p + 2);
         Printf("SoftKick: log at $%lx, %ld characters: ", (LONG)p, p[1]);
         for (i = 0; i < p[1]; i++) FPutC(Output(), c[i] ? c[i] : '-');
@@ -315,8 +334,8 @@ static int showlog(void)
 
 int main(void)
 {
-    LONG arg[7] = { 0, 0, 0, 0, 0, 0, 0 };
-    struct RDArgs *ra = ReadArgs("FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N,LOWMEM=1MB/S", arg, 0);
+    LONG arg[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    struct RDArgs *ra = ReadArgs("FILE,CHECK/S,STATUS/S,OFF/S,LOG/S,TRY/K/N,LOWMEM=1MB/S,FASTMEM/S", arg, 0);
     struct Data *d;
     struct Go *g;
     struct ExecBase *fake;
@@ -392,13 +411,23 @@ int main(void)
     if (!regs.hastc || !translates(big)) { fail(!big && findgvp(&gvp) ? "this CPU has no MMU, and the GVP board does not show its memory in the ROM's place (memory fault? tests/gvpmem)" : "this CPU has no MMU", ""); goto out; }
     if (active()) { fail("one is running already: SoftKick OFF first", ""); goto out; }
     chip = chipend();
-    if (chip == LOWCHIP && arg[6]) top = LOWCHIP;
+    if (arg[7]) {
+        if (big || !(fast = tf536())) { fail("FASTMEM needs a TF536", ""); goto out; }
+        fast -= SIZE;
+    }
+    if (chip == LOWCHIP && (arg[6] || fast)) top = LOWCHIP;
     if (chip != top) { fail(chip == LOWCHIP ? "only 1 MB of chip RAM, less than half of it would be left: add LOWMEM to do it" : "needs 2 MB of chip RAM, or 1 MB with LOWMEM", ""); goto out; }
 
-    low = IMAGE - (big ? (0x3000 + 0x11000 + extras * 0x4200 + 0x3FFF) & ~0x3FFFUL : 0x4000);       /* a 16 KB border: exec's steps */
-    keeps = IMAGE - low;
+    keeps = fast ? top : IMAGE;                         /* what we keep of chip RAM ends here */
+    low = keeps - (big ? (0x3000 + 0x11000 + extras * 0x4200 + 0x3FFF) & ~0x3FFFUL : 0x4000);       /* a 16 KB border: exec's steps */
+    keeps -= low;
     len = SIZE + keeps + 8192;
     if (!(buf = AllocMem(len, MEMF_FAST | MEMF_CLEAR))) { fail("needs 700 KB of fast RAM", ""); goto out; }
+    if (fast && (ULONG)buf + len > fast && (ULONG)buf < fast + SIZE) {     /* not where the image goes */
+        UBYTE *other = AllocMem(len, MEMF_FAST | MEMF_CLEAR);
+        FreeMem(buf, len); buf = other;
+        if (!buf || ((ULONG)buf + len > fast && (ULONG)buf < fast + SIZE)) { fail("needs 700 KB of fast RAM more", ""); goto out; }
+    }
     keep = buf; rom = buf + keeps; go = rom + SIZE; stack = buf + len;
 
     if (!(f = Open((STRPTR)arg[0], MODE_OLDFILE))) { PrintFault(IoErr(), (STRPTR)arg[0]); goto out; }
@@ -407,6 +436,11 @@ int main(void)
     if (i != SIZE || n) { fail("not a 512 KB image: ", (char *)arg[0]); goto out; }
     if (*(UWORD *)rom != 0x1114 || *(UWORD *)(rom + 2) != 0x4EF9 || (*(ULONG *)(rom + 4) & 0xFFF80001) != ROM || add((ULONG *)rom, SIZE / 4) != ~0UL) {
         fail("not a Kickstart, or damaged: ", (char *)arg[0]); goto out;
+    }
+
+    if (fast) {                                         /* our expansion.library leaves that memory alone if it is told */
+        if (!(p = keepmark(rom))) { fail("this image does not know how to leave its memory alone: ", (char *)arg[0]); goto out; }
+        *p = fast;
     }
 
     at = low + 0x2000;                                  /* behind the page that shows the ROM: code, ExecBase, tables */

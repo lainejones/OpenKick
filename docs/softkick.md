@@ -6,6 +6,7 @@ For Amigas without a flash ROM. `SoftKick FILE` puts a 512 KB image into chip RA
     SoftKick STATUS       rc 0: this Kickstart was started from disk, 5: it is the machine's own
     SoftKick OFF          restart with the machine's own Kickstart
     SoftKick FILE LOWMEM  on a machine with 1 MB of chip RAM (1MB is the same switch)
+    SoftKick FILE FASTMEM with a TF536: the image goes to its memory, chip RAM stays free (experimental)
 
 A software reset stays in the image. The left mouse button held during a reset, Ctrl-Amiga-Amiga, `SoftKick OFF` and a power cycle
 give the machine's own Kickstart.
@@ -28,7 +29,7 @@ that way with OpenKick; with `OkMMU ON` 11 uploads of 11 arrived. A second `Soft
 ## 1 MB of chip RAM: `LOWMEM`
 
 The image then lies at $80000 instead of $180000, everything else right below it as always. **496 KB of chip RAM are left with a 68030**, 432 KB or less with a
-68040/68060. `OkMMU ON` does not give any back: the copy in chip RAM is the one that is there after a reset. Fast RAM cannot stand in for it either:
+68040/68060. `OkMMU ON` does not give any back: the copy in chip RAM is the one that is there after a reset (with a TF536 see `FASTMEM` below). Fast RAM cannot stand in for it either:
 screens, sound and floppy buffers need chip RAM. That is why it has to be asked for: without the switch SoftKick refuses. With 2 MB the switch changes nothing.
 512 KB are not enough, and 512 KB at $C00000 are not chip RAM. On a 68030 `SoftKick LOG`'s log is at $7E800 instead of $17E800 (`tests/execmark.py` and
 expansion.library's `-DMARKS` only know the second).
@@ -37,6 +38,23 @@ Checked, emulators only: Copperline 1.5.0 as an A2000 with 1 MB, 68030 and 68040
 `OkMMU ON`, all free chip RAM written and the image still right, KickTag kept over a software reset, OFF; a damaged image ends in the own ROM. Amiberry 8.6.0, 68030 with
 64 MB of Zorro III RAM: the same run. Real A2000 with 1 MB (68030, TF536, 64 MB): OpenKick starts and runs.
 `python tests/softtest.py ROM 030-1mb 040-1mb 060-1mb 030-1mbno 030-1mboff 030-low` repeats the emulator part.
+
+## TF536: the image in fast RAM, `FASTMEM`
+
+**Experimental: tried on one real machine,** an A2000 with 1 MB and a TF536 with 64 MB: OpenKick starts, and Workbench has 923 KB of chip RAM free. The image goes to the last 512 KB of the card's memory ($43F80000 with 64 MB) and only 16 KB at the end of chip RAM are kept, for the code that
+runs after a reset, its ExecBase and the MMU tables. **1,008 KB of 1 MB are left**, 2,032 KB of 2 MB; `LOWMEM` is not needed with it.
+
+Why it can work there: Zorro memory is normally gone after a RESET until it gets its address again. The TF536 is configured like any Zorro III board, but its published logic (`rtl/autoconfig.v`,
+`DECODE`) always answers at $40000000, configured or not, and starts its RAM up again by itself (`rtl/sdram_init.v`, about 0.2 ms) long before the machine's own ROM calls us. A software reset is
+far shorter than what the RAM needs to forget. A card with other logic loses the image at the reset: the sum over it is then wrong and the machine's own Kickstart starts, `SoftKick LOG` ends in `x`.
+
+- 68030 and board 5080/5 at $40000000 only; everything else is refused.
+- OpenKick images only: expansion.library has to leave that memory out (the mark "OKKP", as for the GVP A530). A plain 3.1 image is refused.
+- `OkMMU ON` is not needed for speed, the image is in fast RAM already; it makes another copy.
+
+Checked in emulators (2026-12-30): Amiberry 8.6.0, 68030, 1 and 2 MB, 64 MB of Zorro III RAM. No emulator has a TF536, so in parts: the image in processor card memory at $08000000, which is there after a RESET
+(start, mmutest, `OkMMU ON`, all free chip RAM written, KickTag kept over a software reset, OFF, TRY 2, a damaged image); the image in Zorro III memory that is gone after a RESET (ends in the own
+ROM); the last 512 KB of the Zorro III memory left out by our expansion.library.
 
 ## GVP A530 (68EC030, no MMU)
 

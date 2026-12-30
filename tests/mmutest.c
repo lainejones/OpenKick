@@ -99,6 +99,14 @@ static ULONG soft(void)                 /* this Kickstart was started by SoftKic
     return 0;
 }
 
+static ULONG tables(void)               /* and its MMU tables, right below the image or, with FASTMEM, in chip RAM */
+{
+    const UWORD *p = (const UWORD *)0xF80000;
+    int i;
+    for (i = 0; i < 0x4000; i++) if (p[i] == 0x4EF9 && *(const ULONG *)(p + i + 3) == 0x4F4B534BUL) return *(const ULONG *)(p + i + 7);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     static const char *st[] = { "none", "off", "ours", "foreign" }, *fp[] = { "none", "68881", "68882" };
@@ -160,7 +168,7 @@ int main(int argc, char **argv)
     moved = m == (OKM_THROUGH | OKM_PROTECT) && rom0 != (soft() ? soft() + 0x10 : 0xF80010);     /* OkMMU ON was here first: back for the test */
     if (moved) { Rom(0); m = Get(0xF80010, &rom0); }
     check("ROM", soft() ? m == (OKM_THROUGH | OKM_PROTECT) && rom0 == soft() + 0x10 : m == OKM_THROUGH && rom0 == 0xF80010);
-    if (soft()) check("SoftKick's part stays", Set(soft(), soft(), 4096, OKM_BLANK) == OKE_UNSAFE && Set(soft() - 0x1000, soft() - 0x1000, 4096, OKM_INVALID) == OKE_UNSAFE);
+    if (soft()) check("SoftKick's part stays", Set(soft(), soft(), 4096, OKM_BLANK) == OKE_UNSAFE && Set(tables(), tables(), 4096, OKM_INVALID) == OKE_UNSAFE);
     m = Get(0x70000000, &ph); check("empty space", small ? m == OKM_BLANK : m == OKM_NOCACHE && ph == 0x70000000);
     if (small) { check("empty space can be read", rd(0x70000000, &v)); check("and written", wr(0x70000000, 1)); }
 

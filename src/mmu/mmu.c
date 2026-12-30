@@ -637,7 +637,8 @@ static BOOL unsafe(struct Base *b, ULONG lo, ULONG hi, BOOL moved, ULONG mode)
         || hits(lo, hi, (ULONG)s->SysStkLower, (ULONG)s->SysStkUpper)) return TRUE;
     if (!moved && !(mode & (OKM_INVALID | OKM_BLANK))) return FALSE;            /* these may be write protected */
     return hits(lo, hi, 0, 0x400) || hits(lo, hi, (ULONG)romtag, (ULONG)m_end) || hits(lo, hi, ROM, ROM + ROMLEN)
-        || (b->softRoot && hits(lo, hi, b->softRoot - 0x3000, b->romPhys + ROMLEN));       /* SoftKick's code, its tables, the image */
+        || (b->softRoot && (hits(lo, hi, b->softRoot - 0x3000, b->softRoot + 0x1000) || hits(lo, hi, b->romPhys, b->romPhys + ROMLEN)
+            || (b->romPhys > b->softRoot && b->romPhys < 0x200000 && hits(lo, hi, b->softRoot, b->romPhys))));  /* SoftKick's code, its tables, the image (which may be in fast RAM) */
 }
 
 LONG MMUSetMap(REG(a0, ULONG va), REG(a1, ULONG phys), REG(d0, ULONG len), REG(d1, ULONG mode), REG(a6, struct Base *b))
