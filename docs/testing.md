@@ -87,10 +87,10 @@ would be the first.
 - Picasso96 on WinUAE's own graphics card, on that system: screens in 8, 16 and 24 bit, every drawing call, windows, two and three buffers: the same as with 3.1.
 - Twelve games with WHDLoad on a real A4000.
 - The programs of a Workbench 3.1 disk (Utilities, Tools, Commodities, Prefs, System, and some of C:, 56 in all): each opens, closes and gives its memory back as with 3.1, in the emulator; the same programs on a real A1200 all started.
-- BestWB, another one: its tools and settings, in the emulator. Five faults of ours came out and are repaired (links from RAM:, requesters, scroll gadgets, icon fonts); what still differs is what needs the 3.2 versions of the libraries.
 - BetterWB, a Workbench 3.1 with a good number of patches and tools (PatchWB, PatchRAM, TagLiFE, MagicMenu, FullPalette, MultiHelp and more): it starts with all its patches, and its 91 programs do the same as with 3.1, in the emulator.
+- BestWB, another such package: its tools and settings, in the emulator. Five faults of ours came out and are repaired (links from RAM:, requesters, scroll gadgets, icon fonts); what still differs is what needs the 3.2 versions of the libraries.
 - The programs of AmigaOS 3.2 mostly need its own ROM ("Requires gadtools.library V47+"): they stop with that message, as on any 3.1 ROM. Its Workbench is not for this ROM either. Use a Workbench 3.1.
-- This archive: all images in Copperline and WinUAE; SoftKick on a 68030 in both and on a real A1200. Not tried: FS-UAE.
+- This archive: all images in Copperline and WinUAE; SoftKick on a 68030 in both and on a real A2000, A1200, CD32 and A500. Not tried: FS-UAE.
 - **Images older than this archive** crash in WinUAE with its automatic Zorro III mapping and much Zorro III memory, and Picasso96's card screens did not work. Please use the new ones.
 - SoftKick on an emulated 68030 without an FPU stops at a black screen in Copperline 1.1.0 (it looks for FPU instructions past the MMU); it works in WinUAE.
 
@@ -106,13 +106,10 @@ What you did, what happened, and whether **the same thing works with a 3.1 ROM**
 
 "It works" is worth reporting too, with the machine and the programs or games you tried.
 
-## WHDLoad
+## Games with WHDLoad
 
-`tests/whdquit.S` (`make out/whdquit.slave`) is the smallest "game": it takes the machine over for three seconds and quits. `WHDLoad whdquit.slave NoReq` twice in a row must come back twice. It hung a real 68060 machine once: see keyboard.device in `docs/input.md`.
-
-Real games: `WHDLoad GAME.slave Preload NoReq SplashDelay=0 TimeOut=750` ends by itself after 15 s (the number is in 1/50 s). Then look whether the disks, the network and `out/timalive` still work: the game may have
-taken the timers (`docs/timer.md`). With `NoReq` and a Kickstart file missing in `DEVS:Kickstarts` WHDLoad tries for ever, with 3.1 as well. If the machine stands still but has vertical blanks, start
-`Run >NIL: afterdump` before the game: 20 s later it says over the bus what waits for what (`tests/aftershow.py`).
+They need the game's own files and, for many, an original Kickstart file in `DEVS:Kickstarts`, as on any Amiga. If one of those files is missing and `NoReq` is given, WHDLoad tries for ever, with 3.1 as well. Tell us the name of the game, the
+version of WHDLoad, and whether disks, network and keyboard still work after you quit it.
 
 ## Licences
 

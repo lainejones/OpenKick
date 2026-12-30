@@ -58,7 +58,7 @@ Images for the A4000, A1200, A2000, A500/A600 and CD32. No module of 3.1 is left
 | ram-handler | done | up to three times as fast, [docs/ram.md](docs/ram.md) |
 | icon.library, okicon.library | done | in the ROM: classic icons, GlowIcons, NewIcons and PNG, [docs/icon.md](docs/icon.md) |
 | audio.device | done | in the ROM, [docs/audio.md](docs/audio.md) |
-| timer.device | done | in the ROM, [docs/timer.md](docs/timer.md) |
+| timer.device | done | in the ROM, [docs/timer.md](docs/timer.md); testing with games: [docs/whdload.md](docs/whdload.md) |
 | keyboard.device, gameport.device, input.device | done | in the ROM, [docs/input.md](docs/input.md) |
 | console.device | done | in the ROM, [docs/console.md](docs/console.md) |
 | con-handler (CON:, RAW:) | done | in the ROM, [docs/conhandler.md](docs/conhandler.md) |
