@@ -95,7 +95,7 @@ All in Copperline unless it says otherwise.
 
 ## Seeing the first fault on a machine that goes silent
 
-Built with `-DTRAPSHOW`, exec does not go on after a fault in supervisor mode or a `FreeMem()` of nobody's memory, but writes registers, stack and the code around the place to COLOR00, for ever: `$C0nn` and `$C1nn` in the upper word say which word it is. A logic analyser or, on a TF4060, `tests/busseq.py` reads them. Coloured stripes on the screen are the sign that it has caught something. Not for normal images.
+Built with `-DTRAPSHOW`, exec does not go on after a fault in supervisor mode or a `FreeMem()` of nobody's memory, but writes registers, stack and the code around the place to COLOR00, for ever: `$C0nn` and `$C1nn` in the upper word say which word it is. A logic analyser or, on a TF4060, `tests/busseq.py` (not included, for the author's machines) reads them. Coloured stripes on the screen are the sign that it has caught something. Not for normal images.
 
 `CloseDevice()` leaves `io_Device` and `io_Unit` as the device left them; some of 3.1's devices write 0 there, some -1, and ours the same as each of them.
 

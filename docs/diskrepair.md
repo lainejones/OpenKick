@@ -103,7 +103,7 @@ At the end the drive is let go of twice if anything was written, against 3.2.3 u
 - The window on 640x200, 256 and 512 lines; repair, undo and stop by mouse and keyboard on PFS3 and SFS; from its icon on Workbench 3.1 and 3.2.3.
 - Found by it: Ctrl-C ended the program at once by way of the C library, and the drive stayed out of use until a reset. Only `stop()` looks at Ctrl-C now.
 - Under 3.2.3, partitions across and beyond 4 GB (`AT=8310 fsvol.py tools`): right, nothing written in the first 4 GB.
-- **Real A4000 (68060, 3.2.3, 32 GB CF card on the IDE port), `tests/toolreal.py`:** OFS at 100 MB, FFS over the 4 GB border, PFS3 at 8 GB, SFS at 28 GB, 60 MB each with about 620 files, damaged at random (two to four faults: headers,
+- **Real A4000 (68060, 3.2.3, 32 GB CF card on the IDE port), `tests/toolreal.py` (not included, for the author's machines):** OFS at 100 MB, FFS over the 4 GB border, PFS3 at 8 GB, SFS at 28 GB, 60 MB each with about 620 files, damaged at random (two to four faults: headers,
   drawers, maps, admin lists, a soft link). All four repaired and whole for the checkers on the PC; only files whose own blocks were overwritten are missing or have a new name; on FFS, PFS3 and SFS `RESTORE` brought back the same faults, and a second repair said the same.
 - The window on the A4000's own Workbench (800x600, graphics card), by mouse: a damaged PFS3 volume checked and repaired, whole and with the same files for the checker on the PC. Network shares, which are no disks, are not in the list.
 - A partition of 28.8 GB on the same card (320 files): SFS checked in 22 s, before 65 (the maps are now compared eight blocks at a time), PFS3 in 35 s, 1 GB SFS in 2 s.

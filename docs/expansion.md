@@ -16,9 +16,9 @@ documents and tests against the original, which was not disassembled. Three buil
   address space (`busrig.c`, `busrig.py`), up to nine random boards of every size and kind, RAM on the motherboard, ROMs on boards, then 25
   random calls. Compared: addresses, ConfigDevs, slot map, memory lists, what the board ROMs are called with, all answers.
   About 11,000 sets of boards and 360,000 calls without a difference other than the ones below.
-- `tests/boardsuae.py ROM...`: WinUAE machines with 7 boards each (Zorro II and III memory, graphics, sound, UAE's own board with a
+- `tests/boardsuae.py ROM...` (not included, for the author's machines): WinUAE machines with 7 boards each (Zorro II and III memory, graphics, sound, UAE's own board with a
   ROM that boots DH0:), 3.1 against ours. `tests/boards.c` lists what was found: the same.
-- `tests/boottest.py`, `tests/extest.py` (Copperline); `tests/a2kuae.py`: SoftKick, software reset, and back.
+- `tests/boottest.py`, `tests/extest.py` (Copperline); `tests/a2kuae.py` (not included, for the author's machines): SoftKick, software reset, and back.
 - Real A4000 (68060) and A2000 (68030): boards, addresses and memory as under 3.2.3, network and graphics cards, typing, console windows; a KickTag in processor-card and in Zorro III memory kept over a software reset.
 
 KickTags and ColdCapture in expansion memory must survive a software reset: `tests/kickmem.py` checks it; `expcmp.py` now gives half of its machines an old ExecBase.

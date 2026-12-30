@@ -13,7 +13,7 @@ timer.device moves to the upper one (`--up`). 2,776 bytes stay free in the whole
 
 ## Tests (WinUAE)
 
-`tests/mkidedisk.sh` makes the disks, `tests/ideuae.py` the machines. There is no other
+`tests/mkidedisk.sh` makes the disks, `tests/ideuae.py` (not included, for the author's machines) the machines. There is no other
 boot disk: without a working scsi.device nothing starts.
 
 | | 3.1's 40.12 | ours, 68030 | ours, 68040 | ours, CD-ROM as slave |

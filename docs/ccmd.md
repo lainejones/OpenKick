@@ -38,7 +38,7 @@ What a script can notice is the same as in 3.1: texts, return codes, second resu
 `python tests/ctest.py`: all cases on 3.1's ROM, once with 3.1's commands and once with ours, compared line by line (`tests/ccmd/cases/`, intended differences in
 `tests/ccmd/intended.txt`). `ROM=`, `MODEL="A500Plus 68000"`: other ROMs and machines. It refuses to run when a command is not built, because 3.1's would run in its place.
 The case `leak` runs all commands three times and says how much memory is gone: ours 0 bytes, 3.1's about 80 a round.
-`tests/creal.py` (only in the working repository): ours (in `RAM:oc`) against those in `C:` on a real Amiga and its real disks. C: is not changed.
+`tests/creal.py` (not included, for the author's machines): ours (in `RAM:oc`) against those in `C:` on a real Amiga and its real disks. C: is not changed.
 
 Run: 3.1's ROM and ours on a 68040, 3.1's ROM on a 68000 (emulated, 44 cases; no difference but the intended ones), and the A4000 (68060, 46 questions).
 On the 68000 3.1's own Copy never came back from a buffer larger than the memory (`copy2`, big files), so there is nothing to compare with from there on.

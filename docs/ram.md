@@ -16,11 +16,11 @@ the same original, so ours goes into all three images: `--swap ram-handler=out/r
 
 - `tests/ramcmp.c ORIGINAL OURS ROUNDS SEED SUFFIX MODE SKIP`: starts two handlers from their module files as `OLDR:` and `NEWR:`, sends both the same packets and
   compares results, error numbers, FileInfoBlocks and data: about 3,000 fixed cases, then random ones. After every packet it checks exec's list of free memory.
-  `tests/ram4k.py` runs the fixed cases on the A4000 (6 s), `tests/ramtest.py` runs it in Copperline (slow: minutes for thousands of random steps).
+  `tests/ram4k.py` (not included, for the author's machines) runs the fixed cases on the A4000 (6 s), `tests/ramtest.py` runs it in Copperline (slow: minutes for thousands of random steps).
 - `tests/rammisc.c MODULE NAME [full]`: notify messages, waiting record locks, deleting while listing, ExAll patterns, big files, memory full, speed.
 - `tests/ramseeds.py FIRST PER STEPS`: many short random runs in 8 emulators, goes on with the next seed when 3.1's handler has brought the machine down
   (`SKIP=35`, the default, leaves out what does it). `ramtest.py` says when a machine started more than once: only what ran since then was compared.
-- **Random packets against the original only in an emulator.** It brings the machine down (below); `tests/ramhunt.py` finds the step.
+- **Random packets against the original only in an emulator.** It brings the machine down (below); `tests/ramhunt.py` (not included, for the author's machines) finds the step.
 
 Result: 3,025 fixed cases on the A4000 and 336 random runs (about 250,000 steps, `ramseeds.py 300` and `1000 18`) in Copperline,
 no difference. Opening a file that is there as new is only in the fixed cases and in the first steps of the runs with `SKIP=99`.

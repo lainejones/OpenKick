@@ -94,7 +94,7 @@ okmmu.library knows SoftKick by the "OKSK": it calls those tables "off", takes o
 | Where | What |
 |---|---|
 | A4000, 68060, TF4060 | from 3.2.3: up after about 50 s (the TF4060 restarts once), network and graphics card run, mmutest 76 of 76, cgxtest, cliptest, pentest, fputest without a fault; software reset stays; OFF goes back |
-| WinUAE 68030 without FPU, 68040, 68060 | `tests/softuae.py`, fast RAM only on a Zorro III board, for 68040/060 at $10000000 |
+| WinUAE 68030 without FPU, 68040, 68060 | `tests/softuae.py` (not included, for the author's machines), fast RAM only on a Zorro III board, for 68040/060 at $10000000 |
 | Copperline, 8 CPUs | `tests/softtest.py`: start, mmutest, KickTag kept over a reset; mouse button, Ctrl-Amiga-Amiga, OFF; EC030 and 68020 refused |
 | Copperline, A1200 and A500 Plus (40.63) | `tests/softmodels.py`, 68030 and 68040 |
 | real A2000, A1200, CD32, 68030 | start in 10 to 20 s, disks, network, files written and read back, mmutest, OFF |

@@ -25,7 +25,7 @@ A4000, and a KickSmash stays on its bank.
 
 **More misses with 40.2:** 24 of 24 starts came up, seven misses in all, most of them soon after a power cycle.
 
-**Real misses (A4000, version 40.1, `tests/bootloop.py 7 150 wait=10`):** 150 of 150 starts came up. The disk was missed three
+**Real misses (A4000, version 40.1, `tests/bootloop.py 7 150 wait=10` (not included, for the author's machines)):** 150 of 150 starts came up. The disk was missed three
 times, each put right by a restart: start 119 after two (up after 53 s), start 131 after one (37 s). A normal start takes 20 s.
 
 - All six opens gave error $20 (TDERR_BadUnitNum), so the driver has settled that there is no unit 0; waiting longer does not help.
