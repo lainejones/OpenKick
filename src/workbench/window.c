@@ -19,15 +19,20 @@ static void icons(W, struct Dir *d) { struct Ico *i; for (i = (struct Ico *)d->i
 void w_draw(W, struct Dir *d) { struct Region *g; struct Rectangle r; w_backset(wb, d); g = clip(wb, d); w_inner(d, &r); if (r.MaxX >= r.MinX && r.MaxY >= r.MinY) EraseRect(d->w->RPort, r.MinX, r.MinY, r.MaxX, r.MaxY); icons(wb, d); unclip(wb, d, g); }
 void w_one(W, struct Dir *d, struct Ico *i) { struct Region *g = clip(wb, d); w_drawicon(wb, d, i); unclip(wb, d, g); }
 
+/* a part of the window anew */
+static void part(W, struct Dir *d, const struct Rectangle *r)
+{
+    struct Region *g; struct Rectangle in; struct Ico *k; LONG m, x, y; if (r->MaxX < r->MinX || r->MaxY < r->MinY || !(g = NewRegion())) return; w_inner(d, &in);
+    OrRectRegion(g, r); LockLayer(0, d->w->WLayer); InstallClipRegion(d->w->WLayer, g); EraseRect(d->w->RPort, r->MinX, r->MinY, r->MaxX, r->MaxY);
+    for (k = (struct Ico *)d->icons.mlh_TailPred; k->n.mln_Pred; k = (struct Ico *)k->n.mln_Pred) { m = k->tw > k->w ? (k->tw - k->w + 1) >> 1 : 0; x = in.MinX + k->x - d->ox; y = in.MinY + k->y - d->oy; if ((k->list || (x - m <= r->MaxX && x + k->w + m >= r->MinX)) && y <= r->MaxY && y + k->h + 1 + wb->font->tf_YSize >= r->MinY) w_drawicon(wb, d, k); }
+    unclip(wb, d, g);
+}
 /* only what is under an icon that is, or was, at x, y */
 void w_patch(W, struct Dir *d, struct Ico *i, LONG x, LONG y)
 {
-    struct Region *g; struct Rectangle in, r; struct Ico *k; LONG m; if (d->view > V_ICON) return; m = i->tw > i->w ? (i->tw - i->w + 1) >> 1 : 0; w_inner(d, &in); x += in.MinX - d->ox; y += in.MinY - d->oy;
+    struct Rectangle in, r; LONG m; if (d->view > V_ICON) return; m = i->tw > i->w ? (i->tw - i->w + 1) >> 1 : 0; w_inner(d, &in); x += in.MinX - d->ox; y += in.MinY - d->oy;
     if (x - m > in.MaxX || x + i->w + m < in.MinX || y > in.MaxY || y + i->h + 1 + wb->font->tf_YSize < in.MinY) return;
-    r.MinX = x - m > in.MinX ? x - m : in.MinX; r.MaxX = x + i->w + m < in.MaxX ? x + i->w + m : in.MaxX; r.MinY = y > in.MinY ? y : in.MinY; m = y + i->h + wb->font->tf_YSize; r.MaxY = m < in.MaxY ? m : in.MaxY; if (r.MaxX < r.MinX || r.MaxY < r.MinY || !(g = NewRegion())) return;
-    OrRectRegion(g, &r); LockLayer(0, d->w->WLayer); InstallClipRegion(d->w->WLayer, g); EraseRect(d->w->RPort, r.MinX, r.MinY, r.MaxX, r.MaxY);
-    for (k = (struct Ico *)d->icons.mlh_TailPred; k->n.mln_Pred; k = (struct Ico *)k->n.mln_Pred) { m = k->tw > k->w ? (k->tw - k->w + 1) >> 1 : 0; x = in.MinX + k->x - d->ox; y = in.MinY + k->y - d->oy; if (x - m <= r.MaxX && x + k->w + m >= r.MinX && y <= r.MaxY && y + k->h + 1 + wb->font->tf_YSize >= r.MinY) w_drawicon(wb, d, k); }
-    unclip(wb, d, g);
+    r.MinX = x - m > in.MinX ? x - m : in.MinX; r.MaxX = x + i->w + m < in.MaxX ? x + i->w + m : in.MaxX; r.MinY = y > in.MinY ? y : in.MinY; m = y + i->h + wb->font->tf_YSize; r.MaxY = m < in.MaxY ? m : in.MaxY; part(wb, d, &r);
 }
 void w_busy(W, BOOL on) { struct Dir *d; EACH(d, &wb->dirs) SetWindowPointerA(d->w, on ? T(WA_BusyPointer, TRUE) : NULL); }
 
@@ -41,9 +46,18 @@ void w_scrollbars(W, struct Dir *d)
     LONG lo, vis, tot; range(d, FALSE, &lo, &vis, &tot); SetGadgetAttrsA(d->g[HPROP], d->w, NULL, T(PGA_Total, tot, PGA_Visible, vis, PGA_Top, d->ox - lo));
     range(d, TRUE, &lo, &vis, &tot); SetGadgetAttrsA(d->g[VPROP], d->w, NULL, T(PGA_Total, tot, PGA_Visible, vis, PGA_Top, d->oy - lo));
 }
+/* What stays in sight is copied; the strip that comes in is drawn, and what was behind another window before: ScrollRaster() leaves that in the DamageList. All of it anew if something was still to be drawn, or if there is a picture: that does not move with the icons */
 static void scrollto(W, struct Dir *d, LONG x, LONG y)
 {
-    if (x == d->ox && y == d->oy) return; d->ox = x; d->oy = y; w_draw(wb, d);
+    LONG dx = x - d->ox, dy = y - d->oy, ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy; struct Layer *l = d->w->WLayer; struct Region *g = l->DamageList; struct RegionRectangle *q; struct Rectangle r; BOOL copy;
+    if (!dx && !dy) return; w_inner(d, &r); d->ox = x; d->oy = y; LockLayer(0, l);
+    copy = (!dx || !dy) && ax <= r.MaxX - r.MinX && ay <= r.MaxY - r.MinY && l->BackFill == LAYERS_BACKFILL && w_backhook(wb, d) == LAYERS_BACKFILL && !(l->Flags & LAYERREFRESH) && !g->RegionRectangle;
+    if (copy) {
+        SetBPen(d->w->RPort, 0); ScrollRaster(d->w->RPort, dx, dy, r.MinX, r.MinY, r.MaxX, r.MaxY); if (dx > 0) r.MinX = r.MaxX - dx + 1; else if (dx) r.MaxX = r.MinX - dx - 1; else if (dy > 0) r.MinY = r.MaxY - dy + 1; else r.MaxY = r.MinY - dy - 1; part(wb, d, &r);
+        for (q = g->RegionRectangle; q; q = q->Next) { r = q->bounds; r.MinX += g->bounds.MinX; r.MaxX += g->bounds.MinX; r.MinY += g->bounds.MinY; r.MaxY += g->bounds.MinY; part(wb, d, &r); }
+        ClearRegion(g); l->Flags &= ~(LAYERREFRESH | LAYERIREFRESH | LAYERIREFRESH2);
+    }
+    UnlockLayer(l); if (!copy) w_draw(wb, d);
 }
 
 /* scroll bars and arrows, as boopsi gadgets: their news come as IDCMP_IDCMPUPDATE. Sizes are the images' own */
