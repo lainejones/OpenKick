@@ -82,21 +82,35 @@ void i_prop(struct IntBase *ib, const struct GadgetInfo *gi, struct RastPort *rp
     if (im) { x = im->LeftEdge; y = im->TopEdge; w = im->Width; h = im->Height; } i_gbox(&gi->gi_Domain, g, &b); measure(g, &b, &in, &k); if (how == GREDRAW_TOGGLE) { invert(ib, rp, in.Left + k.Left, in.Top + k.Top, k.Width, k.Height); return; }
     if (im) { if (x == k.Left && y == k.Top && w == k.Width && h == k.Height) return; invert(ib, rp, in.Left + x, in.Top + y, w, h); im->LeftEdge = x; im->TopEdge = y; im->Width = w; im->Height = h; } prop(ib, gi, rp, g, how); invert(ib, rp, in.Left + k.Left, in.Top + k.Top, k.Width, k.Height);
 }
+/* the ground where the knob was and isn't any more */
+static void left(struct IntBase *ib, const struct GadgetInfo *gi, const struct Gadget *g, struct RastPort *rp, BOOL look, WORD x, WORD y, const struct IBox *old, const struct IBox *k)
+{
+    WORD l = x + old->Left, t = y + old->Top, r = l + old->Width - 1, u = t + old->Height - 1, a = x + k->Left, c = y + k->Top, d = a + k->Width - 1, e = c + k->Height - 1;
+    ground(ib, gi, g, rp, look, l, t, r, c - 1 < u ? c - 1 : u); ground(ib, gi, g, rp, look, l, e + 1 > t ? e + 1 : t, r, u); if (t < c) t = c; if (u > e) u = e; ground(ib, gi, g, rp, look, l, t, a - 1 < r ? a - 1 : r, u); ground(ib, gi, g, rp, look, d + 1 > l ? d + 1 : l, t, r, u);
+}
 static void prop(struct IntBase *ib, const struct GadgetInfo *gi, struct RastPort *rp, struct Gadget *g, LONG how)
 {
-    struct PropInfo *p = g->SpecialInfo; const UWORD *pen = gi->gi_DrInfo->dri_Pens; struct IBox b, in, k; WORD x, y, x2, y2, X, Y, X2, Y2; BOOL look; struct IBox old; if (!p || how == GREDRAW_TOGGLE) return; if (g->GadgetRender) old = *(struct IBox *)g->GadgetRender;
+    struct PropInfo *p = g->SpecialInfo; const UWORD *pen = gi->gi_DrInfo->dri_Pens; struct IBox b, in, k; WORD x, y, x2, y2, X, Y, X2, Y2; BOOL look, late = FALSE; struct IBox old; if (!p || how == GREDRAW_TOGGLE) return; if (g->GadgetRender) old = *(struct IBox *)g->GadgetRender;
     i_gbox(&gi->gi_Domain, g, &b); measure(g, &b, &in, &k); look = (p->Flags & PROPNEWLOOK) != 0; x = in.Left; y = in.Top; x2 = x + in.Width - 1; y2 = y + in.Height - 1; X = b.Left; Y = b.Top; X2 = X + b.Width - 1; Y2 = Y + b.Height - 1;
     if (g->GadgetRender && !(p->Flags & AUTOKNOB)) { k.Left = ((struct Image *)g->GadgetRender)->LeftEdge; k.Top = ((struct Image *)g->GadgetRender)->TopEdge; }
-    if (how == GREDRAW_UPDATE && g->GadgetRender) {      /* only where the knob was and isn't any more */
-        WORD l, t, r, u, a, c, d, e; if (old.Left == k.Left && old.Top == k.Top && old.Width == k.Width && old.Height == k.Height) return; l = x + old.Left; t = y + old.Top; r = l + old.Width - 1; u = t + old.Height - 1; a = x + k.Left; c = y + k.Top; d = a + k.Width - 1; e = c + k.Height - 1; ground(ib, gi, g, rp, look, l, t, r, c - 1 < u ? c - 1 : u); ground(ib, gi, g, rp, look, l, e + 1 > t ? e + 1 : t, r, u); if (t < c) t = c; if (u > e) u = e; ground(ib, gi, g, rp, look, l, t, a - 1 < r ? a - 1 : r, u); ground(ib, gi, g, rp, look, d + 1 > l ? d + 1 : l, t, r, u);
+    if (how == GREDRAW_UPDATE && g->GadgetRender) {
+        if (old.Left == k.Left && old.Top == k.Top && old.Width == k.Width && old.Height == k.Height) return; late = (p->Flags & AUTOKNOB) != 0; if (late) { SetAfPt(rp, NULL, 0); SetDrMd(rp, JAM1); } else left(ib, gi, g, rp, look, x, y, &old, &k);
     } else {
         if (!(p->Flags & PROPBORDERLESS)) { UBYTE c = look ? pen[SHADOWPEN] : gi->gi_Pens.BlockPen; WORD n = look ? 1 : 2; fill(ib, rp, X, Y, X2, Y, c); fill(ib, rp, X, Y2, X2, Y2, c); fill(ib, rp, X, Y + 1, X + n - 1, Y2 - 1, c); fill(ib, rp, X2 - n + 1, Y + 1, X2, Y2 - 1, c); X += n; X2 -= n; Y++; Y2--; }
         ground(ib, gi, g, rp, look, X, Y, X2, Y2);
     }
     if (!(p->Flags & AUTOKNOB)) { if (g->GadgetRender) { if (g->Flags & GFLG_GADGIMAGE) i_DrawImage(rp, g->GadgetRender, x, y, ib); } return; }
-    x += k.Left; y += k.Top; x2 = x + k.Width - 1; y2 = y + k.Height - 1; if (!look) { fill(ib, rp, x, y, x2, y2, gi->gi_Pens.BlockPen); return; }
-    fill(ib, rp, x, y, x2, y2, own(gi, g, SHINEPEN)); if (g->Activation & GACT_BORDERSNIFF && (p->Flags & PROPBORDERLESS || (p->Flags & (FREEHORIZ | FREEVERT)) == (FREEHORIZ | FREEVERT))) { fill(ib, rp, x, y, x2, y, pen[SHINEPEN]); fill(ib, rp, x, y, x, y2, pen[SHINEPEN]); } SetAPen(rp, pen[SHADOWPEN]); if (x2 < x || y2 < y) return;
-    if (p->Flags & PROPBORDERLESS || (p->Flags & (FREEHORIZ | FREEVERT)) == (FREEHORIZ | FREEVERT)) { RectFill(rp, x2, y, x2, y2); RectFill(rp, x, y2, x2, y2); } else { if (p->Flags & FREEHORIZ) { RectFill(rp, x, y, x, y2); RectFill(rp, x2, y, x2, y2); } if (p->Flags & FREEVERT) { RectFill(rp, x, y, x2, y); RectFill(rp, x, y2, x2, y2); } }
+    x += k.Left; y += k.Top; x2 = x + k.Width - 1; y2 = y + k.Height - 1; X = Y = X2 = Y2 = 0;
+    /* every point once, in the colour it keeps, the edges first and what the knob leaves last: else it is seen without them when it moves */
+    if (!look) ;
+    else if (p->Flags & PROPBORDERLESS || (p->Flags & (FREEHORIZ | FREEVERT)) == (FREEHORIZ | FREEVERT)) {
+        X2 = Y2 = 1; if (g->Activation & GACT_BORDERSNIFF) { X = Y = 1; fill(ib, rp, x, y, x2 - 1, y, pen[SHINEPEN]); fill(ib, rp, x, y + 1, x, y2 - 1, pen[SHINEPEN]); }
+        fill(ib, rp, x2, y, x2, y2, pen[SHADOWPEN]); fill(ib, rp, x, y2, x2 - 1, y2, pen[SHADOWPEN]);
+    } else {
+        if (p->Flags & FREEHORIZ) { X = X2 = 1; fill(ib, rp, x, y, x, y2, pen[SHADOWPEN]); fill(ib, rp, x2, y, x2, y2, pen[SHADOWPEN]); }
+        if (p->Flags & FREEVERT) { Y = Y2 = 1; fill(ib, rp, x, y, x2, y, pen[SHADOWPEN]); fill(ib, rp, x, y2, x2, y2, pen[SHADOWPEN]); }
+    }
+    fill(ib, rp, x + X, y + Y, x2 - X2, y2 - Y2, look ? own(gi, g, SHINEPEN) : gi->gi_Pens.BlockPen); if (late) left(ib, gi, g, rp, look, in.Left, in.Top, &old, &k);
 }
 
 /* the letters from `from` on, and room for the cursor behind the last one */
