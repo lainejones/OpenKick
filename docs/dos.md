@@ -83,6 +83,9 @@ These calls are packets to a file system. `tests/dosfile.c` mounts one of its ow
 - Soft links are followed by all calls with a name, but not by `Rename()`.
 - A name goes to the file system as a BPTR to a copy on the stack, so that copy has to lie on a long word. gcc does not see to that, and a program may call with its stack 2 bytes beside one
   (compiled C hardly ever does, assembler does): the file system then got an empty name, and nothing could be opened. Names and packets are put on a long word by hand now. `tests/oddstack.c`.
+- Under a program's stack there are 8 bytes that nobody uses. The start code of Aztec C writes a mark 4 bytes below its stack, with 3.1 too; what lay there was luck, and here it was once the last instruction of the program itself
+  (MIDI preferences: error 80000004). `tests/entrysp.S` shows what a program finds on its stack: the same as with 3.1.
+- A process with less than 4000 bytes of stack has 800 more than it reports. PatchRAM starts one with 768, which 3.1's calls just fit in and ours did not.
 - A requester for a missing volume needs 2.7 KB of the caller's stack, as with 3.1 (it was 3.1 KB, and the Shell, with 3.2 KB, crashed at `$name` without an `ENV:`; now it has 800 bytes more below the 3200 it reports). `tests/reqstack.c`.
 - After a failure `ErrorReport()` may ask for the disk, and the packet is sent again. Not for `SameLock ChangeMode SetFileSize SetMode WaitForChar`.
 - A Shell makes handles without a file system, with a command line as the buffer. That buffer is read like any other, never written and never freed.

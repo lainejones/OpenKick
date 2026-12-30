@@ -76,6 +76,8 @@ What 3.1 does and the documentation does not say, found by trying; ours does the
 - **`SA_FullPalette`** sets the last four colours of a screen with three planes or more, of a HAM screen with two real colours only the last two.
 - **Place.** Without width and height a screen starts at the corner of its display clip. The clip is the text overscan, made larger for a screen that is larger. `SA_Exclusive` screens stay at the top of it.
 - **Order.** A screen ends three lines above the one in front of it, with `SA_MinimizeISG` as few as graphics.library asks for. Another monitor than the front screen's, or no line left: hidden. The View's own list keeps the order of opening.
+- **Pens that are taken** (`tests/pensleft.c`, 1 to 8 planes, all the same as with 3.1): those of `DrawInfo`; from 32 colours up 17 to 19, the pointer's; from 8 colours up the last four of the Workbench and the last two of a screen with `SA_LikeWorkbench`. All are shared.
+  Before, a program could get the upper colours of an 8-colour Workbench for itself and change them.
 - **Attached screens** follow their parent up and down, not sideways, and keep their distance to it, counted from the start of the display clips, in the child's lines. A new child opens in front of its family. If a child or a parent closes, the other one comes back inside its limits.
 - A public screen without a title gets its name as title; "name in use" comes before "unknown mode"; the last screen that closes opens the Workbench.
 - `SetPrefs` takes everything but the position of the View. `DisplayBeep` shows the complement of colour 0 for seven or eight frames.

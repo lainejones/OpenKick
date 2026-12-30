@@ -74,21 +74,22 @@ static void movelist(struct List *to, struct List *from)
     newlist(from);
 }
 
+#define BELOW 8         /* not used: the start code of Aztec C writes a mark 4 bytes below its stack, here and in 3.1. That may be the end of the program's own code */
 LONG o_RunCommand(BPTR seg, LONG stack, UBYTE *args, LONG n, struct DosLibrary *DOSBase)
 {
     struct Process *me = self(); UBYTE *mem, *oldargs = me->pr_Arguments; APTR oldret = me->pr_ReturnAddr; struct saved *s; struct List keep, *list = &me->pr_Task.tc_MemEntry; struct Node *n1; LONG rc, e;
     stack = (stack + 3) & ~3;
     if (!seg) { seterr(ERROR_REQUIRED_ARG_MISSING); return -1; }
-    if (stack < 400 || !(mem = AllocMem(stack, MEMF_PUBLIC))) { seterr(ERROR_NO_FREE_STORE); return -1; }
+    if (stack < 400 || !(mem = AllocMem(stack + BELOW, MEMF_PUBLIC))) { seterr(ERROR_NO_FREE_STORE); return -1; }
     s = pushargs(me->pr_CIS, args, n, DOSBase);
     me->pr_Arguments = args; movelist(&keep, list);
-    rc = runon((ULONG *)BADDR(seg) + 1, mem, stack, args, n, DOSBase);
+    rc = runon((ULONG *)BADDR(seg) + 1, mem + BELOW, stack, args, n, DOSBase);
     me->pr_Arguments = oldargs; me->pr_ReturnAddr = oldret;
     e = me->pr_Result2;
     while ((n1 = RemHead(list))) FreeEntry((struct MemList *)n1);
     movelist(list, &keep);
     if (s) popargs(s, DOSBase);
-    FreeMem(mem, stack); seterr(e);
+    FreeMem(mem, stack + BELOW); seterr(e);
     return rc;
 }
 
@@ -177,7 +178,7 @@ static struct Process *make(const UBYTE *name, LONG pri, LONG stack, BPTR seg, A
     struct { struct Node n; UWORD count; struct MemEntry e[2]; } want; struct MemList *m; struct Process *p, *par = self(); ULONG *s, *seglist; UBYTE *low; LONG n = len(name) + 1; BOOL isproc = par->pr_Task.tc_Node.ln_Type == NT_PROCESS;
     LONG spare;
     stack = (stack + 3) & ~3; if (stack < 400) stack = 4000;
-    spare = stack == 3200 ? 800 : 0;        /* a Shell: it needs more here than in 3.1 (a requester for `$name`), but says 3200 as there */
+    spare = stack < 4000 ? 800 : 0;         /* programs count on what 3.1's calls take: a Shell (3200) has a requester for `$name`, PatchRAM starts a process with 768. It is told the size it asked for */
     want.count = 2; want.e[0].me_Reqs = MEMF_PUBLIC | MEMF_CLEAR; want.e[0].me_Length = sizeof(*p) + LONGS * 4 + n; want.e[1].me_Reqs = MEMF_PUBLIC; want.e[1].me_Length = stack + spare;
     if ((LONG)(m = AllocEntry((struct MemList *)&want)) <= 0) { seterr(ERROR_NO_FREE_STORE); return 0; }
     p = m->ml_ME[0].me_Addr; low = (UBYTE *)m->ml_ME[1].me_Addr + spare;

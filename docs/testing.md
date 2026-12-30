@@ -87,6 +87,7 @@ would be the first.
 - Picasso96 on WinUAE's own graphics card, on that system: screens in 8, 16 and 24 bit, every drawing call, windows, two and three buffers: the same as with 3.1.
 - Twelve games with WHDLoad on a real A4000.
 - The programs of a Workbench 3.1 disk (Utilities, Tools, Commodities, Prefs, System, and some of C:, 56 in all): each opens, closes and gives its memory back as with 3.1, in the emulator; the same programs on a real A1200 all started.
+- BetterWB, a Workbench 3.1 with a good number of patches and tools (PatchWB, PatchRAM, TagLiFE, MagicMenu, FullPalette, MultiHelp and more): it starts with all its patches, and its 91 programs do the same as with 3.1, in the emulator.
 - The programs of AmigaOS 3.2 mostly need its own ROM ("Requires gadtools.library V47+"): they stop with that message, as on any 3.1 ROM. Its Workbench is not for this ROM either. Use a Workbench 3.1.
 - This archive: all images in Copperline and WinUAE; SoftKick on a 68030 in both and on a real A1200. Not tried: FS-UAE.
 - **Images older than this archive** crash in WinUAE with its automatic Zorro III mapping and much Zorro III memory, and Picasso96's card screens did not work. Please use the new ones.
