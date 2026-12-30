@@ -146,7 +146,7 @@ Asked first: 3.1's file system and 3.2.3's (47.115), with the same packets. Wher
 
 ## Where ours differs on purpose
 
-- Blocks in use: 3.1 counts one or two more or less by two unused bits at the end of a floppy's bitmap (they are set by its own Format, not by 1.3's); ours leaves the root out always.
+- Blocks in use: 3.1 counts one or two more or less by two unused bits at the end of a floppy's bitmap (they are set by its own Format, not by 1.3's); ours counts what the bitmap says and the root block, as 3.2 does.
 - **OFS files that get longer in a second go**: 3.1 starts to count the data blocks at 1 again, does not link the last old one with the first new one, and after overwriting had up to 77 blocks in use marked as
   free. Ours are in order. FFS disks of 3.1 were whole in all these tests.
 - `Open(softlink, MODE_NEWFILE)`: error 233 on all disks, so that dos.library follows the link. 3.1 has 203 on FFS disks and nothing can be saved through a link.

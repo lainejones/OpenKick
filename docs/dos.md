@@ -236,6 +236,7 @@ whole library: the same 23. That run found a device with nothing to start that p
 opens utility.library and timer.device, takes the boot node off expansion.library's list and starts the process "Initial CLI" with the Shell's CLI segment.
 
 - Functions of 3.1's that are private and that nobody was seen to call answer 0.
+- **A partition mounted later without a file system of its own** (no segment, no handler name, but start-up data) gets the ROM's; 3.1 leaves it unusable.
 - **A segment that begins with its own length** wants to be started like a BCPL program: the ROM's file system and `L:Port-Handler` do, although they are not written in it. They get a stack that
   grows upwards, a global vector (150 entries or more, filled from the table at the end of each segment) and the startup packet in D1.
 - **Commands of 1.x written in BCPL run** (`src/dos/kernel.c`): their global vector has the functions of the old kernel. `tests/bcplunit.c` calls them one by one on both, `tests/bcpltrace.c` shows which
