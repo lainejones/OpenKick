@@ -6,7 +6,7 @@
   const SETS = [["classic", "Classic 3.1"]].filter(([k]) => k in OPENKICK);
   // what somebody may want to leave out: modules, name, remark
   const EXTRAS = [
-    [["okicon.library"], "Colour icons", "Shows the icons of later systems in colour. Taken into memory only when one is shown."],
+    [["okicon.library"], "Colour icons", "Shows GlowIcons, NewIcons and PNG icons in full colour on Workbench. Needs a screen with 16 colours or more."],
     [["openkick.noclick"], "Quiet floppy drives", "Empty drives do not click."],
     [["openkick.boot"], "Boot list", "Starts the programs that a list on your boot disk names. Does nothing without a list."],
     [["scsi.device"], "IDE hard disk", "The driver for the IDE port of the Amiga or its accelerator. Leave it out only if you use no IDE disk."],
