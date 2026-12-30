@@ -9,7 +9,7 @@
 #define PART
 #include "../diskrepair/diskrepair.c"
 
-const char version[] = "$VER: DiskDefrag 0.2 (26.12.2026)";
+const char version[] = "$VER: DiskDefrag 0.3 (30.12.2026)";
 #define BEGIN (show == &alone ? "START" : "\"Defragment...\"")
 #define MARK 0x4f4b4446         /* OKDF, in the boot block */
 #define JOURNAL 0x4f4b444a      /* OKDJ: 1 checksum, 2 next, 3 pairs, 4 blocks on the disk; from 6 on pairs: where to, where from; or ADOPT, header */

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """defragdrive.py [ref|ours] [KIND...] - out/DiskDefrag on a floppy in the drive of the emulated machine, under 3.1's file system (DF0:) or out/ffs.mod (XX:), on the disks that
 `KEEP=1 defragtest.py out/fs/DOS[0-5].adf` leaves in out/defrag: scattered all over, and half done. With something open on the disk it must refuse; then it puts the disk in order, and the file system
-lists it, reads it and writes to it. Seconds for listing and reading, before and after. MODEL="A500Plus 68000": the small machine."""
+lists it, reads it and writes to it. Seconds for listing and reading, before and after. MODEL="A500Plus 68000": the small machine.
+The Shell's usual stack; STACK=: another one."""
 import concurrent.futures as cf
 import os
 import re
@@ -16,7 +17,7 @@ import fstest as f
 from defragtest import look, same
 
 START = """FailAt 30
-Stack 8000
+Stack """ + os.environ.get("STACK", "4096") + """
 Copy C:List RAM:List
 Copy C:Copy RAM:Copy
 Copy Test:fsreal RAM:fsreal

@@ -23,7 +23,7 @@ What a script can notice is the same as in 3.1: texts, return codes, second resu
 |---|---|
 | Join | an output that is one of the inputs is left alone. 3.1 empties it first, and the file is gone |
 | Delete ALL | a link to a drawer is deleted, never entered: 3.1's way empties the drawer behind it |
-| Info | right sizes above 4 GB (3.1: `-165824K`), disks of other file systems, and a disk that says it has 0 blocks does no harm (3.1 stands still) |
+| Info | right sizes above 4 GB (3.1: `-165824K`), also with blocks of 64 KB (network volumes) and beyond 4 TB (`103T`), disks of other file systems, and a disk that says it has 0 blocks does no harm (3.1 stands still) |
 | Rename | no lock is left behind when it fails (3.1: the drawer cannot be deleted until the next start) |
 | Copy | `NIL:` works; a copy that breaks off (disk full, Ctrl-C) is deleted; the whole name in messages; 20 when the input's volume is not there |
 | Sort | equal lines stay in their order |

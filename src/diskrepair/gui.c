@@ -296,11 +296,24 @@ done:
 }
 
 static int work(void);
-int main(void)
+static int program(void)
 {
     struct FileHandle *f; int rc; char *s = 0;
     if (!_WBenchMsg) for (s = (char *)GetArgStr(); s && (*s == ' ' || *s == '\t' || *s == '\n'); s++);
     if (_WBenchMsg || s && !*s) return window();
     if ((f = BADDR(Output())) && f->fh_Arg2 && !(f->fh_Arg2 & 1) && TypeOfMem((APTR)f->fh_Arg2) && ((struct Show *)f->fh_Arg2)->magic == SHOWN) { show = (struct Show *)f->fh_Arg2; show->task = FindTask(0); }
     rc = work(); fflush(stdout); Forbid(); show->rc = rc; show->ended = TRUE; show->task = 0; Permit(); return show == &alone ? rc : 0;       /* the shell would say "failed" */
+}
+
+/* A stack of our own if the one we got is too small: a shell gives 4096 as a rule. (The C library's __stack does nothing unless its __stkinit is linked in, and that one fails under vamos,
+ * which has no bounds in the task; there vamos -s says how much.) No exit() anywhere in the program: it would leave with the wrong stack. onown() has nothing else in it: gcc clears arguments from the stack late */
+#define STACK 32000
+static struct StackSwapStruct newstack; static int ownrc;
+static __attribute__((noinline, noclone)) void onown(void) { StackSwap(&newstack); ownrc = program(); StackSwap(&newstack); }
+int main(void)
+{
+    struct Task *me = FindTask(0); APTR s;
+    if (!me->tc_SPUpper || (UBYTE *)me->tc_SPUpper - (UBYTE *)me->tc_SPLower >= STACK) return program();
+    if (!(s = AllocMem(STACK, MEMF_PUBLIC))) { if (!_WBenchMsg) printf("Not enough memory\n"); return 20; }
+    newstack.stk_Lower = s; newstack.stk_Upper = (ULONG)s + STACK; newstack.stk_Pointer = (APTR)((ULONG)s + STACK); onown(); FreeMem(s, STACK); return ownrc;
 }

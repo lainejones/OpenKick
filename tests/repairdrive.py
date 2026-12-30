@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""repairdrive.py [SEED...] - out/DiskRepair on a floppy in the drive of the emulated machine: check, repair with an undo file, copy, then 3.1 lists the disk. MODEL="A500Plus 68000": the small machine."""
+"""repairdrive.py [SEED...] - out/DiskRepair on a floppy in the drive of the emulated machine: check, repair with an undo file, copy, then 3.1 lists the disk. MODEL="A500Plus 68000": the small machine.
+The Shell's usual stack; STACK=: another one."""
 import concurrent.futures as cf
 import os
 import random
@@ -12,7 +13,7 @@ import fstest as f
 import repairtest as r
 
 RUN = """FailAt 30
-Stack 8000
+Stack """ + os.environ.get("STACK", "4096") + """
 Test:DiskRepair >Test:check.txt DF0:
 echo >>Test:check.txt "rc $RC"
 Test:DiskRepair >Test:same.txt DF0: REPAIR UNDO=DF0:undo

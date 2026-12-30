@@ -19,9 +19,8 @@
 #include <string.h>
 
 #ifndef PART
-const char version[] = "$VER: DiskRepair 0.2 (26.12.2026)";
+const char version[] = "$VER: DiskRepair 0.3 (30.12.2026)";
 #endif
-unsigned long __stack = 20000;
 
 #define W 128                   /* long words in a block */
 #define TAB 72                  /* places in a table */

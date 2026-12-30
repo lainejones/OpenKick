@@ -111,6 +111,8 @@ At the end the drive is let go of twice if anything was written, against 3.2.3 u
 - `tests/sametool.py`: two builds of the program do the same on 108 damaged volumes, but for dates (before and after the faster maps, and without the compiler's late optimizer).
 - **A damaged PFS3 partition can stop the start (A4000, 3.2.3):** with a wrong block in the anode index, pfs3aio puts up a requester ("Wrong index block id") on a bare screen, and nothing goes on until somebody clicks; it comes back again and
   again. After some clicks the machine was up far enough for `DiskRepair TP: REPAIR`, which put it right (27 faults); then no more requesters.
+- **Stack:** both programs work on a stack of their own (32,000 bytes) if they get less; a shell gives 4096 as a rule. Until 0.2 they ran on whatever they got: the C library's `__stack` does nothing unless its
+  `__stkinit` is linked in. With 4096 bytes they hung or wrote over other memory, and the tests did not see it, because they said `Stack 8000` first. `repairdrive.py`, `defragdrive.py` and `defraghd.py` now use 4096.
 - **Letting go of a PFS3 drive (found in the emulator):** pfs3aio 19.2 sends its timer request again when it is let go within 0.7 s (`timer.md`). DiskRepair and DiskDefrag now wait 1.2 s before they let go of a drive that is not FFS or OFS. `tests/toolloop.py`, 30 rounds of writing and checking, four machines each:
   with 3.2.3's ROM the last file was missing on the disk in 4 of 4 before, 0 of 4 now; with OpenKick's timer.device 40.100 it hung in 4 of 4 before, 0 of 4 now.
 - **Not tested:** damage on PFS3 and SFS partitions larger than 60 MB; damaged root and index blocks of these on purpose on the real machine (their handlers would ask, and nobody answers); Kickstart 2.04 itself.

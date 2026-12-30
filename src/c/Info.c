@@ -2,7 +2,7 @@
 #include "cmd.h"
 COMMAND("info", "DEVICE")
 struct Dev { struct Dev *next; struct MsgPort *port; struct DosList *vol; LONG mounted; char name[1]; };
-static ULONG mul(ULONG a, UWORD m) { return ((ULONG)(UWORD)(a >> 16) * m << 16) + (ULONG)(UWORD)a * m; }
+static ULONG mul(ULONG a, ULONG m) { return (((ULONG)(UWORD)(a >> 16) * (UWORD)m + (ULONG)(UWORD)(m >> 16) * (UWORD)a) << 16) + (ULONG)(UWORD)a * (UWORD)m; }      /* a network volume can have blocks of 64 KB */
 static struct Dev *names(struct Cmd *b, LONG kind)
 {
     struct Dev *first = NULL, **end = &first, *x; struct DosList *d = LockDosList(kind | LDF_READ);
@@ -40,9 +40,11 @@ static LONG start(struct Cmd *b)
         else if (!i->id_VolumeNode) bad = "Unreadable disk";
         if (bad) { say("  %s\n", bad); if (want && !only) only = d->name; continue; }
         {
-            ULONG all = i->id_NumBlocks, k = mul(all >> 10, i->id_BytesPerBlock) + (mul(all & 1023, i->id_BytesPerBlock) >> 10); LONG unit = 'K'; UBYTE *s; char name[32]; WORD n; struct DosList *l;
-            if (k > 9999) { k >>= 10; unit = 'M'; }
+            ULONG all = i->id_NumBlocks, size = i->id_BytesPerBlock, k = mul(all >> 20, size) + (mul(all >> 10 & 1023, size) >> 10); LONG unit = 'M';
+            if (k < 1UL << 21) { k = mul(all >> 10, size) + (mul(all & 1023, size) >> 10); unit = 'K'; }         /* KB of 4 TB do not fit */ UBYTE *s; char name[32]; WORD n; struct DosList *l;
+            if (k > 9999 && unit == 'K') { k >>= 10; unit = 'M'; }
             if (k > 9999) { k >>= 10; unit = 'G'; }
+            if (k > 9999) { k >>= 10; unit = 'T'; }
             say("%5ld%lc %7ld %7ld%4ld%% %3ld  ", k, unit, i->id_NumBlocksUsed, all - i->id_NumBlocksUsed, percent(i->id_NumBlocksUsed, all), i->id_NumSoftErrors);
             PutStr(i->id_DiskState == ID_WRITE_PROTECTED ? "Read Only  " : i->id_DiskState == ID_VALIDATING ? "Validating " : "Read/Write ");
             name[0] = 0; l = LockDosList(LDF_VOLUMES | LDF_READ);

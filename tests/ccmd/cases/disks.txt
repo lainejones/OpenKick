@@ -9,6 +9,7 @@ Info K1000:
 Info FV17:
 Info FV2
 Info Half
+Info T103:
 Assign VOLS
 C:Status COM Test:fakevol >RAM:fv
 Break `Type RAM:fv`

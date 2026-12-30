@@ -17,7 +17,7 @@ D = os.path.join(b.OUT, "defrag")
 C, CYL = 993, 1008
 START, TOTAL = 2 * CYL, (C - 3) * CYL          # the last cylinder stays empty: drives round their size to a geometry of their own
 RUN = """FailAt 30
-Stack 8000
+Stack 4096
 Copy Test:DiskDefrag RAM:
 Copy Test:DiskRepair RAM:
 Copy Test:fsreal RAM:

@@ -14,7 +14,8 @@ static const struct { LONG err, state, blocks, used, size, type; char *vol; } D[
     { 0, ID_VALIDATED, 204800, 1, 512, ID_FFS_DISK, "M100" }, { 0, ID_VALIDATED, 2095104, 1000000, 512, ID_FFS_DISK, "M1023" }, { 0, ID_VALIDATED, 2097152, 1, 512, ID_FFS_DISK, "G1" },
     { 0, ID_VALIDATED, 8388607, 8000000, 512, ID_FFS_DISK, "G4" }, { 0, ID_VALIDATED, 50000000, 25000000, 512, ID_FFS_DISK, "G24" }, { 0, ID_VALIDATED, 1000, 999, 1024, ID_FFS_DISK, "Kblocks" },
     { 0, ID_VALIDATED, 1000000, 5, 4096, ID_FFS_DISK, "Bigblocks" }, { 0, 0, 0, 0, 512, ID_NO_DISK_PRESENT, 0 }, { 0, 0, 0, 0, 512, ID_UNREADABLE_DISK, 0 }, { 0, 0, 0, 0, 512, ID_NOT_REALLY_DOS, 0 },
-    { 0, 0, 0, 0, 512, ID_KICKSTART_DISK, 0 }, { 0, ID_VALIDATED, 1758, 5, 512, 0x50465301, "Pfs" }, { 0, 0, 0, 0, 512, 0x42555359, 0 }, { 12345, ID_VALIDATED, 100, 33, 512, ID_DOS_DISK, "Errors" } };
+    { 0, 0, 0, 0, 512, ID_KICKSTART_DISK, 0 }, { 0, ID_VALIDATED, 1758, 5, 512, 0x50465301, "Pfs" }, { 0, 0, 0, 0, 512, 0x42555359, 0 }, { 12345, ID_VALIDATED, 100, 33, 512, ID_DOS_DISK, "Errors" },
+    { 0, ID_VALIDATED, 1739461754, 1491266854, 65536, ID_FFS_DISK, "T103" }, { 0, ID_VALIDATED, 1073741824, 5, 4096, ID_FFS_DISK, "T4" }, { 0, ID_VALIDATED, 1073741823, 5, 2048, ID_FFS_DISK, "T2" } };
 #define N (sizeof D / sizeof *D)
 static struct DosList *dev[N], *vol[N]; static struct MsgPort *port[N];
 int main(void)
