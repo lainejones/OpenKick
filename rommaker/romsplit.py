@@ -688,6 +688,11 @@ class NoRoom(RomError):
         self.spots, self.left = spots, left                     # what has its place, and what has none
 
 
+def no_ide(tg):
+    """the A3000's Kickstart, by its ROMTags: its own disk port is SCSI. 2.04 to 3.2 have its bonus; before 37 no Amiga had IDE"""
+    return any(t["name"].lower() == "a3000 bonus" or t["name"].lower() == "scsi.device" and t["id"].startswith("scsidisk 36.") for t in tg)
+
+
 class Edit:
     """one ROM of the image with changes. What is not changed stays where it is, to the byte; only 'close' moves the others together"""
 
@@ -715,6 +720,8 @@ class Edit:
         if not tg:
             raise RomError("%s has no ROMTag: Kickstart would never start it" % os.path.basename(path))
         t = tg[0]
+        if t["name"].lower() == "scsi.device" and t["id"].startswith("IDE") and no_ide([x for m in self.p["modules"] for x in m["tags"]]):
+            raise RomError("%s is a driver for IDE, this ROM is for an Amiga with SCSI (A3000): it would lose its disks" % os.path.basename(path))
         return dict(code=code, rel=rel, tags=tg, name=t["name"] or os.path.basename(path), id=t["id"], ver=t["ver"], sure=KNOWN, start=None, at=None, fixed=False)
 
     def replace(self, item, path):

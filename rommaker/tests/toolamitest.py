@@ -150,6 +150,24 @@ def compare(job):
     return [] if out == want else ["%s with %s\n%s" % (a, b, differ(want, out))], 0
 
 
+def ide(job):
+    """an IDE driver into every ROM: put in or refused, with the same words"""
+    n, path, file = job
+    cwd = os.path.join(tmp, "i%d" % n)
+    os.makedirs(cwd)
+    open(os.path.join(cwd, "in.rom"), "wb").write(rs.load(path)[0])
+    shutil.copy(file, os.path.join(cwd, "module"))
+    rom = rs.Rom(os.path.join(cwd, "in.rom"))
+    try:
+        rs.Edit(rom.parts[-1]).add(os.path.join(cwd, "module"))
+        want = ""
+    except rs.RomError as e:
+        want = "RomTool: %s\n" % e
+    rc, out = ami(cwd, "in.rom", "ADD", "module", "SAVE", "x.rom")
+    shutil.rmtree(cwd)
+    return [] if (rc and out == want if want else "Amiga with SCSI" not in out) else ["%s, IDE driver\n%s" % (path, differ(want, out))], 0
+
+
 def damaged(job):
     n, path = job
     rnd = random.Random(n)
@@ -226,6 +244,11 @@ def main():
         rs.save_module(base.parts[0], m, f)
         base.path = os.path.abspath(base.path)
         jobs += [(bad_module, (i, f, base)) for i in range(200)]
+    driver = next(((q, m) for p in good for q in rs.Rom(p).parts for m in q["modules"] for t in m["tags"] if t["name"] == "scsi.device" and t["id"].startswith("IDE_")), None)
+    if driver:
+        f = os.path.join(tmp, "ide.device")
+        rs.save_module(*driver, f)
+        jobs += [(ide, (i, p, f)) for i, p in enumerate(good) if i % n == 0]
     bad = mods = 0
     with cf.ProcessPoolExecutor(8) as ex:
         for b, m in ex.map(run, jobs, chunksize=4):

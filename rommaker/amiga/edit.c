@@ -187,6 +187,17 @@ static struct Item *new_item(struct Edit *e)
 	return e->all[e->nall++] = it;
 }
 
+/* the A3000's Kickstart, by its ROMTags: its own disk port is SCSI. 2.04 to 3.2 have its bonus; before 37 no Amiga had IDE */
+static int no_ide(const struct Part *p)
+{
+	int i;
+
+	for (i = 0; i < p->ntags; i++)
+		if (same_text(p->tags[i].name, "A3000 bonus") || (same_text(p->tags[i].name, "scsi.device") && !strncmp(p->tags[i].id, "scsidisk 36.", 12)))
+			return 1;
+	return 0;
+}
+
 struct Item *edit_take(struct Edit *e, const char *path)
 {
 	const char *name = path_file(path);
@@ -211,6 +222,10 @@ struct Item *edit_take(struct Edit *e, const char *path)
 		if (!it->ntags)
 			fail("%s has no ROMTag: Kickstart would never start it", name);
 		it->ntags = 0;
+		goto no;
+	}
+	if (same_text(it->tags->name, "scsi.device") && !strncmp(it->tags->id, "IDE", 3) && no_ide(e->p)) {
+		fail("%s is a driver for IDE, this ROM is for an Amiga with SCSI (A3000): it would lose its disks", name);
 		goto no;
 	}
 	it->name = it->tags->name;

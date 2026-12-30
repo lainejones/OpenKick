@@ -36,6 +36,8 @@ nothing else). It opens any Amiga ROM image, also one nobody has seen before, an
   Amiga Forever files (with your own `rom.key` next to them).
 - **Saves** one module or all of them, as Amiga executables with relocations, with a `layout.txt` that `../tools/okrom.py build` takes.
 - **Changes**: replace, take out, add. What is not changed stays at its place, to the byte, unless you let the modules move together. The check sum is made anew.
+  A driver for IDE is refused in the A3000's ROMs: that machine has SCSI and would lose its disks. It is known by its id, "IDESCSI" or "IDE_scsidisk"; 3.1's own drivers all
+  call themselves "scsidisk", so those are not told apart.
 - **Writes** the ROM for an emulator, one EPROM or two, once or twice in the file, a 1 MB file also in its parts, and reads it back.
 - **Compares** two ROMs module by module.
 
@@ -179,11 +181,11 @@ Sources:
 | `../tests/lencmp.py` | the instruction lengths against objdump, 605,000 instructions: the same findings as the old `check060.py` |
 
 | `tests/simpletest.py`, no emulator | the first page in a folder made by `mkpcfolder.py`: every Amiga with every use, 18 in all: the release's image each time |
-| `tests/splittest.py DRAWER...`, no emulator | the ROM tool on 99 different ROMs with 2,544 modules: parts together are the image, modules taken out and put back, moved together, all output formats, 150 damaged files |
+| `tests/splittest.py DRAWER...`, no emulator | the ROM tool on 99 different ROMs with 2,544 modules: parts together are the image, modules taken out and put back, moved together, all output formats, 150 damaged files; an IDE driver into 47 of them: refused by the nine for the A3000, by no other |
 | `mkmodtable.py DRAWER... --blind` | without the table, on 1,134 borders that are certain: "worked out" 852 right, none wrong; "not sure" 256 right, 26 wrong. The rules were made with these same ROMs |
 | `tests/splitboot.py A4000.rom`, Copperline | 3.1 taken apart as unknown, 35 of 36 modules at another address: starts, same answers as the original. 3.2.3 for the A1200 the same way, three random orders |
 | `tests/tooltest.py ROM ROM2`, opens a window | the ROM tool's window but for the file dialogs |
-| `tests/toolamitest.py PROGRAM DRAWER...`, no emulator | RomTool against the PC's ROM tool, with the compiler's memory checks: 338 files: the same lists with and without the table, the same modules, changed ROMs and comparisons; 150 damaged ROMs, 200 damaged modules: the same answers, no crash |
+| `tests/toolamitest.py PROGRAM DRAWER...`, no emulator | RomTool against the PC's ROM tool, with the compiler's memory checks: 338 files: the same lists with and without the table, the same modules, changed ROMs and comparisons; an IDE driver into every ROM; 150 damaged ROMs, 200 damaged modules: the same answers, no crash |
 | | the same with the 68000 program itself in vamos, 68 of the files |
 | RomTool's window in Copperline, clicked by script | OS 3.1 and 3.2.3, also NTSC (200 lines) on 3.1: this Amiga, all modules, one module, take out, replace, add, move together, compare, size, start by icon with two chips' files; the ROMs saved for an emulator, one EPROM and two are the PC's; no memory lost |
 | `tests/exetest.py`, Windows | the .exe away from the sources, no Python in reach: the five images; its button pressed; both windows |

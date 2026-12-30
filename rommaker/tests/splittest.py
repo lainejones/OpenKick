@@ -118,6 +118,25 @@ def main(drawers):
                     d[off:off + len(code)] = code
                 same = [i for i in range(0, size - 24, 4) if d[i:i + 4] != q["data"][i:i + 4] and i // 4 != size // 8 and i // 4 != size // 8 + 1]
                 expect("%s: split and put together: %d longs differ" % (os.path.basename(p), len(same)), not same)
+        # an IDE driver, OS 3.2's own: refused by the A3000's ROMs, by no other
+        disk = next(((q, m) for _, r in roms for q in r.parts for m in q["modules"] for t in m["tags"] if t["name"] == "scsi.device" and t["id"].startswith("IDE_")), None)
+        if disk:
+            f = os.path.join(tmp, "ide.device")
+            rs.save_module(*disk, f)
+            for p, r in roms:
+                for q in r.parts:
+                    names = [t["name"].lower() for m in q["modules"] for t in m["tags"]]
+                    if "scsi.device" not in names or "exec.library" not in names:
+                        continue
+                    e = rs.Edit(q)
+                    try:
+                        e.replace(next(i for i in e.items if any(t["name"] == "scsi.device" for t in i["tags"])), f)
+                        refused = False
+                    except rs.RomError as x:
+                        refused = "Amiga with SCSI" in str(x)
+                    expect("%s: IDE driver %s" % (os.path.basename(p), "refused" if refused else "taken"), refused == ("a3000" in os.path.basename(p).lower() or "Amiga 3000" in p))
+                    count["with an IDE driver"] = count.get("with an IDE driver", 0) + 1
+                    count["refused it"] = count.get("refused it", 0) + refused
         # damage
         for n in range(150):
             p, r = rnd.choice(roms)
