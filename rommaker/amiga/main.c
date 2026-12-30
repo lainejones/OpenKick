@@ -11,7 +11,7 @@ int gui_main(const char *recipe, const char *rom, const char *parts, void *wbsta
 #include <proto/dos.h>
 #include <proto/exec.h>
 #include <workbench/startup.h>
-const char version[] = "$VER: RomMaker 1.0 (23.12.2026) MPL-2.0";
+const char version[] = "$VER: RomMaker 1.0 (1.1.2027) MPL-2.0";
 #define TEMPLATE "RECIPE,NEW/K,SHOW/S,MAKE/K,ROM/K,PARTS/K,ANYWAY/S,FORMATS/S"
 #endif
 enum { A_RECIPE, A_NEW, A_SHOW, A_MAKE, A_ROM, A_PARTS, A_ANYWAY, A_FORMATS, A_COUNT };
