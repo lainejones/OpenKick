@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* workbench.library: what lies behind the icons. IPrefs reads ENV:sys/wbpattern.prefs, loads or paints the picture for the screen and hands it over with a call without a name, -84:
- * d0 1 the Workbench window, 2 the drawers; d1 the picture or NULL (tests/wbspat.c); 3 and 4: the fonts, see below. The picture stays IPrefs's; it is let go before the next one comes, so nobody may still be
+ * d0 1 the Workbench window, 2 the drawers; d1 the picture or NULL (tests/wbspat.c); 3 and 4: the fonts, see below. What the call gives back is the record of the call before with that d0 (tests/fontspy.c). The picture stays IPrefs's; it is let go before the next one comes, so nobody may still be
  * drawing with the old one when the call returns: wb->fillsem.
  *
  * It starts at the window's corner and stays there when the icons are scrolled, as in 3.1 (tests/wbtest.py, set epat) */
@@ -30,7 +30,7 @@ void w_backs(W) { LONG k; InitSemaphore(&wb->fillsem); for (k = 0; k < 2; k++) {
 struct Hook *w_backhook(W, struct Dir *d) { return wb->fill[kind(d)] && d->view <= V_ICON ? &wb->back[kind(d)] : LAYERS_BACKFILL; }
 void w_backset(W, struct Dir *d) { struct Hook *h = w_backhook(wb, d); if (d->w && d->w->WLayer->BackFill != h) InstallLayerHook(d->w->WLayer, h); }
 /* Font prefs, by the same call: d0 3 the font of the icons' names with its pens, 4 the system font, for the lists; the columns behind the names there have the icon font's pens.
- * IPrefs closes a font once it has handed over the next: it is held here by its use count until the process has changed over (tests/wbtest.py, set F) */
+ * IPrefs forgets a record once it has handed it over: it takes the one that comes back, closes its font and frees it; without that both stay for good. So the font is held here by its use count until the process has changed over (tests/wbtest.py, set F) */
 struct FontMsg { struct TextAttr *attr; struct TextFont *font; UWORD mode; UBYTE front, back; };
 static void hold(W, struct TextFont **to, struct TextFont *f) { struct TextFont *old; Forbid(); f->tf_Accessors++; old = *to; *to = f; Permit(); if (old) CloseFont(old); }
 /* what has been handed over so far; before that the default font */
@@ -53,9 +53,8 @@ void w_refill(W)
 /* -84 */
 LONG w_SetBack(register LONG which R(d0), register struct Back *b R(d1), BASE)
 {
-    APTR old; if ((which == 3 || which == 4) && b && ((struct FontMsg *)b)->font) { struct FontMsg *m = (struct FontMsg *)b; Forbid(); if (which == 3) { wb->nfront = m->front; wb->nback = m->back; wb->nmode = m->mode; } hold(wb, &wb->newfont[which - 3], m->font); Permit(); w_wake(wb); return 0; }
-    if (which != 1 && which != 2) return 0; which--;
-    ObtainSemaphore(&wb->fillsem); old = wb->fill[which]; wb->fill[which] = b; ReleaseSemaphore(&wb->fillsem);
-    if (old || b) { Forbid(); wb->refill |= 1 << which; Permit(); w_wake(wb); }
-    return 0;
+    struct FontMsg *m = (struct FontMsg *)b; struct Back *old; if ((ULONG)--which > 3 || (which > 1 && (!m || !m->font))) return 0;
+    ObtainSemaphore(&wb->fillsem); Forbid(); old = wb->fill[which]; wb->fill[which] = b;
+    if (which < 2) { if (old || b) wb->refill |= 1 << which; } else { if (which == 2) { wb->nfront = m->front; wb->nback = m->back; wb->nmode = m->mode; } hold(wb, &wb->newfont[which - 2], m->font); }
+    Permit(); ReleaseSemaphore(&wb->fillsem); if (old || b) w_wake(wb); return (LONG)old;
 }

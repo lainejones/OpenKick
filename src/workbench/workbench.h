@@ -26,7 +26,7 @@
 struct Kept; struct Drag;
 struct WB { struct Library lib; UWORD pad; struct Library *dos, *icon, *util, *lay, *ib; struct GfxBase *gfx; struct Library *gt; struct Process *proc; struct MsgPort *port; BPTR path; struct Screen *scr; struct DrawInfo *di; struct MinList dirs; struct TextFont *font, *lfont, *newfont[2]; UBYTE nfront, nback, nmode, front, behind, mode, pens;
     ULONG clicks, clickm, says, saym; struct Ico *last; BOOL quit, backdrop; UBYTE sep, nosep; UWORD running, mem /* the title has the memory in it, not a message */; ULONG seq; struct Menu *menu; APTR vi; struct Dir *act; struct Kept *kept; struct MinList apps; struct SignalSemaphore sem; struct MsgPort *replies; BOOL changed; UWORD out; struct Drag *drag; struct Ico *grab; WORD gx, gy; char say[128], lastsay[128]; struct Library *loc; struct Catalog *cat; const char **text;
-    struct Back *fill[2]; struct SignalSemaphore fillsem; struct Hook back[2]; UBYTE refill; };     /* back.c */
+    struct Back *fill[4] /* 2, 3: struct FontMsg */; struct SignalSemaphore fillsem; struct Hook back[2]; UBYTE refill; };     /* back.c */
 /* a drawer that was open when the screen went */
 struct Kept { struct Kept *next; BPTR lock; WORD x, y, w, h; UBYTE view, all, setview, setshow; };
 /* what a line of a list says */

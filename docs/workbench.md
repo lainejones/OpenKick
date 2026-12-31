@@ -202,8 +202,8 @@ process lets whoever started it go first, then answers what is there. `tests/old
 | -30, -48 to -78, -90 | the documented ones | programs |
 | -36 | gives a text of its own by number | 3.1's Workbench itself, nobody else seen |
 | -42 | starts the Workbench: `d0` flags (0 seen), `d1` the caller's search path (BPTR), which is the Workbench's from then on. LoadWB's nodes are not from `AllocVec()`, so they cannot go to `NP_Path` as they are: DOS frees that with `FreeVec()` | `LoadWB` |
-| -84 | what lies behind the icons: `d0` 1 the Workbench window, 2 the drawers; `d1` NULL or a record: a `BitMap *`, width and height in words. The caller keeps it, and lets it go after the call that replaces it | `IPrefs`, from `ENV:sys/wbpattern.prefs` |
-| -84 | the fonts: `d0` 3 the icons' names, 4 the system font; `d1` a record: `TextAttr *`, `TextFont *`, draw mode in a word, front and back pen in bytes | `IPrefs`, from `ENV:sys/font.prefs` |
+| -84 | what lies behind the icons: `d0` 1 the Workbench window, 2 the drawers; `d1` NULL or a record: a `BitMap *`, width and height in words. The caller keeps it, and lets it go after the call that replaces it. Gives back the record of the call before with the same `d0`, or NULL | `IPrefs`, from `ENV:sys/wbpattern.prefs` |
+| -84 | the fonts: `d0` 3 the icons' names, 4 the system font; `d1` a record: `TextAttr *`, `TextFont *`, draw mode in a word, front and back pen in bytes. Gives back the record before, as above: `IPrefs` closes its font and frees it, and does so with no other record (`tests/fontspy.c`) | `IPrefs`, from `ENV:sys/font.prefs` |
 
 ## Fonts
 
