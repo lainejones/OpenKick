@@ -24,8 +24,9 @@ pfs3aio 19.2 by Toni Wilen is inside the program. This product includes software
 The layout if nothing is said: a drive under 300 MB gets one partition. Else the system gets a quarter, 100 to 1000 MB, and `Work` the rest. The system's partition boots and always ends below 4 GB.
 SFS partitions have at most 124 GB.
 
-**Quick Setup** is AmiPart's own short way, a button in the window of a drive that has no partition table (nor a PC one with entries, nor a FAT file system). It asks nothing: one click writes a table with one bootable FFS partition
-and formats it, just under 2 GB with Kickstart 3.1 or OpenKick, the whole drive with a newer Kickstart. Anything on the drive that is no partition table, a Macintosh's for example, is not mentioned. `Install...` shows first what is lost, takes other file systems, and makes two partitions.
+**Quick Setup** is AmiPart's own short way, a button in the window of a drive that has no partition table (nor a PC one with entries, nor a FAT file system). One click writes a table with one bootable FFS partition
+and formats it, just under 2 GB with Kickstart 3.1 or OpenKick, the whole drive with a newer Kickstart. On a blank drive it asks nothing. The first 68 KB are read before: if they are not one and the same byte throughout, or cannot be read,
+a question comes first, because the drive may hold data of another computer, a Macintosh for example; `Cancel` writes nothing. Data that begins only behind the 68 KB is not noticed. `Install...` shows first what is lost, takes other file systems, and makes two partitions.
 
 Return codes: 0 done, 5 nothing written because `FORCE` is missing or the line is wrong, 10 it cannot be done.
 
@@ -57,7 +58,7 @@ No C library: `start.S`, `mem.c` and `math.S` in `src/disksetup` have what is ne
 
 **Ctrl-C** cannot end the program halfway: libnix, which does that, is not in it. AmiPart asks for Ctrl-C itself where stopping is safe (images, long scans). `PREPARE` goes on to its end (tried once, with `Break` while it ran).
 
-Changes to AmiPart itself: its name and the About text; `PREPARE`; the button `Install...`; a volume whose file system knows no `ACTION_DIE` can be taken away when nobody holds it (AmiPart could not do this with
+Changes to AmiPart itself: its name and the About text; `PREPARE`; the button `Install...`; the question before Quick Setup erases a drive that is not blank; a volume whose file system knows no `ACTION_DIE` can be taken away when nobody holds it (AmiPart could not do this with
 FFS 3.1); the ROM's FFS is filled in when a partition is mounted, which OpenKick's DOS does only at the start.
 The window with the drives is as wide as its longest line, and the lists of drivers, drives and copy targets cut a line that is wider than the screen; before, it was drawn over the scroller (`tests/setupwide.py`).
 
@@ -122,8 +123,8 @@ Edit: `Bootable` off asks for no restart, another name does. AmiPart's `guitest.
 Once, with three emulators started together, all three failed; the picture looked at (pfs) stood still at "Testing unit 1...", before the drive's window. It did not come back in 13 later runs; the cause is not known.
 On the command line `ADDPART TYPE=PFS3 BLOCKSIZE=1024` still writes the table before it says that it cannot format that; without `BLOCKSIZE` it is 512. `ADDFS TYPE=PFS3` without `FILE` enters only the name, not the file system.
 
-`setupquick.py`: Quick Setup on an empty 3 GB drive, with the ROMs of 3.1 and OpenKick: one partition, usable at once, a file copied to it and back is the same, and the button is gone afterwards; a drive with partitions has no such button. The boot limit's warning on a 10 GB drive with 3.1: right in 5 of 5 cases.
-All of the tests here were run again with AmiPart 1.1 Beta1. AmiPart's own then: `guitest` 55 of 55 (without the Install window), `enginetest`, `rescuetest` and `reviewtest` pass. Not tried: running out of memory.
+`setupquick.py`: Quick Setup on an empty 3 GB drive, with the ROMs of 3.1 and OpenKick: one partition, usable at once, a file copied to it and back is the same, and the button is gone afterwards; a drive with partitions has no such button. A drive that starts like a Macintosh's is asked about: `Cancel` leaves it as it was (3.1), `Erase` sets it up (3.1 and OpenKick). The boot limit's warning on a 10 GB drive with 3.1: right in 5 of 5 cases.
+All of the tests here were run again with AmiPart 1.1 Beta1. AmiPart's own then: `guitest` 55 of 55 (without the Install window), `enginetest`, `rescuetest` and `reviewtest` pass. With the question of Quick Setup `guitest` has 71 checks, all pass; without it 12 of them fail. `enginetest` and `rescuetest` were run again. Not tried: running out of memory.
 
 `setupwin.py`, screens of 640x200, 640x256 and 640x512 with topaz 8: Return, Esc and Cancel write nothing, `Erase the drive` does it. The pictures were looked at; nothing is cut off.
 
@@ -147,6 +148,7 @@ SDL window program was not built (with the newer source: 8 fail, for the same re
 
 ## Not tested
 
+- The question of Quick Setup on a real Amiga, and with a real Macintosh or Linux drive.
 - Starting a real Amiga from a drive it prepared (in Copperline it was).
 
 - Other controllers and drives, SCSI, and real Amigas other than the A4000.
