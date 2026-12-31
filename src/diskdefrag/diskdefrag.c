@@ -9,7 +9,7 @@
 #define PART
 #include "../diskrepair/diskrepair.c"
 
-const char version[] = "$VER: DiskDefrag 0.4 (31.12.2026)";
+const char version[] = "$VER: DiskDefrag 0.5 (31.12.2026)";
 #define BEGIN (show == &alone ? "START" : "\"Defragment...\"")
 #define JOURNAL 0x4f4b444a      /* OKDJ: 1 checksum, 2 next, 3 pairs, 4 blocks on the disk; from 6 on pairs: where to, where from; or ADOPT, header */
 #define ADOPT 0xffffffffUL      /* everything in the header gets its number as owner */
@@ -322,7 +322,7 @@ static void state(void) { ULONG *f = freepieces(); printf("%lu files, %lu of the
 static void check(void)         /* DiskRepair's look at the whole disk: anything that is not right is in faults */
 {
     int i; BLOCK(b);
-    for (i = 0; i < nlines; i++) line[i].at = ~0;
+    for (i = 0; i < nlines; i++) line[i].at = ~0; freekept();       /* from the disk, not from memory */
     memset(dead, 0, bytes); memset(mapfree, 0, bytes); memset(mapknown, 0, bytes);
     small = bsh == 9 && total <= (ULONG)nlines * LINE && total % TRACK == 0 && nbuf >= TRACK;
     if (small) for (i = 0; i * LINE < total; i++) disk(i * LINE, b);      /* a floppy: in its own order, that is faster */
