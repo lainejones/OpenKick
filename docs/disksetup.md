@@ -112,6 +112,7 @@ All in Copperline, on drive images made for the test, with the final program. A4
 | `workbench`: Workbench is running and shows the drive's disks, none of them open: prepared all the same, FFS and PFS3 (3.1 and OpenKick) | ok |
 | `grown`: a volume grown with `NOUNMOUNT` while a drawer on it is somebody's current one: `PREPARE` and `DELPART` refuse (3.1, OpenKick, 3.2.3; and on the A4000 with 3.1 and 3.2) | ok |
 | `startdisk`: the warning with a start disk of priority 0 and -5; none with 5, and none when the system did not come from a hard disk | ok |
+| `startfloppy`: no such warning either with the system on a floppy in DF1: (priority -10) | ok |
 | `again`: a drive with five mounted partitions, prepared with PFS3, then FFS twice, with files copied in between and no restart; the last files are right (3.1 and OpenKick) | ok |
 | `wrong`: 14 wrong orders, each refused with nothing written | ok |
 | 20 GB drives whose driver has NSD, TD64, both, or neither; FFS and PFS3 | ok. With neither the partitions end at 4096 MB; no write went beyond the drive |

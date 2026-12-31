@@ -1091,11 +1091,12 @@ static void sizes(struct G *g)
     sig = cyl / (e->de_Surfaces ? e->de_Surfaces : 1); g->row = g->total <= 3600 && sig > AHEAD && sig <= 22 ? sig : AHEAD;
     g->root = (g->reserved + g->total - 1) / 2;
 }
+static BOOL driver(const UBYTE *n, const char *s) { for (n++; *s && *n == (UBYTE)*s; n++, s++); return !*s && !*n; }     /* n: a BSTR that ends with a 0. Its length does not count: MakeDosNode() has the 0 in it, others not, one board's ROM is wrong */
 /* a floppy or a memory card may have another size than the one before: the drive's values follow it, and with them Format and everybody else who reads them */
 static void geometry(struct G *g)
 {
     struct DosEnvec *e = g->env; struct DriveGeometry d; UBYTE *n = BADDR(g->fssm->fssm_Device);
-    if (e->de_LowCyl || (!equal(g, n, (UBYTE *)"trackdisk.device", *n == 17 ? 17 : 16) && !equal(g, n, (UBYTE *)"carddisk.device", *n == 16 ? 16 : 15))) return;      /* MakeDosNode() counts the 0 */
+    if (e->de_LowCyl || !driver(n, "trackdisk.device") && !driver(n, "carddisk.device")) return;
     d.dg_SectorSize = 0;
     if (doio(g, TD_GETGEOMETRY, &d, sizeof(d), 0) || d.dg_SectorSize != e->de_SizeBlock * 4 || !d.dg_Cylinders || d.dg_Cylinders * d.dg_CylSectors < 10) return;
     if (e->de_Surfaces == d.dg_Heads && e->de_BlocksPerTrack == d.dg_TrackSectors && e->de_HighCyl == d.dg_Cylinders - 1) return;

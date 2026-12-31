@@ -199,7 +199,7 @@ static BOOL startdisk(char *name, LONG *pri)
 			e = (const ULONG *)BADDR(m->fssm_Environ);
 			d = (const UBYTE *)BADDR(m->fssm_Device);
 			if (!e || !TypeOfMem((APTR)e) || !d || !TypeOfMem((APTR)d)) break;
-			if (d[0] == 16 && !memcmp(d + 1, "trackdisk.device", 16)) break;
+			if (!memcmp(d + 1, "trackdisk.device", 17)) break;      /* with its 0: MakeDosNode() counts that in the length, others do not */
 			if (e[DE_TABLESIZE] >= DE_DOSTYPE && e[DE_DOSTYPE] >> 16 == 0x4344) break;      /* CD */
 			*pri = e[DE_TABLESIZE] >= DE_BOOTPRI ? (LONG)e[DE_BOOTPRI] : 0;
 			bstr(dl->dol_Name, name);

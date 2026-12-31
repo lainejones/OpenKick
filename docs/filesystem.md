@@ -68,7 +68,7 @@ It is in every image (`tools/release.sh`).
 
 - A partition uses the file system in the ROM only if the disk's partition table (RDB) has no newer one for its type. PFS3 partitions, and FFS partitions with 3.2's FFS in the RDB, keep their own (tried).
 - **New flash cards**: memory nobody has written to reads as `$FFFFFFFF`, which is also AmigaDOS's word for "no disk present". 3.1 passes it on, and `Format` then refuses the card. Ours says "not a DOS disk".
-- The driver's name is read up to its 0, not by the length in front of it, as in 3.1: the ROM of the Blizzard 1230-II's SCSI kit counts wrong.
+- The driver's name is read up to its 0, not by the length in front of it, as in 3.1: the ROM of the Blizzard 1230-II's SCSI kit counts wrong. The same when it looks for trackdisk.device and carddisk.device, whose disks change size (`python tests/devname.py ROM...`).
 - **Beyond 4 GB** ours asks the driver once (NSD, then TD64), and only for partitions that end there. If it has neither, the partition is write protected: what lies before 4 GB can be read, `Format` and writing say "write-protected".
   3.1 starts again at the front in this case and writes into the partitions there (seen in the test).
 - 3.1's scsi.device damages files over 128 KB on IDE if the RDB does not limit `MaxTransfer` (`RAW=1`); ours does not.

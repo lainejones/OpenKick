@@ -257,7 +257,20 @@ def startdisk():
     return bad, ""
 
 
-CASES = {"inuse": inuse, "held": held, "grown": grown, "workbench": workbench, "again": again, "wrong": wrong, "startdisk": startdisk}
+def startfloppy():
+    """SYS: on a floppy in DF1: (boot priority -10): nobody starts from that by itself, so PREPARE does not warn about another start disk"""
+    bad, img = [], new("start-f")
+    adf = os.path.join(b.OUT, "fs", "DOS1.adf").replace("\\", "/")
+    t, get = boot("startfloppy", img, "Assign SYS: DF1:\nAssign >Test:assign.txt\n" + ds("o", P),
+                  more=[("[memory]", '[floppy]\ndrives = 2\n\n[floppy.df1]\npath = "%s"\nwrite_protected = true\n\n[memory]' % adf)])
+    need(bad, get, "o", "THE DRIVE GETS", "\nrc 5")
+    if "This machine started from" in get("o"):
+        bad.append("a warning though the system is on a floppy: " + get("o")[-300:])
+    os.remove(img)
+    return bad, re.findall(r"SYS +(.*)", get("assign.txt"))
+
+
+CASES = {"inuse": inuse, "held": held, "grown": grown, "workbench": workbench, "again": again, "wrong": wrong, "startdisk": startdisk, "startfloppy": startfloppy}
 CASES.update(("%s-%s" % (h, k.lower()), lambda h=h, k=k: big(h, k)) for h in ("nsd", "td64", "both", "none") for k in ("FFS", "PFS3"))
 
 
