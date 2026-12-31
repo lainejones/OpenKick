@@ -474,6 +474,7 @@ BOOL Prep_Plan(struct Prep *p, struct BlockDev *bd)
 	if (!BlockDev_GetGeometry(bd, &cyls, &heads, &secs) || !cyls || !heads || !secs) { WHY(p, "The drive does not say how large it is."); return FALSE; }
 
 	lost(p);
+	if (p->old->read_nomem) { WHY(p, "Not enough memory to read what is on the drive."); return FALSE; }
 #ifndef AMIPART_HOST
 	if (bd->backend == BD_DEVICE) {
 		char what[120];

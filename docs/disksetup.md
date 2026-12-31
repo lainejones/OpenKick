@@ -1,8 +1,8 @@
 # DiskSetup: partitions and formats hard drives (begun)
 
-`make out/DiskSetup`, 587 KB, 68000, needs Kickstart 2.04 or later; for OpenBench, on disk, not in the ROM. It has a window (start it without arguments) and a command line.
+`make out/DiskSetup`, 583 KB, 68000, needs Kickstart 2.04 or later; for OpenBench, on disk, not in the ROM. It has a window (start it without arguments) and a command line.
 
-It is AmiPart 1.0 by John Hertell, with the changes of its 1.1 beta (`third_party/amipart`, MIT; `UPSTREAM.txt` says what was taken) with a new name and an **Install** of ours: a whole drive made ready for a system in one go.
+It is AmiPart by John Hertell, version 1.1 Beta1 (`third_party/amipart`, MIT; `UPSTREAM.txt` says what was taken) with a new name and an **Install** of ours: a whole drive made ready for a system in one go.
 Everything else AmiPart can do is still there: single partitions, growing, shrinking, moving, copying, saving the table, scripts (`third_party/amipart/cmdline.txt`, `FEATURES.txt`).
 pfs3aio 19.2 by Toni Wilen is inside the program. This product includes software developed by Michiel Pelt.
 
@@ -24,6 +24,9 @@ pfs3aio 19.2 by Toni Wilen is inside the program. This product includes software
 The layout if nothing is said: a drive under 300 MB gets one partition. Else the system gets a quarter, 100 to 1000 MB, and `Work` the rest. The system's partition boots and always ends below 4 GB.
 SFS partitions have at most 124 GB.
 
+**Quick Setup** is AmiPart's own short way, a button in the window of a drive that has no partition table (nor a PC one with entries, nor a FAT file system). It asks nothing: one click writes a table with one bootable FFS partition
+and formats it, just under 2 GB with Kickstart 3.1 or OpenKick, the whole drive with a newer Kickstart. Anything on the drive that is no partition table, a Macintosh's for example, is not mentioned. `Install...` shows first what is lost, takes other file systems, and makes two partitions.
+
 Return codes: 0 done, 5 nothing written because `FORCE` is missing or the line is wrong, 10 it cannot be done.
 
 ## How it is safe
@@ -35,6 +38,8 @@ Return codes: 0 done, 5 nothing written because `FORCE` is missing or the line i
   A volume that is inhibited already, as after `GROW ... NOUNMOUNT`, does not show its locks any more: it counts as in use until the next restart.
 - **Beyond 4 GB** only when the driver has commands for it (NSD with both `NSCMD_TD_READ64` and `WRITE64`, or TD64), does not show the front of the drive again at 4 GB, and the file system can do it (FFS from version
   44, OpenKick's, PFS3, SFS). Otherwise the rest stays free, and the list says why. After the table is written block 0 is compared with the one at 4 GB.
+- **A boot partition too far out**: with Kickstart 3.1 and older, and with OpenKick, Add, Edit, Move, `ADDPART`, `GROW` and `CHECK` warn when a bootable partition ends beyond 4 GB (PFS3: 7.87 GB). It is only a warning.
+- **Too little memory** to read the drive's table completely: the drive is not opened, and nothing is written, also not by Install.
 - After each format the volume's name is read back and the partition table compared.
 - **Another start disk**: when the machine started from another hard disk and that one's boot priority is 0 or less, the list says that the machine may start from the new drive instead. The new drive's priority is 0 all the same. Nothing is said when the system came from a floppy disk or a CD.
 - **PC disks**: a new table (`INIT`) says first when the disk has PC partitions, a GPT or a FAT file system. `ADDMBR` and Edit also work on a PC disk without an RDB; they refuse a GPT disk and one whose RDB is damaged.
@@ -116,6 +121,9 @@ All in Copperline, on drive images made for the test, with the final program. A4
 Edit: `Bootable` off asks for no restart, another name does. AmiPart's `guitest.py` with our source, without the Install window: 43 of 43; with our source before these changes 12 fail.
 Once, with three emulators started together, all three failed; the picture looked at (pfs) stood still at "Testing unit 1...", before the drive's window. It did not come back in 13 later runs; the cause is not known.
 On the command line `ADDPART TYPE=PFS3 BLOCKSIZE=1024` still writes the table before it says that it cannot format that; without `BLOCKSIZE` it is 512. `ADDFS TYPE=PFS3` without `FILE` enters only the name, not the file system.
+
+`setupquick.py`: Quick Setup on an empty 3 GB drive, with the ROMs of 3.1 and OpenKick: one partition, usable at once, a file copied to it and back is the same, and the button is gone afterwards; a drive with partitions has no such button. The boot limit's warning on a 10 GB drive with 3.1: right in 5 of 5 cases.
+All of the tests here were run again with AmiPart 1.1 Beta1. AmiPart's own then: `guitest` 55 of 55 (without the Install window), `enginetest`, `rescuetest` and `reviewtest` pass. Not tried: running out of memory, and Quick Setup on a real machine.
 
 `setupwin.py`, screens of 640x200, 640x256 and 640x512 with topaz 8: Return, Esc and Cancel write nothing, `Erase the drive` does it. The pictures were looked at; nothing is cut off.
 
