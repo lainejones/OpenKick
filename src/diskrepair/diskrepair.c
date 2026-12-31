@@ -19,7 +19,7 @@
 #include <string.h>
 
 #ifndef PART
-const char version[] = "$VER: DiskRepair 0.5 (31.12.2026)";
+const char version[] = "$VER: DiskRepair 0.4 (31.12.2026)";
 #endif
 
 /* The size of a block: 512 bytes, up to 32 KB for OFS and FFS. PFS3 and SFS are always looked at in sectors of 512 bytes. Block numbers, total and root count in these blocks, start in sectors */
@@ -69,8 +69,7 @@ static ULONG faults, nunread; static BOOL quiet, stopped, nomem, full;
 static void fault(const char *f, ...) { va_list a; faults++; if (quiet) return; va_start(a, f); vprintf(f, a); va_end(a); printf("\n"); }
 void __chkabort(void) {}        /* the C library's own look at Ctrl-C ends the program on the spot, with the drive still stopped: only stop() looks */
 static BOOL stop(void) { if (!stopped && SetSignal(0, 0) & SIGBREAKF_CTRL_C) { stopped = TRUE; printf("*** Break\n"); } return stopped || nomem || full; }
-static BOOL freekept(void);
-static void *mem(ULONG n) { void *p; while (!(p = AllocVec(n, MEMF_ANY | MEMF_CLEAR))) if (!freekept()) { nomem = TRUE; break; } return p; }
+static void *mem(ULONG n) { void *p = AllocVec(n, MEMF_ANY | MEMF_CLEAR); if (!p) nomem = TRUE; return p; }
 /* Blocks of any size for as long as a function needs them: BLOCK(b) instead of ULONG b[W], which with 32 KB would be too much for the stack. A stack of their own, given back at the end of the { } */
 #define ROOMS 16               /* at most 8 are in use at once */
 static ULONG *rooms, *place_;
@@ -84,31 +83,6 @@ static ULONG *enter(void) { ULONG *b = place_; place_ += W; return b; }
 static struct Line { ULONG at, age; UBYTE *data; } line[LINES]; static int nlines; static ULONG age;
 struct Ov { struct Ov *next; ULONG block; ULONG data[0]; };
 static struct Ov *ov[1024]; static ULONG nov;
-
-/* Headers and lists larger than 512 bytes, for as long as there is room (an eighth of the free memory): every one is wanted about six times, and always all of them in turn, so that lines do not help.
-   Most of such a block is empty: the longest run of zeros is left out. What is written goes out of here in raw() */
-#define KEPT 1024
-#define CHUNK 32768
-static struct Kept { struct Kept *next; ULONG block; UWORD head, tail; ULONG data[0]; } *kept[KEPT];
-static struct Chunk { struct Chunk *next; } *chunks; static ULONG chunkat, mayget;    /* mayget: chunks that may still be taken */
-static BOOL freekept(void) { BOOL some = chunks != 0; struct Chunk *c; while ((c = chunks)) { chunks = c->next; FreeVec(c); } memset(kept, 0, sizeof(kept)); chunkat = CHUNK; return some; }
-static void unkeep(ULONG k) { struct Kept **p = &kept[k % KEPT], *c; for (; (c = *p); p = &c->next) if (c->block == k) { *p = c->next; return; } }
-static BOOL recall(ULONG k, ULONG *to)
-{
-    struct Kept *c; for (c = kept[k % KEPT]; c && c->block != k; c = c->next); if (!c) return FALSE;
-    CopyMem(c->data, to, c->head * 4UL); memset(to + c->head, 0, (W - c->head - c->tail) * 4UL); CopyMem(c->data + c->head, to + (W - c->tail), c->tail * 4UL); return TRUE;
-}
-static void keepit(ULONG k, const ULONG *b)      /* one that is not here yet */
-{
-    ULONG i, from = 0, best = 0, at = 0, n; struct Kept *c;
-    if (b[0] != 2 && b[0] != 16) return;        /* a header, a list */
-    for (i = 0; i < W; i++) if (b[i]) from = i + 1; else if (i + 1 - from > best) { best = i + 1 - from; at = from; }
-    n = sizeof(*c) + (W - best) * 4; if (best < W / 2 || n > CHUNK / 2) return;
-    if (chunkat + n > CHUNK) { struct Chunk *x; if (!mayget || !(x = AllocVec(CHUNK, MEMF_ANY))) { mayget = 0; return; } mayget--; x->next = chunks; chunks = x; chunkat = sizeof(*x); }
-    c = (struct Kept *)((UBYTE *)chunks + chunkat); chunkat += n;
-    c->block = k; c->head = at; c->tail = W - at - best; CopyMem((APTR)b, c->data, at * 4); CopyMem((APTR)(b + at + best), c->data + at, c->tail * 4UL);
-    c->next = kept[k % KEPT]; kept[k % KEPT] = c;
-}
 
 /* Beyond 4 GB (block 1 << 23 of the drive) CMD_READ and CMD_WRITE would start again at the front of the disk. There the commands of a new style device (NSD) or those of TD64 are needed;
    io_Actual has the upper half of the offset. wide: the one that reads, the next one writes; 0: the driver has neither, and nothing beyond is ever sent to it */
@@ -127,8 +101,7 @@ static UWORD askwide(void)      /* only for partitions that end beyond 4 GB: oth
 }
 static BOOL raw(BOOL write, ULONG at, ULONG n, void *p)
 {
-    UWORD cmd = write ? CMD_WRITE : CMD_READ; ULONG i;
-    if (write && chunks) for (i = 0; i < n; i++) unkeep(at + i);
+    UWORD cmd = write ? CMD_WRITE : CMD_READ;
     if (image) { if (Seek(image, at << bsh, OFFSET_BEGINNING) < 0) return FALSE; return (write ? Write(image, p, n << bsh) : Read(image, p, n << bsh)) == (LONG)(n << bsh); }
     at = start + (at << (bsh - 9)); n <<= bsh - 9;           /* in sectors from here on */
     if (at + n > BORDER) { if (!wide) return FALSE; cmd = write ? wide + 1 : wide; io->io_Actual = at >> 23; }
@@ -146,8 +119,7 @@ static BOOL disk(ULONG k, ULONG *to)            /* as it is on the disk */
     if (total > LINES * LINE) {                 /* a hard disk: more than one block only when they are wanted one after the other */
         static UBYTE *one; static ULONG prev; BOOL next = k == prev + 1; prev = k;
         if (!one) one = line[--nlines].data;    /* a line for single blocks; there are at least two */
-        if (bsh > 9 && recall(k, to)) return TRUE;
-        if (!next && raw(FALSE, k, 1, one)) { CopyMem(one, to, BS); if (bsh > 9) keepit(k, to); return TRUE; }
+        if (!next && raw(FALSE, k, 1, one)) { CopyMem(one, to, BS); return TRUE; }
     }
     l = &line[(k >> lsh) % nlines]; if (l->at != ~0UL) l = old;
     l->at = ~0;
@@ -859,11 +831,11 @@ static BOOL maps(void)
     used = mem(bytes); hdr = mem(bytes); seen = mem(bytes); orphan = mem(bytes); unread = mem(bytes); mapfree = mem(bytes); mapknown = mem(bytes); dead = mem(bytes); keep = mem(bytes); page = mem((need + 25) * 4);
     place_ = rooms = mem(ROOMS << bsh);
     for (nlines = 0; nlines < LINES && nlines * LINE < total && (nlines < 8 || AvailMem(memtype) / 4 > (ULONG)nlines * LINE * W); nlines++) { if (!(line[nlines].data = AllocMem(LINE << bsh, memtype))) break; line[nlines].at = ~0; }
-    if (nlines < 2) nomem = TRUE; chunkat = CHUNK; mayget = AvailMem(MEMF_ANY) / 8 / CHUNK; return !nomem;
+    if (nlines < 2) nomem = TRUE; return !nomem;
 }
 static void unmaps(void)
 {
-    int i; freekept(); for (i = 0; i < LINES; i++) if (line[i].data) FreeMem(line[i].data, LINE << bsh);
+    int i; for (i = 0; i < LINES; i++) if (line[i].data) FreeMem(line[i].data, LINE << bsh);
     FreeVec(used); FreeVec(hdr); FreeVec(seen); FreeVec(orphan); FreeVec(unread); FreeVec(mapfree); FreeVec(mapknown); FreeVec(dead); FreeVec(keep); FreeVec(page); FreeVec(obj); FreeVec(rooms);
 }
 static void title(const char *name) { printf("%s%s DOS\\%lu, %lu blocks", name, io ? "" : ":", kind, total); printf(bsh > 9 ? " of %lu bytes\n" : "\n", BS); }

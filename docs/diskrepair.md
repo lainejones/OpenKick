@@ -135,9 +135,7 @@ At the end the drive is let go of twice if anything was written, against 3.2.3 u
 - **Real A4000 (68060, 3.2.3, 32 GB CF card), `tests/toolreal.py` (not included, for the author's machines):** partitions of 60 MB with 1, 2, 8 and 16 KB, about 800 files each, 50 to 84 % full, the one with 16 KB beginning in the middle of a block of the drive, a 512-byte
   one right before it. Three faults each: repaired, `RESTORE` gave the damaged disk back, repaired again the same; whole for `fscheck.py`; only files that were hit are missing or have other contents.
 - The same partitions under OpenKick 1.0.1: everything read right, written up to 96 % full, deleted, the partition before untouched; 3.2.3 reads what OpenKick wrote.
-- **Headers stay in memory (0.5):** with blocks larger than 512 bytes every header and list was fetched about six times, a whole block each time. Now it is kept, without the longest run of zeros in it: a few hundred bytes instead of
-  16 KB. An eighth of the free memory at most, given back when it is needed elsewhere. The check of the partitions above on the A4000: 16 KB 38 to 14 s, 8 KB 19 to 7 s, 2 KB 5.3 to 2.9 s. 72 disks damaged in the same way: text, disk
-  and undo file the same as from 0.4 (root and boot block not among the damage there).
+- **Slower with 8 and 16 KB:** the check took about 40 s for such a partition, with 512 bytes to 2 KB 6 to 7 s: a header is fetched as a whole block each time it is needed.
 - **Not tested on a real machine:** 4 and 32 KB; large blocks on a partition larger than 60 MB. The memory for large partitions is calculated.
 ### Beyond 4 GB
 

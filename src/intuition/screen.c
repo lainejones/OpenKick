@@ -20,7 +20,7 @@ void i_title(struct IntBase *ib, struct scr *s)
 {
     struct Layer *l = s->s.BarLayer; struct RastPort *rp; WORD w = s->s.Width - 1, h = s->s.BarHeight; const char *t = (const char *)s->s.Title; if (!l || s->s.Flags & SCREENQUIET) return;
     LockLayerRom(l); rp = l->rp; SetDrMd(rp, JAM1); SetAPen(rp, s->pens[BARBLOCKPEN]); RectFill(rp, 0, 0, w, h); if (t) { SetAPen(rp, s->pens[BARDETAILPEN]); Move(rp, s->s.BarHBorder, s->s.BarVBorder + rp->TxBaseline); Text(rp, t, len(t)); }
-    SetDrMd(rp, JAM2); SetAPen(rp, s->pens[BARTRIMPEN]); Move(rp, 0, h); Draw(rp, w, h); if (s->img) i_DrawImageState(rp, s->img, s->s.Width - s->img->Width, 0, IDS_NORMAL, &s->di, ib); UnlockLayerRom(l);
+    SetDrMd(rp, JAM2); SetAPen(rp, s->pens[BARTRIMPEN]); RectFill(rp, 0, h, w, h); if (s->img) i_DrawImageState(rp, s->img, s->s.Width - s->img->Width, 0, IDS_NORMAL, &s->di, ib); UnlockLayerRom(l);
 }
 
 struct Image *i_picture(struct IntBase *ib, struct scr *s, ULONG which, BOOL lores)

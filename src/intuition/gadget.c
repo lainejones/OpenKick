@@ -10,6 +10,9 @@ static void fill(struct IntBase *ib, struct RastPort *rp, WORD x, WORD y, WORD x
 
 /* ---- where ---- */
 /* The border's gadgets of a GimmeZeroZero window, and everything in other windows, count from the window's corner */
+/* gi_RastPort is the one of the screen's title bar, as in 3.1: it stays, for datatypes.library keeps a copy of the GadgetInfo and draws with it later, in a process of its own.
+   So a gadget has the pens and the font of the screen, whatever the program has set in its window */
+static void fresh(struct IntBase *ib, const struct GadgetInfo *gi, struct RastPort *rp) { *rp = *gi->gi_RastPort; rp->Layer = gi->gi_Layer; rp->Mask = 0xff; SetDrMd(rp, JAM1); }
 void i_ginfo(struct IntBase *ib, struct gi *c, struct Window *w, struct Requester *r, const struct Gadget *g)
 {
     struct GadgetInfo *i = &c->gi; struct RastPort *rp = w->RPort; BOOL inner = GZZ(w) && !(g && g->GadgetType & GTYP_GZZGADGET);
@@ -17,7 +20,7 @@ void i_ginfo(struct IntBase *ib, struct gi *c, struct Window *w, struct Requeste
     if (r) { i->gi_Requester = r; i->gi_Domain.Left = r->LeftEdge + (GZZ(w) ? w->BorderLeft : 0); i->gi_Domain.Top = r->TopEdge + (GZZ(w) ? w->BorderTop : 0); i->gi_Domain.Width = r->Width; i->gi_Domain.Height = r->Height; if (r->ReqLayer) rp = r->ReqLayer->rp; }
     else if (inner) { i->gi_Domain.Left = w->BorderLeft; i->gi_Domain.Top = w->BorderTop; i->gi_Domain.Width = w->GZZWidth; i->gi_Domain.Height = w->GZZHeight; }
     else { i->gi_Domain.Width = w->Width; i->gi_Domain.Height = w->Height; if (GZZ(w)) rp = w->BorderRPort; }
-    c->rp = *rp; c->rp.Mask = 0xff; SetAfPt(&c->rp, NULL, 0); SetDrMd(&c->rp, JAM1); i->gi_RastPort = &c->rp; i->gi_Layer = rp->Layer;
+    i->gi_RastPort = w->WScreen->BarLayer->rp; i->gi_Layer = rp->Layer; fresh(ib, i, &c->rp);
 }
 void i_gbox(const struct IBox *d, const struct Gadget *g, struct IBox *b)
 {
@@ -137,7 +140,7 @@ void i_gdraw(struct IntBase *ib, struct gi *c, struct Gadget *g, LONG how)
 {
     struct IBox b; UWORD k = KIND(g); BOOL sel = (g->Flags & GFLG_SELECTED) != 0; struct RastPort *rp = &c->own; ULONG state; *rp = c->rp;
     if (g->GadgetType & GTYP_SYSGADGET) { i_system(ib, c->gi.gi_Window, rp, g); return; }
-    if (k == GTYP_CUSTOMGADGET) { struct gpRender m; m.MethodID = GM_RENDER; m.gpr_GInfo = &c->gi; m.gpr_RPort = rp; m.gpr_Redraw = how; c->gi.gi_RastPort = &c->rp; if (g->MutualExclude) coerce((Class *)g->MutualExclude, g, &m); return; }
+    if (k == GTYP_CUSTOMGADGET) { struct gpRender m; m.MethodID = GM_RENDER; m.gpr_GInfo = &c->gi; m.gpr_RPort = rp; m.gpr_Redraw = how; if (g->MutualExclude) coerce((Class *)g->MutualExclude, g, &m); return; }
     i_gbox(&c->gi.gi_Domain, g, &b); state = IDS_NORMAL; if (how == GREDRAW_TOGGLE) { if (k == GTYP_PROPGADGET) i_prop(ib, &c->gi, rp, g, how); else if (sel && k != GTYP_STRGADGET) light(ib, rp, g, &b); return; }
     if (k == GTYP_PROPGADGET) { i_prop(ib, &c->gi, rp, g, how); *rp = c->rp; if (how != GREDRAW_UPDATE) label(ib, &c->gi, rp, g, &b, state); }
     else if (k == GTYP_STRGADGET) { if (how == GREDRAW_UPDATE) { i_string(ib, &c->gi, rp, g); return; } render(ib, &c->gi, rp, g, g->GadgetRender, &b, state); i_string(ib, &c->gi, rp, g); *rp = c->rp; label(ib, &c->gi, rp, g, &b, state); }
@@ -233,7 +236,7 @@ ULONG i_SetGadgetAttrsA(register struct Gadget *g R(a0), register struct Window 
 struct girp { struct RastPort rp; struct Layer *l; struct Region *clip; };
 struct RastPort *i_ObtainGIRPort(register struct GadgetInfo *gi R(a0), IB)
 {
-    struct girp *p; if (!gi || !gi->gi_RastPort || !(p = AllocMem(sizeof(*p), MEMF_PUBLIC))) return NULL; LockLayerRom(p->l = gi->gi_Layer); p->clip = p->l->ClipRegion ? InstallClipRegion(p->l, NULL) : NULL; p->rp = *gi->gi_RastPort; return &p->rp;
+    struct girp *p; if (!gi || !gi->gi_RastPort || !(p = AllocMem(sizeof(*p), MEMF_PUBLIC))) return NULL; LockLayerRom(p->l = gi->gi_Layer); p->clip = p->l->ClipRegion ? InstallClipRegion(p->l, NULL) : NULL; fresh(ib, gi, &p->rp); return &p->rp;
 }
 void i_ReleaseGIRPort(register struct RastPort *rp R(a0), IB) { struct girp *p = (struct girp *)rp; if (!p) return; if (p->clip) InstallClipRegion(p->l, p->clip); UnlockLayerRom(p->l); FreeMem(p, sizeof(*p)); }
 void i_GadgetMouse(register struct Gadget *g R(a0), register struct GadgetInfo *gi R(a1), register WORD *at R(a2), IB)

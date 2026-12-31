@@ -119,6 +119,8 @@ For part 5: gadgets of programs are not drawn, the pointer is only noted, messag
 menus are to come: so far nothing answers to the mouse. What 3.1 does, found with `tests/gadcmp.c`:
 
 - A list is drawn from the last gadget to the first; then the highlight of the selected ones, custom gadgets with `GREDRAW_TOGGLE`. The window's outer lines and the system gadgets come after all.
+- `gi_RastPort` is the RastPort of the screen's title bar, and `ObtainGIRPort` copies it, with the gadget's layer, all planes and JAM1 (`tests/ginfo.py`). So gadgets have the screen's pens and font, whatever the program has set in its window.
+  It also stays when the call is over: 3.1's `datatypes.library` keeps a copy of the GadgetInfo and draws with it later, in a process of its own. Up to 1.0.1 ours lay on the caller's stack: MultiView showed only the first letters of a text.
 - Buttons, hit answers and held knobs: three rules that gadtools' comparison brought up, in `gadtools.md`.
 - Knob: ceil(room * body / 65535), at least 6x4; its place (room - knob) * (pot + 1) >> 16. `NewModifyProp` for one gadget draws only what changed. In the border the knob and its ground have the border's colour.
 - String gadgets without an Extension have whole letters only. The cursor is always to be seen, and the text goes back as far as it fills the field. The label is drawn over the text.
