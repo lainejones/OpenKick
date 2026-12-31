@@ -98,7 +98,7 @@ class App:
         f.pack(fill="x", padx=10, pady=4)
         self.outs = {}
         for i, (k, d) in enumerate(rm.FORMATS.items()):
-            on, size = tk.BooleanVar(), tk.StringVar(value="512 KB")
+            on, size = tk.BooleanVar(), tk.StringVar(value="512 KB" if 512 in d["sizes"] else "1 MB")
             ttk.Checkbutton(f, text=d["title"], variable=on).grid(row=i, column=0, sticky="w")
             ttk.Combobox(f, state="readonly" if len(d["sizes"]) > 1 else "disabled", width=8, textvariable=size,
                          values=["%d KB" % s if s < 1024 else "1 MB" for s in d["sizes"]]).grid(row=i, column=1, padx=8, pady=1)
@@ -106,7 +106,7 @@ class App:
         self.twice, self.swap, self.split = tk.BooleanVar(value=True), tk.BooleanVar(), tk.BooleanVar()
         ttk.Checkbutton(f, text="each half twice, fills a 27C400", variable=self.twice).grid(row=4, column=2, sticky="w")
         g = ttk.Frame(f)
-        g.grid(row=5, column=2, sticky="w")
+        g.grid(row=6, column=2, sticky="w")
         ttk.Checkbutton(g, text="bytes swapped", variable=self.swap).pack(side="left")
         ttk.Checkbutton(g, text="high and low half", variable=self.split).pack(side="left", padx=8)
         g = ttk.Frame(f)
@@ -117,7 +117,7 @@ class App:
         self.low.pack(side="left", padx=6)
         self.low.bind("<<ComboboxSelected>>", lambda e: self.ask_low())
         g = ttk.Frame(f)
-        g.grid(row=0, column=3, rowspan=6, sticky="nse", padx=(16, 0))
+        g.grid(row=0, column=3, rowspan=7, sticky="nse", padx=(16, 0))
         ttk.Label(g, text="Name of the files").pack(anchor="w")
         ttk.Entry(g, textvariable=self.name, width=24).pack(fill="x", pady=(0, 8))
         ttk.Button(g, text="Check", command=self.check).pack(fill="x", pady=2)
@@ -171,16 +171,16 @@ class App:
         self.machine_box.set(rm.MACHINES[recipe["machine"]])
         self.cpu_box.set(rm.CPUS[self.cpu.get()])
         self.name.set(recipe.get("name", ""))
-        for o in self.outs.values():
+        for k, o in self.outs.items():
             o["on"].set(False)
-            o["size"].set("512 KB")
+            o["size"].set("512 KB" if 512 in rm.FORMATS[k]["sizes"] else "1 MB")
         for o in recipe["outputs"]:
             if o.get("format") in self.outs:
                 v = self.outs[o["format"]]
                 v["on"].set(True)
-                v["size"].set("1 MB" if o.get("size") == 1024 else "512 KB")
-                if o.get("size") == 1024:
-                    self.low.set(LOWS.get(o.get("low", "copy"), LOWS["copy"]))
+                v["size"].set("1 MB" if o.get("size", rm.FORMATS[o["format"]]["sizes"][0]) == 1024 else "512 KB")
+                if v["size"].get() == "1 MB":
+                    self.low.set(LOWS.get(o.get("low", "file" if o["format"] == "cd32" else "copy"), LOWS["copy"]))
                     self.low_file = o.get("low file")
                 if o["format"] == "eproms":
                     self.twice.set(o.get("twice", True))

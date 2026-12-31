@@ -49,9 +49,10 @@ def main(out):
     o.append("const char *const pack_tried[] = {%s, 0};" % ", ".join(map(q, rm.PACK_TRIED)))
     o.append("const char *const pack_booted[] = {%s, 0};" % ", ".join(map(q, rm.PACK_BOOTED)))
     o.append("const struct Format formats[] = {")
-    for n, f in rm.FORMATS.items():
+    formats = {n: f for n, f in rm.FORMATS.items() if n != "cd32"}  # not in the Amiga program yet
+    for n, f in formats.items():
         o.append("\t{%s, %s, %s, %d, %d, %d}," % (q(n), q(f["title"]), q(f["tail"]), f["swap"], f["split"], 1024 in f["sizes"]))
-    o.append("};\nconst int format_count = %d;" % len(rm.FORMATS))
+    o.append("};\nconst int format_count = %d;" % len(formats))
     with open(out, "w", newline="\n") as f:
         f.write("\n".join(o) + "\n")
 

@@ -124,6 +124,7 @@ FORMATS = {
     "softkick": dict(title="SoftKick: started from disk", tail="-softkick.rom", swap=False, split=False, sizes=(512,)),
     "eprom": dict(title="One EPROM: A500, A600, A2000 (27C400, 1 MB: 27C800)", tail=".bin", swap=True, split=False, sizes=SIZES),
     "eproms": dict(title="Two EPROMs, high and low: A1200, A3000, A4000 (27C400)", tail=".bin", swap=True, split=True, sizes=SIZES),
+    "cd32": dict(title="One EPROM for a CD32, with its extended ROM (27C800)", tail=".bin", swap=True, split=False, sizes=(1024,)),
     "custom": dict(title="Own choice of size, byte order and halves", tail=".bin", swap=False, split=False, sizes=SIZES),
 }
 SOCKETS = {"A1200": ("U6A", "U6B"), "A4000": ("U175", "U176")}
@@ -508,7 +509,8 @@ def spec(o):
     if o.get("format") not in FORMATS:
         okrom.die("unknown format '%s'. Known: %s" % (o.get("format"), ", ".join(FORMATS)))
     f = FORMATS[o["format"]]
-    s = dict(format=o["format"], size=o.get("size", 512), low=o.get("low", "copy"), swap=f["swap"], split=f["split"], twice=o.get("twice", o["format"] == "eproms"))
+    one = o["format"] == "cd32"                                 # its one chip on 32 bits: all high words, then all low ones
+    s = dict(format=o["format"], size=o.get("size", 1024 if one else 512), low=o.get("low", "file" if one else "copy"), joined=one, swap=f["swap"], split=f["split"], twice=o.get("twice", o["format"] == "eproms"))
     s["low file"] = o.get("low file")
     if o["format"] == "custom":
         s["swap"], s["split"] = bool(o.get("swap")), bool(o.get("split"))
@@ -516,6 +518,8 @@ def spec(o):
         okrom.die("%s: %s KB is not possible, only %s" % (o["format"], s["size"], " or ".join(map(str, f["sizes"]))))
     if s["low"] not in ("copy", "blank", "file"):
         okrom.die("%s: 'low' is copy, blank or file" % o["format"])
+    if one and s["low"] != "file":
+        okrom.die("cd32: a CD32 needs its own extended ROM (512 KB) in front of the image: choose \"own file\" (in a recipe 'low': 'file' and 'low file')")
     if s["size"] == 1024 or not s["split"]:
         s["twice"] = False
     return s
@@ -541,10 +545,10 @@ def produce(s, image):
     if s["size"] == 1024:
         d = lower(s, image) + d
     chips = [("", d)]
-    if s["split"]:
+    if s["split"] or s["joined"]:
         hi, lo = bytearray(len(d) // 2), bytearray(len(d) // 2)
         hi[0::2], hi[1::2], lo[0::2], lo[1::2] = d[0::4], d[1::4], d[2::4], d[3::4]
-        chips = [("-hi", bytes(hi)), ("-lo", bytes(lo))]
+        chips = [("", bytes(hi + lo))] if s["joined"] else [("-hi", bytes(hi)), ("-lo", bytes(lo))]
     if s["twice"]:
         chips = [(n, c * 2) for n, c in chips]
     if s["swap"]:
@@ -566,6 +570,8 @@ def seen(s, chips):
         for a in range(at, at + SIZE, 2):
             if s["split"]:                                      # 32 bits wide: A2 is the chips' A0; words at 0, 4, 8 on D31-D16
                 out.append(word(chips[a >> 1 & 1], (a & 0xFFFFF) >> 2))
+            elif s["joined"]:                                   # 32 bits wide out of one chip: A1 of the CPU's side is the chip's highest line
+                out.append(word(chips[0], (a & 0xFFFFF) >> 2 | (a >> 1 & 1) << 18))
             else:
                 out.append(word(chips[0], (a & 0xFFFFF) >> 1))
         return struct.pack(">%dH" % len(out), *out)
@@ -576,6 +582,8 @@ def file_name(name, s, part):
     tail = FORMATS[s["format"]]["tail"]
     if s["format"] == "eprom":
         name += "-eprom"
+    if s["format"] == "cd32":
+        return name + "-u6a" + part + tail
     if s["format"] == "custom":
         name += "-custom"
     if s["size"] == 1024:

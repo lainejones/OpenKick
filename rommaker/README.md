@@ -142,6 +142,7 @@ has the CRC32 and the sum of bytes of every file, to compare with what the progr
 | softkick | 512 KB only | the same | our own program: `../docs/softkick.md`, `../src/softkick/softkick.c` |
 | eprom: one 16-bit chip, A500, A600, A2000 | 512 KB (27C400), 1 MB (27C800) | the two bytes of every word exchanged | [3] |
 | eproms: two chips on 32 bits, A1200, A3000, A4000 | 256 KB each, by default twice in 512 KB (27C400); 1 MB: 512 KB each | words 0, 2, 4... are the high chip (D31-D16), 1, 3, 5... the low one; bytes exchanged | the real chips [5] |
+| cd32: its one 16-bit chip on 32 bits | 1 MB (27C800) | all high words, then all low ones; bytes exchanged | the real chip, see "A 1 MB ROM for the CD32" |
 | custom | 512 KB, 1 MB | any of these | |
 
 - Why exchanged: PC programmers put a file's first byte on D0-D7, a 68000 has it on D8-D15. **If the programmer's own "swap bytes" is on, switch it off**, or use the emulator file with it.
@@ -205,7 +206,8 @@ on Linux or a Mac. The program's rule for packing says what is possible; program
 
 Size "1 MB" with a file in front: your own dump of the CD32's extended ROM (512 KB). The result is laid out like the original, extended ROM first, Kickstart second. It holds Commodore's code, so it is for yourself only.
 
-- Two chips, for a CD32 with the second ROM socket (U6B) added: "Two EPROMs, high and low" with 1 MB writes two files of 512 KB for 27C400. By what others report the high half belongs in U6A; the board also needs a few parts for this.
-- One chip in U6A: **not supported yet.** By reports the board wants all the high words first and then all the low ones, and "One EPROM" does not write that.
+- One chip in U6A, the console as it was built: "One EPROM for a CD32" writes one file of 1 MB for a 27C800 (42 pins): all the high words first, then all the low ones, bytes exchanged. Commodore's own two parts written that way have the CRC32 of a dump of their chip 391640-03 in WinUAE's list, `A4FBC94A`, so layout and byte order are the original's. By the board's schematic a 27C800 has the pins of that chip and nothing on the board needs a change.
+- Two chips, only for a CD32 with the second ROM socket (U6B) added: "Two EPROMs, high and low" with 1 MB writes two files of 512 KB for 27C400. By what others report the high half belongs in U6A; the board also needs a few parts for this.
+- [The web page](https://lainejones.github.io/OpenKick/) writes both too. It takes the extended ROM out of your file, also when that is the whole ROM of a CD32.
 
 Nobody has tried either in a CD32.

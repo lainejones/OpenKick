@@ -92,7 +92,7 @@ open(low, "wb").write(front)
 n = wrong = 0
 for f, d in rm.FORMATS.items():
     for size in d["sizes"]:
-        for lower in ("copy", "blank", "file") if size == 1024 else ("copy",):
+        for lower in ("file",) if f == "cd32" else ("copy", "blank", "file") if size == 1024 else ("copy",):
             for twice in (False, True) if f in ("eproms", "custom") else (False,):
                 for swap, split in ((0, 0), (0, 1), (1, 0), (1, 1)) if f == "custom" else ((0, 0),):
                     s = rm.spec({"format": f, "size": size, "low": lower, "low file": low, "twice": twice, "swap": swap, "split": split})
@@ -106,6 +106,15 @@ for f, d in rm.FORMATS.items():
                     chips[i] = bytes(hurt)
                     wrong += (a, b) == rm.seen(s, chips)
 expect("%d kinds of output read back, a changed bit is noticed in each" % n, not wrong)
+one = rm.produce(rm.spec({"format": "cd32", "low file": low}), image)
+two = rm.produce(rm.spec({"format": "eproms", "size": 1024, "low": "file", "low file": low}), image)
+expect("the CD32's one chip: the high chip's file, then the low one's", [c for _, c in one] == [two[0][1] + two[1][1]])
+ext = os.path.join(HERE, "..", "..", "modules", "CD32", "ext.rom")               # a dump of one's own, not in the repository
+if os.path.exists(ext):
+    chip = rm.produce(rm.spec({"format": "cd32", "low file": ext}), data["CD32"])[0][1]
+    expect("Commodore's two parts written that way: the checksum of their own chip 391640-03", zlib.crc32(chip) == 0xA4FBC94A)
+stops("the CD32's one chip without the extended ROM", "extended ROM", rm.spec, {"format": "cd32", "low": "copy"})
+stops("... or without its file", "which file", rm.produce, rm.spec({"format": "cd32"}), image)
 
 new = lambda m, **k: {**rm.recipe_new(m), **k}
 stops("A1200 ROM with an A4000 recipe", "the recipe for", rm.Build, new("A4000"), rom["A1200"], parts)
