@@ -406,15 +406,21 @@ const Rom = (() => {
   }
 
   // ---- files: emulator, kicksmash and softkick take the image as it is; chips want their bytes swapped, a pair of chips every other word
-  const TAIL = {emulator: ".rom", kicksmash: "-kicksmash.rom", softkick: "-softkick.rom", eprom: "-eprom.bin", eproms: ".bin"};
+  const TAIL = {emulator: ".rom", kicksmash: "-kicksmash.rom", softkick: "-softkick.rom", eprom: "-eprom.bin", eproms: ".bin", cd32: "-u6a.bin"};
 
   function produce(format, image) {
     if (format === "eprom") return [["", swab(image)]];
-    if (format !== "eproms") return [["", image]];
+    if (format !== "eproms" && format !== "cd32") return [["", image]];
     const half = image.length / 2, hi = new Uint8Array(half), lo = new Uint8Array(half), all = half < SIZE ? twice : x => x;       // a 27C400 full in any case
     for (let i = 0; i < half; i += 2) {
       hi[i] = image[2 * i]; hi[i + 1] = image[2 * i + 1];
       lo[i] = image[2 * i + 2]; lo[i + 1] = image[2 * i + 3];
+    }
+    if (format === "cd32") {                                    // its one chip: all high words, then all low ones
+      const one = new Uint8Array(image.length);
+      one.set(hi);
+      one.set(lo, half);
+      return [["", swab(one)]];
     }
     return [["-hi", swab(all(hi))], ["-lo", swab(all(lo))]];
   }
@@ -422,8 +428,8 @@ const Rom = (() => {
   // what the CPU reads at an address, through the chips' address and data lines. On purpose without anything produce() uses
   function reads(format, chips, address) {
     const line = address & 0xFFFFF, chip = chips[format === "eproms" ? line >> 1 & 1 : 0];
-    const n = (format === "eproms" ? line >> 2 : line >> 1) % (chip.length / 2), a = chip[2 * n], b = chip[2 * n + 1];
-    return format.startsWith("eprom") ? b * 256 + a : a * 256 + b;
+    const n = (format === "cd32" ? line >> 2 | (line >> 1 & 1) << 18 : format === "eproms" ? line >> 2 : line >> 1) % (chip.length / 2), a = chip[2 * n], b = chip[2 * n + 1];
+    return format.startsWith("eprom") || format === "cd32" ? b * 256 + a : a * 256 + b;
   }
 
   // -> [{name, data}], the last one the report. what: {name, image, whose (a text), sockets, modules: [[from, to, name, whose]], found}
@@ -434,7 +440,7 @@ const Rom = (() => {
     }
     const text = [`${name}: ${what.title}`, what.whose, "", `image: checksum $${hex(be32(image, size - 24), 8)}, sha256 ${sha256(image)}`, ""];
     for (const [part, data] of chips) {
-      const file = name + part + TAIL[format], chip = part ? `, ${part === "-hi" ? "HIGH" : "LOW"} chip${sockets ? ` (${sockets[+(part === "-lo")]})` : ""}` : "";
+      const file = name + part + TAIL[format], chip = format === "cd32" ? `, for ${sockets[0]}` : part ? `, ${part === "-hi" ? "HIGH" : "LOW"} chip${sockets ? ` (${sockets[+(part === "-lo")]})` : ""}` : "";
       const total = data.reduce((n, x) => n + x, 0), again = format === "eproms" && size <= SIZE ? ", written twice" : "";
       text.push(`${file}: ${data.length / 1024} KB${chip}${again}, CRC32 ${hex(crc32(data), 8).toUpperCase()}, sum of bytes ${hex(total, 8).toUpperCase()}`);
       out.push({name: file, data});
