@@ -132,7 +132,11 @@ At the end the drive is let go of twice if anything was written, against 3.2.3 u
 - Copperline: the volumes as drives, their file system running, under 3.1, 3.2.3 and ours: 48 volumes; checked, some damaged and repaired, then used: every byte read back by the file system, one file more written, whole for `fscheck.py`.
 - 3.1 looks through a damaged disk itself when it is first used, from 8 KB on, and asks about the checksum error before DiskRepair has begun. Cancel, and the repair goes on (tried with 8 and 16 KB).
 - An image with a leftover root of another size, a wrong `BLOCKSIZE`, an undo file of a disk with another size: recognized or refused.
-- **Not tested yet:** a real machine with blocks larger than 512 bytes.
+- **Real A4000 (68060, 3.2.3, 32 GB CF card), `tests/toolreal.py` (not included, for the author's machines):** partitions of 60 MB with 1, 2, 8 and 16 KB, about 800 files each, 50 to 84 % full, the one with 16 KB beginning in the middle of a block of the drive, a 512-byte
+  one right before it. Three faults each: repaired, `RESTORE` gave the damaged disk back, repaired again the same; whole for `fscheck.py`; only files that were hit are missing or have other contents.
+- The same partitions under OpenKick 1.0.1: everything read right, written up to 96 % full, deleted, the partition before untouched; 3.2.3 reads what OpenKick wrote.
+- **Slower with 8 and 16 KB:** the check took about 40 s for such a partition, with 512 bytes to 2 KB 6 to 7 s: a header is fetched as a whole block each time it is needed.
+- **Not tested on a real machine:** 4 and 32 KB; large blocks on a partition larger than 60 MB. The memory for large partitions is calculated.
 ### Beyond 4 GB
 
 `bigtest.py`: a 5 GB disk on the emulated A4000's IDE, partitions of 295 MB over the border (`AX:`) and wholly beyond it (`BX:`). `tests/bigdrive.c`, a small device in front of scsi.device, knows only NSD, only TD64, both, or

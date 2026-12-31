@@ -82,10 +82,11 @@ A cut means: what was written since the last CMD_UPDATE is on the disk or not, i
 
 ### Blocks larger than 512 bytes
 
-- vamos: disks with 1, 2, 4, 8, 16 and 32 KB, made by `defragmake.py` (`BS=2048`) and by 3.1, 3.2.3 and our file system: more than 400 power cuts, in any mixture of sectors, also in the middle of a block: whole at once or after START, the boot blocks as before. Twelve runs with a block that cannot be written: right.
+- vamos: disks with 1, 2, 4, 8, 16 and 32 KB, made by `defragmake.py` (`BS=2048`) and by 3.1, 3.2.3 and our file system: 1,024 power cuts, 450 of them in the middle of a step, in any mixture of sectors, also in the middle of a block: whole at once or after START, the boot blocks as before. Six runs with a block that cannot be written: right.
 - Copperline, under 3.1, 3.2.3 and ours: the 36 undamaged ones of the 48 volumes in `diskrepair.md`: no file in several pieces afterwards (one at most, where the end of the disk is), every file the same, and the file system goes on writing.
 - 512 bytes: the same disk and the same output as before, byte for byte.
-- **Not tested yet:** a real machine with blocks larger than 512 bytes.
+- **Real A4000 (68060, 3.2.3, 32 GB CF card):** the partitions with 1, 2, 8 and 16 KB from `diskrepair.md`: one file at most in two pieces afterwards, free space in one piece, all files the same. 16 KB, 84 % full: 7.5 minutes.
+- **Not tested on a real machine:** 4 and 32 KB, a power failure, partitions larger than 60 MB.
 ### Beyond 4 GB
 
 Partitions of 295 MB over the 4 GB border and wholly beyond it, 40 MB of files in up to 11,000 pieces, `bigtest.py`:
