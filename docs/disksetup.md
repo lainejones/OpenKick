@@ -123,7 +123,7 @@ Once, with three emulators started together, all three failed; the picture looke
 On the command line `ADDPART TYPE=PFS3 BLOCKSIZE=1024` still writes the table before it says that it cannot format that; without `BLOCKSIZE` it is 512. `ADDFS TYPE=PFS3` without `FILE` enters only the name, not the file system.
 
 `setupquick.py`: Quick Setup on an empty 3 GB drive, with the ROMs of 3.1 and OpenKick: one partition, usable at once, a file copied to it and back is the same, and the button is gone afterwards; a drive with partitions has no such button. The boot limit's warning on a 10 GB drive with 3.1: right in 5 of 5 cases.
-All of the tests here were run again with AmiPart 1.1 Beta1. AmiPart's own then: `guitest` 55 of 55 (without the Install window), `enginetest`, `rescuetest` and `reviewtest` pass. Not tried: running out of memory, and Quick Setup on a real machine.
+All of the tests here were run again with AmiPart 1.1 Beta1. AmiPart's own then: `guitest` 55 of 55 (without the Install window), `enginetest`, `rescuetest` and `reviewtest` pass. Not tried: running out of memory.
 
 `setupwin.py`, screens of 640x200, 640x256 and 640x512 with topaz 8: Return, Esc and Cancel write nothing, `Erase the drive` does it. The pictures were looked at; nothing is cut off.
 
@@ -174,3 +174,8 @@ The version with AmiPart's changes up to c5fec9d, 3.2.3, the same card with a PC
 - Add: 4096 bytes suggested for FFS on 29.5 GB, 1024 after an End was typed without Return (1.6 GB), 512 with PFS3. A second one, FFS: End typed, then OK at once: kept, 492 MB, 512 bytes. Write formatted and mounted both without a restart.
 - A file of 592 KB copied to both and back: the same. DiskRepair found both in order.
 - Edit: `Bootable` on, Write: no question. Another name: "Reboot now"; `Later`, and the old name written back.
+
+**AmiPart 1.1 Beta1** (3.2.3, the same card):
+
+- `DELPART` took five mounted partitions away, `CLEARRDB` the table. Then **Quick Setup** in the window: one partition over the whole card, 29.8 GB, FFS with larger blocks, named `DH3` because `DH0` to `DH2` belong to another drive; no restart. 21 files copied to it: the same. The button was gone afterwards.
+- `ADDFS` for PFS3 and SFS, `ADDPART` for OFS, FFS over the 4 GB border, PFS3 and SFS: formatted and mounted at once. With `BOOTABLE` on the FFS one no warning, as it should be with 3.2.3.

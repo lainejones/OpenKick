@@ -66,6 +66,7 @@ A cut means: what was written since the last CMD_UPDATE is on the disk or not, i
 - Also across and beyond 4 GB, under 3.2.3.
 - **Real A4000 (68060, 3.2.3, 32 GB CF card), `tests/toolreal.py defrag` (not included, for the author's machines):** OFS, FFS over the 4 GB border, PFS3 at 8 GB and SFS at 28 GB, 60 MB each, 622 to 731 files: no file in several pieces any more (PFS3: 1417 pieces before, 614 after), free
   space in one or two pieces, all files the same, whole for the checkers on the PC. Not tested: PFS3 and SFS larger than 60 MB, a power failure on the real machine.
+- **Version 0.3 on the same machine, with a Shell's stack of 4096 bytes:** the four kinds, 549 to 702 files: no file in several pieces any more (PFS3: 4363 pieces before, 511 after), every file the same; the window as well.
 
 ## Results
 
