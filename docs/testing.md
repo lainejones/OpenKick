@@ -81,7 +81,7 @@ would be the first.
 - Real machines, these images: A4000 (68060), A2000, A1200, CD32 and A500 (68030). With 1 MB of chip RAM (`LOWMEM`): one A2000.
 - Emulators: 68000 to 68060.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
-- Memory boards without a CFGIN wire (GottaGoFastRAM with the `snoopy` firmware): found by a model of such a board, not tried with a real one.
+- Memory boards without a CFGIN wire (GottaGoFastRAM with the `snoopy` firmware): found. LIV2 tried a test build with this change on real hardware.
 - Small machines from a floppy, PAL and NTSC, 68000 with 512 KB up: as much memory free as with 3.1, or a few KB more (an A600: up to 8 KB less).
 - Some old games, and Workbench 1.0 to 2.1 from their floppies: the same as with 3.1.
 - A large ready-made system on an emulated A1200 (68030, two hard disks with PFS3; Picasso96, NewIcons, FullPalette, MagicMenu, a dock and more): the same picture as with 3.1, also a Shell in it.

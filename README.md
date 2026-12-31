@@ -8,7 +8,7 @@ included, and none may be added:** no ROM images and no modules taken from them.
 
 **Make your ROM in the browser: [the ROM maker](https://lainejones.github.io/OpenKick/).** Pick your Amiga and what you want in it, and download the image.
 
-**Want to try it?** OpenKick 1.0 beta 1 under Releases has the ready images. How to start one, how to get back, what to report: [docs/testing.md](docs/testing.md).
+**Want to try it?** [OpenKick 1.0 beta 2](../../releases/tag/v1.0-beta2) has the ready images. How to start one, how to get back, what to report: [docs/testing.md](docs/testing.md).
 
 ![The insert-disk screen](docs/insert-disk.png)
 
