@@ -1,6 +1,6 @@
-# OpenKick: testing the ROM images
+# OpenKick: using and testing the ROM images
 
-OpenKick is a new Kickstart ROM for 68k Amigas. It is meant to behave like Kickstart 3.1. **These are test images: keep a backup of anything you would miss, and keep your own ROM.**
+OpenKick is a new Kickstart ROM for 68k Amigas. It is meant to behave like Kickstart 3.1. **Keep a backup of anything you would miss, and keep your own ROM.**
 
 ## Which image
 
@@ -78,7 +78,7 @@ would be the first.
 
 ## What has been tried
 
-- Real machines, these images: A4000 (68060), A2000, A1200, CD32 and A500 (68030). With 1 MB of chip RAM (`LOWMEM`): one A2000.
+- Real machines, these images: A4000 (68060), A2000, A1200 and CD32 (68030); an A500 (68030) with an earlier build. With 1 MB of chip RAM (`LOWMEM`): one A2000.
 - Emulators: 68000 to 68060.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
 - Memory boards without a CFGIN wire (GottaGoFastRAM with the `snoopy` firmware): found. LIV2 tried a test build with this change on real hardware.
