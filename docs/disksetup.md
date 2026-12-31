@@ -148,7 +148,7 @@ SDL window program was not built (with the newer source: 8 fail, for the same re
 
 ## Not tested
 
-- The question of Quick Setup on a real Amiga, and with a real Macintosh or Linux drive.
+- Quick Setup's question with a whole Macintosh or Linux drive, and with one that cannot be read.
 - Starting a real Amiga from a drive it prepared (in Copperline it was).
 
 - Other controllers and drives, SCSI, and real Amigas other than the A4000.
@@ -181,3 +181,5 @@ The version with AmiPart's changes up to c5fec9d, 3.2.3, the same card with a PC
 
 - `DELPART` took five mounted partitions away, `CLEARRDB` the table. Then **Quick Setup** in the window: one partition over the whole card, 29.8 GB, FFS with larger blocks, named `DH3` because `DH0` to `DH2` belong to another drive; no restart. 21 files copied to it: the same. The button was gone afterwards.
 - `ADDFS` for PFS3 and SFS, `ADDPART` for OFS, FFS over the 4 GB border, PFS3 and SFS: formatted and mounted at once. With `BOOTABLE` on the FFS one no warning, as it should be with 3.2.3.
+- **Quick Setup's question** (added later): the first 68 KB of a Mac OS 8 hard disk, of a CD with a Macintosh partition map and of an ext4 file system written to the card, one after the other: asked each time, and after `Cancel` the first 1008 blocks were the same.
+  `Erase` set the card up, 19 files copied to it were the same. After `CLEARRDB` it asked because of what was left behind the table; with 68 KB of zeros one click, no question.
