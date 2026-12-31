@@ -54,6 +54,7 @@ No C library: `start.S`, `mem.c` and `math.S` in `src/disksetup` have what is ne
 
 Changes to AmiPart itself: its name and the About text; `PREPARE`; the button `Install...`; a volume whose file system knows no `ACTION_DIE` can be taken away when nobody holds it (AmiPart could not do this with
 FFS 3.1); the ROM's FFS is filled in when a partition is mounted, which OpenKick's DOS does only at the start.
+The window with the drives is as wide as its longest line, and the lists of drivers, drives and copy targets cut a line that is wider than the screen; before, it was drawn over the scroller (`tests/setupwide.py`).
 
 **PFS3 and Inhibit.** pfs3aio 19.2 starts its timer again after an inhibit has ended, also when the old request is still under way. OpenKick's timer.device up to 40.100 then lost a request of another volume or program,
 which waited forever. Repaired in 40.101 (`timer.md`, "Requests that are sent again too early"). ROMs made before that still have it, and with 3.1's ROM the last thing written can stay off the disk. DiskSetup therefore
