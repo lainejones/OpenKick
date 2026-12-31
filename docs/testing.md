@@ -79,6 +79,7 @@ would be the first.
 ## What has been tried
 
 - Real machines, these images: A4000 (68060), A2000, A1200 and CD32 (68030); an A500 (68030) with an earlier build. With 1 MB of chip RAM (`LOWMEM`): one A2000.
+- Another language: Workbench, Shell and MultiView with "deutsch", on a real A1200, A2000 and CD32.
 - Emulators: 68000 to 68060.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
 - Memory boards without a CFGIN wire (GottaGoFastRAM with the `snoopy` firmware): found. LIV2 tried a test build with this change on real hardware.
