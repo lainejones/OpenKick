@@ -266,6 +266,7 @@
     urls = [];
     $("downloads").replaceChildren();
     $("next").replaceChildren();
+    $("feedback").hidden = true;
     $("anyway-box").hidden = true;
     $("said").replaceChildren();
     $("sum").textContent = $("free").textContent = "-";
@@ -273,7 +274,8 @@
 
   const tell = (level, text) => $("said").append(make("p", {className: level, textContent: text}));
   // the files to save, and what to do with them
-  function offer(files, sockets, way) {
+  // about: what was chosen, for the test report on GitHub (.github/ISSUE_TEMPLATE/test-report.yml has these fields); no names of somebody's files
+  function offer(files, sockets, way, amiga, about) {
     $("downloads").replaceChildren(...files.map(f => {
       const report = f.name.endsWith(".txt"), url = URL.createObjectURL(new Blob([f.data], {type: report ? "text/plain" : "application/octet-stream"}));
       urls.push(url);
@@ -283,7 +285,12 @@
     const fill = [files[0].name, files[1].name, sockets ? ` for ${sockets.join(" and ")}` : ""];
     $("next").replaceChildren(make("h2", {textContent: "What to do now"}), make("p", {textContent: OPENKICK.classic.next[way].replace(/\{(\d)\}/g, (_, n) => fill[n])}));
     if (way === "softkick") $("next").append(make("p", {}, "SoftKick, and how to set it up, comes with ", make("a", {href: document.querySelector("footer a[href$='/OpenKick']").href, textContent: "OpenKick"}), "."));
+    const link = $("feedback").querySelector("a"), lines = ["", "", "Made on the web page:", ...about, OPENKICK.classic.wayTexts[way][0], "Checksum " + $("sum").textContent];
+    link.href = link.href.split("?")[0] + "?" + new URLSearchParams({template: "test-report.yml", what: lines.join("\n"), machine: amiga, version: "web page, " + $("version").textContent});
+    $("feedback").hidden = false;
   }
+  // what is not as the page suggests it
+  const changes = () => base().modules.filter(m => chosen(m.name) !== standard(m)).map(m => `${m.name}: ${CHOICES[chosen(m.name)]}`).concat(state.added.length ? ["modules added: " + state.added.length] : []);
 
   function result() {
     clear();
@@ -313,7 +320,8 @@
       if (b.rows.some(r => r.use === "file")) tell("warning", "Your own module was not searched for instructions that a 68060 lacks. The ROM maker for the PC does that.");
       $("anyway-box").hidden = !bad.length;
       if (bad.length && !$("anyway").checked) return;
-      offer(Rom.files(b, state.way, made, found, "the OpenKick web page"), set().sockets[b.machine], state.way);
+      offer(Rom.files(b, state.way, made, found, "the OpenKick web page"), set().sockets[b.machine], state.way, state.amiga + (state.fast && !$("fast-box").hidden ? ", with an accelerator" : ""),
+        [SETS.find(s => s[0] === state.set)[1], ...changes()]);
       if (b.machine === "CD32" && state.way === "emulator") $("next").append(make("p", {textContent: "A CD32 also needs its extended ROM, as with any Kickstart. It is not part of this file."}));
       if (b.rows.some(r => r.use === "3.1")) $("next").append(make("p", {className: "error", textContent: "This image has modules of your own Kickstart ROM in it. It is for yourself, do not pass it on."}));
     } catch (e) {

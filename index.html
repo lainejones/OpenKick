@@ -9,7 +9,7 @@
 <title>OpenKick ROM maker</title>
 <meta name="description" content="Pick your Amiga and what you want in the ROM, and download an OpenKick image. It is put together in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M22 6a18 18 0 1 0 20 20' fill='none' stroke='%23f26522' stroke-width='7'/%3E%3Cpath d='m14 34 18-18' stroke='%23889' stroke-width='6'/%3E%3Cpath d='m24 12 16-4-4 16z' fill='%23889'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?4ef89d21">
+<link rel="stylesheet" href="style.css?ee1fff04">
 </head>
 <body>
 <header>
@@ -87,6 +87,11 @@
     <label id="anyway-box" class="tick" hidden><input type="checkbox" id="anyway"><span><b>Make it all the same</b><small>Try it in an emulator first.</small></span></label>
     <div id="downloads"></div>
     <div id="next"></div>
+    <div id="feedback" hidden>
+      <h2>Did it work?</h2>
+      <p><a href="https://github.com/lainejones/OpenKick/issues/new" target="_blank" rel="noopener noreferrer">Tell us how your ROM did</a>, also when all is well.</p>
+      <p class="hint">Opens a form on GitHub with your choices on this page filled in. You can change them there before you send it. You need a GitHub account, and everybody can read the report. Please do not attach ROM files.</p>
+    </div>
   </section>
 </main>
 
@@ -97,10 +102,10 @@
     The IDE driver in the images, <code>scsi.device</code>, comes from IDESCSI and is under the <a href="LICENSE-GPL-3.0.txt">GPL 3.0</a>: <a href="https://github.com/lainejones/IDESCSI/tree/dddff9f">source of this scsi.device</a>.
     If you pass an image on, pass these two links on with it. No part of Commodore's ROMs is on this page. Not connected with or approved by the owners of the Amiga and Kickstart names.</p>
 </footer>
-<script src="data/tables.js?55644085" defer></script>
+<script src="data/tables.js?207f350c" defer></script>
 <script src="data/modules.js?8c224d7f" defer></script>
 <script src="data/scsi.js?7066b1aa" defer></script>
 <script src="rom.js?94bab9a5" defer></script>
-<script src="page.js?052852a3" defer></script>
+<script src="page.js?f1bb41ca" defer></script>
 </body>
 </html>

@@ -225,7 +225,8 @@ OPENKICK.change = ({$, make, say, bytes, radios, clear, draw, tell, offer, set})
       const from = state.way === "softkick" ? main.start : 0;
       offer(Rom.write(state.way, {name: "my-kickstart" + (state.amiga ? "-" + state.amiga.split(",")[0].toLowerCase() : ""), image: whole, sockets, found,
         title: main.title + ", changed by the OpenKick web page", whose: "Contains your own Kickstart ROM: not to be handed on.",
-        modules: all.filter(m => m[0] >= from && m[0] < from + alone.length).map(([x, y, ...r]) => [x - from, y - from, ...r])}), sockets, state.way);
+        modules: all.filter(m => m[0] >= from && m[0] < from + alone.length).map(([x, y, ...r]) => [x - from, y - from, ...r])}), sockets, state.way, state.amiga,
+        ["Your own ROM: " + main.title, ...isIde() ? ["with the faster IDE driver"] : [], ...list.some(e => e.items.some(i => i.state && !i.ours)) ? ["with modules of one's own"] : [], ...moved ? ["modules moved together"] : []]);
       if (state.way === "eprom" && whole.length > SIZE) $("next").querySelector("p").textContent = $("next").querySelector("p").textContent.replace("27C400", "27C800");
       if (state.amiga === "CD32" && image.length <= SIZE && state.way === "emulator") $("next").append(make("p", {textContent: "A CD32 also needs its extended ROM. It is not part of this file."}));
       $("next").append(make("p", {className: "error", textContent: "This image has your own Kickstart in it. It is for yourself, do not pass it on."}));
