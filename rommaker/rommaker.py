@@ -90,7 +90,8 @@ NEW = {
     "openkick.diskretry": [("diskretry.mod", ("A4000",), "68020", "only for a TF4060: starts again when it misses its disk")],
 }
 SPARE = {"card.resource": "PCMCIA slot", "carddisk.device": "PCMCIA slot", "bonus": "", "scsi.device": "IDE port", "battclock.resource": "clock",
-         "battmem.resource": "battery memory", "ramdrive": "RAD:", "mathffp.library": "", "bootmenu": "our romboot has one inside"}
+         "battmem.resource": "battery memory", "ramdrive": "RAD:", "mathffp.library": "", "bootmenu": "our romboot has one inside",
+         "trackdisk.device": "floppy drives. A Startup-Sequence with \"AddBuffers DF0:\" then asks for the disk DF0: take that line out"}
 # the images of a release (tools/release.sh) as a new recipe has them: (module, machines, use or None, packed, place)
 PRESET = [
     ("layers.library", ("A1200",), None, False, "up"),
