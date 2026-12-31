@@ -10,7 +10,7 @@ OpenKick is a new Kickstart ROM for 68k Amigas. It is meant to behave like Kicks
 | `OpenKick-a2000.rom` | the same machines with a 68020 or better |
 | `OpenKick-a1200.rom` | A1200 |
 | `OpenKick-a4000.rom` | A4000 |
-| `OpenKick-cd32.rom` | CD32. In an emulator it also needs the CD32's extended ROM, which is not included |
+| `OpenKick-cd32.rom` | CD32. Works together with the console's own extended ROM (Commodore's, plays the CDs), which is not included; an emulator needs your own copy |
 
 There is no image for the A1000, A3000, A4000T or CDTV.
 
