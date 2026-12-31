@@ -43,7 +43,7 @@ Graphics and intuition were timed in the emulator; the ROM with them runs on a r
 
 ## State
 
-Images for the A4000, A1200, A2000, A500/A600 and CD32. No module of 3.1 is left in them. About 4 KB in each are the same bytes as in 3.1, because programs rely on them: key tables, error texts, command templates, names, a few short list routines. **CD32:** our image is the 512 KB Kickstart only. The console's extended ROM, which plays the CDs, is still Commodore's; it stays in your CD32 and is not in our downloads. An emulator needs your own copy of it. Tried on a real A4000 (68060), A2000, A1200 and CD32 (68030); a real 68000 or 68040 not yet.
+Images for the A4000, A1200, A2000, A500/A600 and CD32. No module of 3.1 is left in them. About 4 KB in each are the same bytes as in 3.1, because programs rely on them: key tables, error texts, command templates, names, a few short list routines. **CD32:** our image is the 512 KB Kickstart only. The console's extended ROM, which plays the CDs, is still Commodore's; it stays in your CD32 and is not in our downloads. With SoftKick the image from the download runs as it is. An emulator needs your own copy of the extended ROM as a second file; the ROM maker puts both into one 1 MB image, for a replacement chip (not tried yet). Tried on a real A4000 (68060), A2000, A1200 and CD32 (68030); a real 68000 or 68040 not yet.
 
 | Module | | Notes |
 |---|---|---|
