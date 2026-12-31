@@ -61,6 +61,10 @@
     eproms: ["These Amigas read two chips at the same time, so there are two files: one for the high chip and one for the low chip. You need a programmer to burn them, or somebody who has one.",
       "The two bytes of each word are exchanged in the files already, the way programmers want it. Switch off \"swap bytes\" in the programmer.",
       "No EPROM has been burnt with OpenKick yet, so you may be the first. Mark the chips before you put them in, and keep the old ones: they are your way back."],
+    cd32: ["For people who work on their CD32's board. The console has one ROM chip of 1 MB with two parts: the Kickstart, and Commodore's extended ROM that plays the CDs. New chips have to hold both.",
+      "The extended ROM is not ours to give, so the page takes it out of a file of your own: a copy of your CD32's ROM. That file stays on your computer.",
+      "You get two files for two chips. They need the second ROM socket (U6B) on the board, which a CD32 comes without. One chip in place of the old one is not possible yet.",
+      "The two bytes of each word are exchanged in the files already, the way programmers want it. Switch off \"swap bytes\" in the programmer. Nobody has tried such chips in a CD32 yet, as far as we know."],
     fast: ["An accelerator is a card with a faster processor. With the tick a few parts of the ROM are made for a 68020 or better: calculating, and the IDE driver. Such a ROM does not start on the 68000 of a plain Amiga.",
       "With the tick you can also choose to start the ROM from the hard disk, if the accelerator has an MMU.",
       "Without the tick: the ROM runs on every processor, with an accelerator too."],
@@ -78,7 +82,7 @@
   };
   const CHOICES = {ours: "OpenKick", packed: "OpenKick, packed", "3.1": "from your 3.1 ROM", file: "a file of yours", out: "left out"};
   const $ = id => document.getElementById(id);
-  const state = {set: SETS[0][0], amiga: "A1200", fast: true, way: "emulator", choice: {}, file: {}, added: [], rom: null};
+  const state = {set: SETS[0][0], amiga: "A1200", fast: true, way: "emulator", choice: {}, file: {}, added: [], rom: null, ext: null};
   const loading = {}, opened = new Set();                      // opened: the helps that are open
   let urls = [], wanted = state.set, blocks = [], own = null;                 // own: what change.js does, while it is chosen
 
@@ -108,10 +112,10 @@
   }
 
   function radios(box, name, list, now, change, help) {
-    box.replaceChildren(...list.map(([value, title, small]) => {
+    box.replaceChildren(...list.map(([value, title, small, text]) => {
       const label = make("label", {}, make("input", {type: "radio", name, value, checked: value === now, onchange: () => change(value)}),
         make("span", {}, make("b", {textContent: title}), ...small ? [make("small", {textContent: small})] : []));
-      return help ? helped(name + "-" + value, title, HELP[value], label) : label;
+      return help ? helped(name + "-" + value, title, text || HELP[value], label) : label;
     }));
   }
 
@@ -134,9 +138,10 @@
     const a = set().amigas[state.amiga];
     $("fast-box").hidden = a.fast === null;
     $("fast").checked = state.fast;
-    const ways = a.ways[state.fast ? "68020" : "68000"];
+    const cd32 = a.machine === "CD32", ways = [...a.ways[state.fast ? "68020" : "68000"], ...cd32 ? ["eproms"] : []];
     if (!ways.includes(state.way)) state.way = "emulator";
-    radios($("way"), "way", ways.map(w => [w, ...set().wayTexts[w]]), state.way, w => { state.way = w; result(); }, true);
+    radios($("way"), "way", ways.map(w => cd32 && w === "eproms" ? [w, set().wayTexts[w][0], "two chips, 27C400. Needs a copy of your CD32's ROM and a second ROM socket", HELP.cd32] : [w, ...set().wayTexts[w]]),
+      state.way, w => { state.way = w; result(); }, true);
   }
 
   const load = src => new Promise((done, failed) => document.head.append(make("script", {src, async: false, onload: done, onerror: () => failed(new Rom.RomError("The modules could not be loaded. Is this computer online?"))})));
@@ -292,8 +297,26 @@
   // what is not as the page suggests it
   const changes = () => base().modules.filter(m => chosen(m.name) !== standard(m)).map(m => `${m.name}: ${CHOICES[chosen(m.name)]}`).concat(state.added.length ? ["modules added: " + state.added.length] : []);
 
+  // chips for a CD32 have to hold Commodore's extended ROM too: nothing to download before there is one
+  const chips32 = () => state.way === "eproms" && machine() === "CD32";
+  async function extended(input) {
+    const list = [...input.files], said = (text, bad) => { $("ext-said").textContent = text; $("ext-said").className = bad ? "error" : "hint"; };
+    if (!list.length) return;
+    try {
+      if (list.some(f => f.size > 4 * Rom.SIZE)) throw new Rom.RomError("too large for the ROM of a CD32");
+      const e = Rom.extended(await Promise.all(list.map(async f => ({name: f.name, data: new Uint8Array(await f.arrayBuffer())}))));
+      state.ext = e.data;
+      said("The extended ROM is taken from " + list.map(f => f.name).join(" and ") + "." + (e.known ? "" : " It is not the same as the one we know, so it may be changed or damaged."), !e.known);
+    } catch (e) {
+      said(say(e) + (state.ext ? " The one chosen before stays." : ""), true);
+    }
+    input.value = "";
+    result();
+  }
+
   function result() {
     clear();
+    $("ext-box").hidden = !!own || !chips32();
     if (wanted !== state.set) {                                 // nothing of the other Kickstart to download meanwhile
       $("map").replaceChildren();
       return tell("", "Loading the modules...");
@@ -320,9 +343,13 @@
       if (b.rows.some(r => r.use === "file")) tell("warning", "Your own module was not searched for instructions that a 68060 lacks. The ROM maker for the PC does that.");
       $("anyway-box").hidden = !bad.length;
       if (bad.length && !$("anyway").checked) return;
-      offer(Rom.files(b, state.way, made, found, "the OpenKick web page"), set().sockets[b.machine], state.way, state.amiga + (state.fast && !$("fast-box").hidden ? ", with an accelerator" : ""),
+      const both = chips32();
+      if (both && !state.ext) return tell("", "Choose a copy of your CD32's ROM above. The files to download come after that.");
+      offer(Rom.files(b, state.way, made, found, "the OpenKick web page", both ? state.ext : null), both ? ["U6A", "U6B"] : set().sockets[b.machine], state.way, state.amiga + (state.fast && !$("fast-box").hidden ? ", with an accelerator" : ""),
         [SETS.find(s => s[0] === state.set)[1], ...changes()]);
       if (b.machine === "CD32" && state.way === "emulator") $("next").append(make("p", {textContent: "A CD32 also needs its extended ROM, as with any Kickstart. It is not part of this file."}));
+      if (both) $("next").append(make("p", {textContent: "By what others report, the high chip belongs in U6A and the low one in U6B. Nobody has tried it with OpenKick yet, as far as we know: keep the old chip."}),
+        make("p", {className: "error", textContent: "These files have Commodore's extended ROM in them. They are for yourself, do not pass them on."}));
       if (b.rows.some(r => r.use === "3.1")) $("next").append(make("p", {className: "error", textContent: "This image has modules of your own Kickstart ROM in it. It is for yourself, do not pass it on."}));
     } catch (e) {
       $("map").replaceChildren();
@@ -352,6 +379,7 @@
     state.rom = rom;
     return rom.known.title + ": its modules can be chosen below now.";
   });
+  $("ext").onchange = e => extended(e.target);
   $("add").onchange = e => take(e.target, f => {
     if (build().row(f.name)) throw new Rom.RomError(`There is a module called ${f.name} already: choose "a file of yours" for it below.`);
     if (!Rom.tags(f.code, 0).length) throw new Rom.RomError(f.name + ": no ROMTag, so the Amiga would not find it.");

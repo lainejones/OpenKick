@@ -31,7 +31,12 @@
       <p class="hint under">There is no ROM for the A1000, A3000, A4000T or CDTV yet.</p>
       <label id="fast-box" class="tick" hidden><input type="checkbox" id="fast"><span><b>It has an accelerator</b><small>A 68020, 68030, 68040 or 68060. If you are not sure, leave this off: that ROM runs on every processor.</small></span></label>
     </fieldset>
-    <fieldset><legend>How will you use it?</legend><div id="way" class="lines"></div></fieldset>
+    <fieldset><legend>How will you use it?</legend><div id="way" class="lines"></div>
+      <div id="ext-box" hidden>
+        <label class="button">Choose a copy of your CD32's ROM<input type="file" id="ext" multiple></label>
+        <p id="ext-said" class="hint under" role="status">The extended ROM alone (512 KB) or the whole ROM of a CD32 (1 MB): the page takes out what it needs. The file is read on your own computer and not sent anywhere.</p>
+      </div>
+    </fieldset>
     <fieldset><legend>What do you want in it?</legend>
       <p class="hint">Everything is in to begin with. Leave out what you do not need.</p>
       <div id="extras" class="lines"></div>
@@ -105,7 +110,7 @@
 <script src="data/tables.js?531e6c43" defer></script>
 <script src="data/modules.js?1a1c5896" defer></script>
 <script src="data/scsi.js?7066b1aa" defer></script>
-<script src="rom.js?94bab9a5" defer></script>
-<script src="page.js?f1bb41ca" defer></script>
+<script src="rom.js?64162e4b" defer></script>
+<script src="page.js?8bb6dda7" defer></script>
 </body>
 </html>

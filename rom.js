@@ -443,11 +443,60 @@ const Rom = (() => {
     return [...out, {name: name + ".txt", data: new TextEncoder().encode(text.join("\n") + "\n")}];
   }
 
-  function files(build, format, {image, where}, found, maker) {
+  // the CD32's extended ROM out of a file of one's own: it alone or a whole CD32 ROM, plain, with exchanged bytes, or as the files of two chips -> {data, known}
+  const EXTENDED = 0xE00000, EXTENDED_CRC = 0x87746BE2;
+  function extended(files) {
+    for (const {name, data: d} of files) {
+      if (String.fromCharCode(...d.subarray(0, 11)) === "AMIROMTYPE1") die(name + " is encrypted (Amiga Forever). This page takes only a decrypted one");
+    }
+    const is = d => { const n = names(d); return n.has("cd.device") && n.has("cdstrap"); };
+    const names = d => {                                        // of the ROMTags that belong at this address
+      const out = new Set();
+      for (let i = 0; i + 26 <= d.length; i += 2) {
+        if (d[i] !== 0x4A || d[i + 1] !== 0xFC || be32(d, i + 2) !== EXTENDED + i) continue;
+        let at = be32(d, i + 14) - EXTENDED, s = "";
+        while (at >= 0 && at < d.length && d[at] && s.length < 40) s += String.fromCharCode(d[at++]);
+        out.add(s);
+      }
+      return out;
+    };
+    const whole = [];
+    const pair = (a, b) => {
+      if (a.length !== b.length) return;
+      for (const [hi, lo] of [[a, b], [b, a]]) {
+        const d = new Uint8Array(2 * a.length);
+        for (let i = 0; i < a.length; i += 2) { d[2 * i] = hi[i]; d[2 * i + 1] = hi[i + 1]; d[2 * i + 2] = lo[i]; d[2 * i + 3] = lo[i + 1]; }
+        whole.push(d);
+      }
+    };
+    const list = files.map(f => f.data);
+    if (list.length === 1) {
+      whole.push(list[0]);
+      if (list[0].length === 2 * SIZE) pair(list[0].subarray(0, SIZE), list[0].subarray(SIZE));                    // all high words, then all low ones: read out of the console's own chip
+    } else if (list.length === 2) pair(list[0], list[1]);
+    else die("choose one file, or the two files of a pair of chips");
+    for (const d of whole) {
+      for (let at = 0; at + SIZE <= d.length; at += SIZE) {
+        for (const x of [d.slice(at, at + SIZE), swab(d.slice(at, at + SIZE))]) if (is(x)) return {data: x, known: crc32(x) === EXTENDED_CRC};
+      }
+    }
+    die(list.length > 1 ? "these two files are not the ROM of a CD32" : files[0].name + ": no extended ROM of a CD32 in it. It is a file of 512 KB, or of 1 MB together with the CD32's Kickstart");
+  }
+
+  // before: 512 KB that come first in a ROM of 1 MB, the CD32's extended ROM
+  function files(build, format, {image, where}, found, maker, before = null) {
     const whose = new Map(build.rows.map(r => [r.item ? r.item.name : r.name, r.use + (r.packed ? ", packed" : "")]));
+    if (before) {
+      const all = new Uint8Array(2 * SIZE);
+      all.set(before);
+      all.set(image, SIZE);
+      return write(format, {name: build.recipe.name, image: all, found, sockets: ["U6A", "U6B"], title: `${build.set.machines[build.machine]} with its extended ROM, made by ${maker}`,
+        whose: "Contains the extended ROM of your own CD32, which is Commodore's: for yourself only, not to be handed on.",
+        modules: [[0, SIZE, "extended ROM", "Commodore's, from your file"], ...where.map(([a, b, n]) => [a + SIZE, b + SIZE, n, whose.get(n)])]});
+    }
     return write(format, {name: build.recipe.name, image, found, sockets: build.set.sockets[build.machine], title: `${build.set.machines[build.machine]}, made by ${maker}`,
       whose: build.rows.some(r => r.use === "3.1") ? "Contains modules of your own Kickstart ROM: not to be handed on." : "No module of 3.1 is in it.", modules: where.map(m => [...m, whose.get(m[2])])});
   }
 
-  return {RomError, Build, hunkRead, splitRom, tags, files, write, fromBase64, swab, crc32, checksum, sha256, be16, be32, put32, SIZE, HALF};
+  return {RomError, Build, hunkRead, splitRom, tags, extended, files, write, fromBase64, swab, crc32, checksum, sha256, be16, be32, put32, SIZE, HALF};
 })();
