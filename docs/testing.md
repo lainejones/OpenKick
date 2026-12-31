@@ -80,7 +80,7 @@ would be the first.
 
 - Real machines, these images: A4000 (68060), A2000, A1200 and CD32 (68030); an A500 (68030) with an earlier build. With 1 MB of chip RAM (`LOWMEM`): one A2000.
 - Another language: Workbench, Shell and MultiView with "deutsch", on a real A1200, A2000 and CD32.
-- Emulators: 68000 to 68060.
+- Emulators: 68000 to 68060. Also 60 set-ups with emulated accelerators and disk controllers (Blizzard, CyberStorm, Apollo, GVP, A2091 and others), not the real boards.
 - Not yet: a real 68000, 68020 or 68040, a real A600, an EPROM.
 - Memory boards without a CFGIN wire (GottaGoFastRAM with the `snoopy` firmware): found. LIV2 tried a test build with this change on real hardware.
 - Small machines from a floppy, PAL and NTSC, 68000 with 512 KB up: as much memory free as with 3.1, or a few KB more (an A600: up to 8 KB less).
