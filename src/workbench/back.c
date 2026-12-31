@@ -48,12 +48,13 @@ void w_refill(W)
         struct Dir *e; struct Ico *i; struct TextFont *f = wb->font; LONG p = pens(wb); w_fonts(wb);
         EACH(e, &wb->dirs) { EACH(i, &e->icons) w_measure(wb, i); if (f != wb->font || p != pens(wb)) w_cleanup(wb, e); else w_show(wb, e); }
     }
-    struct Dir *d; UBYTE which; Forbid(); which = wb->refill; wb->refill = 0; Permit(); if (which) EACH(d, &wb->dirs) if (which & 1 << kind(d)) w_draw(wb, d);
+    struct Dir *d; UBYTE which; Forbid(); which = wb->refill; wb->refill = 0; Permit(); if (which & 4) w_newlanguage(wb); if (which & 3) EACH(d, &wb->dirs) if (which & 1 << kind(d)) w_draw(wb, d);
 }
 /* -84 */
 LONG w_SetBack(register LONG which R(d0), register struct Back *b R(d1), BASE)
 {
-    struct FontMsg *m = (struct FontMsg *)b; struct Back *old; if ((ULONG)--which > 3 || (which > 1 && (!m || !m->font))) return 0;
+    struct FontMsg *m = (struct FontMsg *)b; struct Back *old; if (which == 5) { Forbid(); wb->refill |= 4; Permit(); w_wake(wb); return 0; }      /* the language: tests/deutsch.py */
+    if ((ULONG)--which > 3 || (which > 1 && (!m || !m->font))) return 0;
     ObtainSemaphore(&wb->fillsem); Forbid(); old = wb->fill[which]; wb->fill[which] = b;
     if (which < 2) { if (old || b) wb->refill |= 1 << which; } else { if (which == 2) { wb->nfront = m->front; wb->nback = m->back; wb->nmode = m->mode; } hold(wb, &wb->newfont[which - 2], m->font); }
     Permit(); ReleaseSemaphore(&wb->fillsem); if (old || b) w_wake(wb); return (LONG)old;

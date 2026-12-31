@@ -78,7 +78,7 @@ void w_apps(W, BOOL draw)
     ReleaseSemaphore(&wb->sem);
     if (draw) w_refill(wb);
     if (menu) {     /* a new strip; the old one shows the items' texts, so they go after it */
-        EACH(d, &wb->dirs) ClearMenuStrip(d->w); FreeMenus(wb->menu); wb->menu = NULL; w_strip(wb); if (wb->menu) EACH(d, &wb->dirs) SetMenuStrip(d->w, wb->menu); w_menustate(wb);
+        w_newstrip(wb);
     }
     ObtainSemaphore(&wb->sem);
     for (a = (struct App *)wb->apps.mlh_Head; (nx = (struct App *)a->n.mln_Succ); a = nx) if (a->gone && !a->ico && !a->shown) { Remove((struct Node *)a); FreeVec(a); }

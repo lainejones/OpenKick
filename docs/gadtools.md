@@ -30,6 +30,8 @@ intuition, graphics and utility.library 39, ours or 3.1's. Written from the RKM,
 - Palettes of 40x12 or 100x12 pixels with many colours are shared out differently, in both cases into fields nobody can hit. A bevel box of 4x2 lacks one pixel.
 - The bounds of the string gadget that belongs to a list are those of the gadget, not of the list.
 
+`GTLV_ShowSelected` takes an `INTEGER_KIND` gadget as well as a `STRING_KIND`: the font requester has its size there, and did not open in 1.0. `tests/gtshow.c`. Different: with nothing selected when the list is made, 3.1 empties the string gadget, ours leaves its text.
+
 ## Tests
 
 `python tests/gttest.py run TAG ROM LIBRARY [lores] [two]` runs `tests/gtcmp.c` in up to eight emulators (25 s) and keeps what it said in `out/gt/TAG.txt`; `diff TAG TAG [-v] [SCENE ...]` compares two of

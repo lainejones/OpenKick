@@ -98,7 +98,8 @@ PRESET = [
     ("ram-handler", ("A2000",), None, False, "down"),
     ("con-handler", ("A4000", "A1200", "A2000"), None, False, "up"),
     ("audio.device", ("A4000", "A2000"), None, False, "up"),
-    ("battclock.resource", ("A1200", "A2000"), None, False, "up"),
+    ("battclock.resource", ("A2000",), None, False, "up"),
+    ("ramlib", ("A1200",), None, False, "up"),
     ("misc.resource", ("A4000",), None, False, "down"),
     ("misc.resource", ("A1200",), None, False, "up"),
     ("cia.resource", ("A1200",), None, False, "up"),
@@ -111,8 +112,8 @@ PRESET = [
 PACK_TRIED = ("icon.library", "gadtools.library", "workbench.library", "okicon.library", "trackdisk.device")                                  # packed on a real machine
 PACK_BOOTED = ("graphics.lib", "layers.library", "console.device", "intuition.library")      # in an emulator only
 PACKED_INSIDE = ("scsi-4813.mod", "scsi-4813g.mod", "scsi-4813g0.mod")                  # made by packmod.py: a small loader and the packed driver
-# places in modules of ours that look like an address or a jump out of the module and were looked at: pictures, fonts, two halves of instructions
-SEEN = {"exec": 1, "graphics.lib": 6, "romboot": 12, "carddisk.device": 1}
+# places in modules of ours that look like an address or a jump out of the module and were looked at: pictures, fonts, two halves of instructions, tables of jumps
+SEEN = {"exec": 1, "graphics.lib": 6, "romboot": 12, "carddisk.device": 1, "shell": 1}
 
 SIZES = (512, 1024)
 FORMATS = {

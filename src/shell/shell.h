@@ -34,5 +34,8 @@ LONG k_same(const char *a, const char *b);
 LONG k_len(const char *s);
 char *k_copy(char *to, const char *from, LONG room);
 STACK void k_say(struct Base *b, const char *format, ...);
+const char *k_text(struct Base *b, LONG code);  /* dos.library's texts, in the user's language: src/dos/text.c has the numbers */
+STACK void k_told(struct Base *b, LONG code, ...);
+void k_line(struct Base *b, LONG code);
 STACK void k_shell(struct DosPacket *pkt, LONG first);
 STACK LONG k_command(LONG no, char *args);

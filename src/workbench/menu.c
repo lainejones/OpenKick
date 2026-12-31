@@ -15,6 +15,7 @@ static const struct Item strip[] = {
     TI(133), IT(135, 0, M_RESETWB) };
 
 BOOL w_menus(W) { return (wb->vi = GetVisualInfoA(wb->scr, NULL)) && w_strip(wb); }
+void w_newstrip(W) { struct Dir *d; EACH(d, &wb->dirs) ClearMenuStrip(d->w); FreeMenus(wb->menu); wb->menu = NULL; w_strip(wb); if (wb->menu) EACH(d, &wb->dirs) SetMenuStrip(d->w, wb->menu); w_menustate(wb); }
 /* the strip, with the programs' items at the end of Tools */
 BOOL w_strip(W)
 {

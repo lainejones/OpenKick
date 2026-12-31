@@ -60,21 +60,26 @@ void w_format(W, char **p, const char *f, const LONG *arg)
 /* what a text wants for its arguments; D and d are the same */
 static BOOL wants(const char *f, char *sig) { LONG at = 0, k; char c; for (k = 0; k < 9; k++) sig[k] = 0; while ((c = *f++)) if (c == '%') { if (!(c = conv(&f, &at))) return FALSE; if (c == '%') continue; if (at > 8) return FALSE; if (c == 'D') c = 'd'; if (sig[at] && sig[at] != c) return FALSE; sig[at++] = c; } return TRUE; }
 
-/* the language file, once at the start. A text whose arguments are not those of ours is not taken: a wrong file must not crash anything. Later versions mark the key of a gadget with _: that goes, as nothing here uses it */
+/* the language file, at the start and when IPrefs says that the language is another one (back.c). The texts before stay until the end: open windows of other processes show them. A text whose arguments are not those of ours is not taken: a wrong file must not crash anything. Later versions mark the key of a gadget with _: that goes, as nothing here uses it */
 void w_language(W)
 {
     const char *s, *o; LONG n, k; char a[9], b[9], *to; const char **t;
     struct Locale *l; if (!(wb->loc = OpenLibrary("locale.library", 38))) return;
     if ((l = OpenLocale(NULL))) { if (l->loc_GroupSeparator) { wb->sep = *l->loc_GroupSeparator; wb->nosep = !wb->sep; } CloseLocale(l); }
-    if ((wb->cat = OpenCatalogA(NULL, "sys/workbench.catalog", T(OC_BuiltInLanguage, (ULONG)"english"))) && (t = AllocVec((LAST + 1) * 4 + 8192, MEMF_PUBLIC))) {
-        to = (char *)(t + LAST + 1);
+    if ((wb->cat = OpenCatalogA(NULL, "sys/workbench.catalog", T(OC_BuiltInLanguage, (ULONG)"english"))) && (t = AllocVec((LAST + 2) * 4 + 8192, MEMF_PUBLIC))) {
+        to = (char *)(t + LAST + 2); t[LAST + 1] = (const char *)wb->texts;
         for (n = 0; n <= LAST; n++) {
             o = own(n); s = GetCatalogStr(wb->cat, n, (char *)o); t[n] = o; if (s == o || (!*o && (n < 72 || n > 152 || !s[0] || s[1]))) continue;      /* a menu key that ours has not */
             wants(o, a); if (!wants(s, b)) continue; for (k = 0; k < 9; k++) if (a[k] != b[k]) break; if (k < 9) continue;
-            for (k = 0; s[k]; k++) ; if (to + k + 1 > (char *)(t + LAST + 1) + 8192) continue;
+            for (k = 0; s[k]; k++) ; if (to + k + 1 > (char *)(t + LAST + 2) + 8192) continue;
             t[n] = to; for (; *s; s++) if (*s != '_' || n >= 70) *to++ = *s; *to++ = 0;
         }
-        wb->text = t;
+        wb->text = wb->texts = t;
     }
 }
-void w_nolanguage(W) { const char **t = wb->text; wb->text = NULL; if (t) FreeVec(t); if (wb->loc) { CloseCatalog(wb->cat); wb->cat = NULL; CloseLibrary(wb->loc); wb->loc = NULL; } }
+void w_newlanguage(W)
+{
+    struct Dir *d; wb->text = NULL; wb->sep = wb->nosep = 0; if (wb->loc) { CloseCatalog(wb->cat); wb->cat = NULL; CloseLibrary(wb->loc); wb->loc = NULL; } w_language(wb);
+    w_newstrip(wb); EACH(d, &wb->dirs) { BPTR p = d->lock ? ParentDir(d->lock) : 0; w_title(wb, d, d->lock && !p); if (p) UnLock(p); SetWindowTitles(d->w, d->title, (char *)-1); w_show(wb, d); } w_memory(wb);
+}
+void w_nolanguage(W) { const char **t; wb->text = NULL; while ((t = wb->texts)) { wb->texts = (const char **)t[LAST + 1]; FreeVec(t); } if (wb->loc) { CloseCatalog(wb->cat); wb->cat = NULL; CloseLibrary(wb->loc); wb->loc = NULL; } }

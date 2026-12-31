@@ -2,6 +2,7 @@
 /* The Shell's built-in commands. Each is a segment in the resident list and stands alone: any Shell can start it, with RunCommand(). */
 #include "shell.h"
 #define P(...) k_say((struct Base *)b, __VA_ARGS__)
+#define SAID(code) k_line((struct Base *)b, code)
 #define FAULTED(rc) return PrintFault(IoErr(), NULL), (rc)
 
 struct Cmd {
@@ -101,7 +102,7 @@ static LONG endline(struct Cmd *b, LONG c) { while (c != '\n' && c != ENDSTREAMC
 static LONG scripted(struct Cmd *b)
 {
     if (b->cli && b->cli->cli_CurrentInput != b->cli->cli_StandardInput) return 1;
-    PutStr("Must be in a command file\n");
+    SAID(-143);
     return 0;
 }
 
@@ -120,7 +121,7 @@ static LONG skipif(struct Cmd *b, LONG orelse)
     else if (!w[0] || c == ENDSTREAMCH) deep = k_same(w, "endif") || (orelse && k_same(w, "else")) ? 0 : 99;
     SelectInput(old);
     if (deep != 99) return 0;
-    PutStr("Missing ELSE or ENDIF\n");
+    SAID(-144);
     return 10;
 }
 static LONG compare(struct Cmd *b, LONG *a)      /* NOT WARN ERROR FAIL first EQ GT GE VAL EXISTS */
@@ -199,7 +200,7 @@ static LONG cd(struct Cmd *b)
                 MatchEnd(a); FreeVec(a);
                 if (err == ERROR_NO_MORE_ENTRIES) err = n ? 0 : any ? ERROR_OBJECT_NOT_FOUND : ERROR_DIR_NOT_FOUND;
             }
-            if (n > 1) { PutStr("More than one directory matches\n"); ERR(0); goto out; }
+            if (n > 1) { SAID(-142); ERR(0); goto out; }
             if (n == 1 && !err) l = Lock(t, SHARED_LOCK);
         }
         if (!l) { if (err) SetIoErr(err); goto bad; }
@@ -264,7 +265,7 @@ static LONG path(struct Cmd *b)                  /* PATH ADD SHOW RESET REMOVE Q
     if (b->a[2] || !(b->a[0] || b->a[1] || b->a[3] || b->a[4])) {
         APTR win = b->me->pr_WindowPtr;
         if (b->a[5]) b->me->pr_WindowPtr = (APTR)-1;
-        PutStr("Current_directory\n");
+        SAID(-152);
         for (y = BADDR(b->cli->cli_CommandDir); y; y = BADDR(y->next)) if (NameFromLock(y->lock, t, 1024)) P("%s\n", t);
         PutStr("C:\n");
         b->me->pr_WindowPtr = win;
@@ -280,13 +281,12 @@ static LONG resident(struct Cmd *b)              /* NAME FILE REMOVE ADD REPLACE
     char *name = (char *)b->a[0], *file = (char *)b->a[1]; struct Segment *s; LONG uc = b->a[6] ? CMD_SYSTEM : 1;       /* nobody uses it: 1. FindSegment() does not find a 0 */ BPTR seg = 0, l;
     if (!name) {
         struct DosInfo *i = BADDR(((struct RootNode *)DOSBase->dl_Root)->rn_Info);
-        PutStr("NAME              USE COUNT\n\n");
+        k_told((struct Base *)b, -160, k_text((struct Base *)b, -159));
         for (s = BADDR(i->di_NetHand); s; s = BADDR(s->seg_Next)) {
             char t[80]; LONG u;
             Forbid(); u = s->seg_UC; k_copy(t, (char *)s->seg_Name + 1, s->seg_Name[0] < 79 ? s->seg_Name[0] + 1 : 80); Permit();
             if (u == CMD_SYSTEM && uc > 0) continue;
-            P("%-17s ", t);
-            if (u >= 0) P("%4ld\n", u - 1); else P("%s\n", u == CMD_INTERNAL ? "INTERNAL" : u == CMD_SYSTEM ? "SYSTEM" : "DISABLED");
+            if (u >= 0) P("%-17s %4ld\n", t, u - 1); else k_told((struct Base *)b, u == CMD_INTERNAL ? -157 : u == CMD_SYSTEM ? -156 : -158, t);
         }
         return 0;
     }
@@ -397,7 +397,7 @@ static LONG newshell(struct Cmd *b)
     }
     FreeVec(m); if (port) DeleteMsgPort(port);
     if (ok) { ERR(0); return 0; }
-    PrintFault(b->err, "NewShell"); PutStr("NewShell failed\n");
+    PrintFault(b->err, "NewShell"); SAID(-145);
     return 10;
 }
 
@@ -414,7 +414,7 @@ static LONG quit(struct Cmd *b)
 static LONG endcli(struct Cmd *b)
 {
     struct CommandLineInterface *c = b->cli; struct FileHandle *f; UBYTE *n; char t[128];
-    if (c->cli_Interactive) P("Process %ld ending", b->me->pr_TaskNum);
+    if (c->cli_Interactive) k_told((struct Base *)b, -149, b->me->pr_TaskNum);
     if (c->cli_CurrentInput != c->cli_StandardInput) {
         Close(c->cli_CurrentInput); c->cli_CurrentInput = c->cli_StandardInput;
         if ((n = BADDR(c->cli_CommandFile)) && *n) { k_copy(t, (char *)n + 1, *n < 127 ? *n + 1 : 128); DeleteFile(t); *n = 0; }
@@ -437,7 +437,7 @@ static LONG command(struct Cmd *b, LONG no)
     switch (no) {
     case C_WHY: {
         char t[100]; LONG e = cli->cli_Result2;
-        if (e && Fault(e, NULL, t, 100)) P("Last command failed because : %s\n", t); else PutStr("The last command did not set a return code\n");
+        if (e && Fault(e, NULL, t, 100)) P("%s: %s\n", k_text((struct Base *)b, -150), t); else SAID(-151);
         ERR(e); return 5; }
     case C_UNSETENV: return unset(b, LV_VAR, GVF_GLOBAL_ONLY);
     case C_UNSET: return unset(b, LV_VAR, GVF_LOCAL_ONLY);
@@ -448,10 +448,10 @@ static LONG command(struct Cmd *b, LONG no)
     case C_GETENV: return getvar(b, GVF_GLOBAL_ONLY);
     case C_GET: return getvar(b, GVF_LOCAL_ONLY);
     case C_STACK:
-        if (!a[0]) { P("Current stack size is %ld bytes\n", cli->cli_DefaultStack << 2); return 0; }
+        if (!a[0]) { k_told((struct Base *)b, -146, cli->cli_DefaultStack << 2); return 0; }
         n = *(LONG *)a[0];
-        if (n < 1600) { PutStr("Requested size too small\n"); return 10; }
-        if ((ULONG)n > AvailMem(MEMF_LARGEST)) { PutStr("Requested size too large\n"); return 10; }
+        if (n < 1600) { SAID(-148); return 10; }
+        if ((ULONG)n > AvailMem(MEMF_LARGEST)) { SAID(-147); return 10; }
         cli->cli_DefaultStack = n >> 2; return 0;
     case C_SKIP: return scripted(b) ? skip(b) : 10;
     case C_IF: if (!scripted(b)) return 10; return !compare(b, a) != !a[0] ? 0 : skipif(b, 1);
@@ -464,9 +464,9 @@ static LONG command(struct Cmd *b, LONG no)
     case C_NEWSHELL: return newshell(b);
     case C_FAULT: return fault(b);
     case C_FAILAT:
-        if (!a[0]) { P("Fail limit: %ld\n", cli->cli_FailLevel); return 0; }
+        if (!a[0]) { k_told((struct Base *)b, -154, cli->cli_FailLevel); return 0; }
         n = *(LONG *)a[0];
-        if (n < 1) { PutStr("Bad return code specified\n"); return 20; }
+        if (n < 1) { SAID(-153); return 20; }
         cli->cli_FailLevel = n; return 0;
     case C_ENDCLI: return endcli(b);
     case C_ECHO: return echo(b);
@@ -486,7 +486,7 @@ STACK LONG k_command(LONG no, char *args)
     if (TEMPLATE[no] && !(r = ReadArgs(TEMPLATE[no], x.a, NULL)) && no != C_WHY && no != C_ENDCLI) {
         x.err = IoErr(); PrintFault(x.err, NULL);
         rc = no == C_CD || no == C_FAILAT ? 20 : 10;
-        if (no == C_NEWSHELL) { PutStr("NewShell failed\n"); x.err = 0; }
+        if (no == C_NEWSHELL) { SAID(-145); x.err = 0; }
         if (no == C_FAULT) x.err = 0;
     } else rc = command(b, no);
     if (r) FreeArgs(r);

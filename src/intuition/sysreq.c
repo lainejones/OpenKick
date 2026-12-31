@@ -51,7 +51,7 @@ static struct sysr *room(struct IntBase *ib, LONG more) { struct sysr *q = Alloc
 /* the window that it is for says which screen, and which title if there is no other */
 static struct Window *finish(struct IntBase *ib, struct sysr *q, struct Window *ref, const char *title, struct IntuiText *body, struct IntuiText **labels, LONG n, ULONG idcmp, BOOL copy)
 {
-    struct Screen *s = ref ? ref->WScreen : i_LockPubScreen(NULL, ib); struct Window *w = NULL; if (!title) title = ref ? (const char *)ref->Title : "System Request"; if (s) w = open(ib, q, ref, s, title, body, labels, n, idcmp, copy); if (s && !ref) i_UnlockPubScreen(NULL, SCR(s), ib); if (!w) drop(ib, q); return w;
+    struct Screen *s = ref ? ref->WScreen : i_LockPubScreen(NULL, ib); struct Window *w = NULL; if (!title) title = ref ? (const char *)ref->Title : ib->sysreq; if (s) w = open(ib, q, ref, s, title, body, labels, n, idcmp, copy); if (s && !ref) i_UnlockPubScreen(NULL, SCR(s), ib); if (!w) drop(ib, q); return w;
 }
 
 /* ---- texts with arguments ---- */

@@ -12,7 +12,7 @@ struct Library *UtilityBase;
 #define X(n, o) extern void i_##n(void);
 CALLS
 #undef X
-struct ours { struct IntuitionBase pub; struct GfxBase *gfx; struct Library *utility; struct MinList classes; struct timeval dblclick;
+struct ours { struct IntuitionBase pub; struct GfxBase *gfx; struct Library *utility; struct timeval dblclick; const char *sysreq; struct MinList classes;
     struct Library *layers; struct SignalSemaphore lock; struct List pubs; struct PubScreenNode *defpub; ULONG monitor; UWORD pubmodes; struct Preferences prefs; Class *gadgets; void *in; struct Library *keymap; struct MsgPort *wbport; void *ptr; UBYTE running, pad; UBYTE set[256]; };     /* as in intuition.h */
 static struct IntuitionBase *rom, *ours;
 static void stop(void) { printf("a call that is not ours\n"); }

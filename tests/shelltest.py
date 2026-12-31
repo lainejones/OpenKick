@@ -6,6 +6,7 @@ shelltest.py show ROM GROUP            the answers of one ROM
 tests/shell/cases/GROUP.txt, each group in a machine of its own, all at the same time; tests/shell/shellcmp.c plays the console. MODEL="A1200 68EC020" or
 "A500Plus 68000" (the A2000's ROM): another machine. Differences that are intended are listed in tests/shell/intended.txt as 'GROUP: case name = reason'.
 Groups extra*: what 3.1 does not have; ours is compared with tests/shell/GROUP.expect (NEW=1 writes that file: read it before you believe it).
+GERMAN=DRAWER: a system with Locale/Catalogs/deutsch and Locale/Languages/deutsch.language; the Shells speak German then (IPrefs from the test disk).
 DOS=1: puts out/dospatch into the second one. REF=old: the reference's answers of the last run are good enough.
 
 Lines of a group: @case NAME, then @file NAME (the lines after it go into the file), @type NAME (shows a file), and one of these, with the lines
@@ -17,6 +18,7 @@ import concurrent.futures as cf
 import difflib
 import os
 import re
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +32,18 @@ Stack 20000
 Test:shellcmp Test:cases Test:out.txt Test:notes.txt
 Echo "*nend of" "the test" >>Test:out.txt
 """
+
+
+def german(sys_):
+    """the language files of a system that is there anyway, and locale.prefs for them"""
+    g = os.environ["GERMAN"]
+    if not os.path.exists(os.path.join(b.OUT, "de", "deutsch.prefs")):
+        import deutsch
+        deutsch.prefs()
+    for d in ("Locale/Catalogs/deutsch/Sys", "Locale/Languages"):
+        shutil.copytree(os.path.join(g, d), os.path.join(sys_, d), dirs_exist_ok=True)
+    os.makedirs(os.path.join(sys_, "Prefs/Env-Archive/Sys"), exist_ok=True)
+    shutil.copy(os.path.join(b.OUT, "de", "deutsch.prefs"), os.path.join(sys_, "Prefs/Env-Archive/Sys/locale.prefs"))
 
 
 def run(rom, group):
@@ -52,6 +66,8 @@ def run(rom, group):
     auto, dos = AUTORUN, []
     if os.environ.get("DOS") and rom == sys.argv[2]:        # our dos.library's calls in that ROM's dos.library
         auto, dos = "Test:dospatch >Test:patch.txt %s\n" % os.environ.get("PATCH", "") + AUTORUN, [os.path.join(b.OUT, "dospatch")]
+    if os.environ.get("GERMAN"):
+        auto, how["prepare"] = "Run >NIL: C:IPrefs\nWait 3\n" + auto, german
     t = b.boot(rom, name, auto, dos + [os.path.join(b.OUT, "shellcmp"), os.path.join(b.OUT, "shprobe"), os.path.join(extra, "cases")], 900,
                done=("out.txt", DONE), limit=int(os.environ.get("LIMIT", "45")), **how)
 

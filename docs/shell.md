@@ -3,6 +3,8 @@
 OpenKick's own command interpreter, in place of 3.1's `shell_40.2`: `src/shell/`, built as `out/shell.mod`, one 68000 build for every machine,
 `--swap shell=out/shell.mod`. The A4000, A2000 and A1200 ROMs hold the same original.
 
+The messages are dos.library's numbered texts (`k_text()`, codes from -100 down), so they come in the user's language; what 3.1 does not have, such as "did you mean", is in English.
+
 Written from the NDK headers, the autodocs, Commodore's article "Writing a UserShell" (Amiga Mail II-65), the AmigaDOS manual and tests against
 the original. The code of the original was not disassembled. Its first 80 bytes (ROMTag, segment words, the start of the first segment) were seen in
 a hex dump, because dos.library needs them to be there: how it finds the two segments cannot be tested from outside.

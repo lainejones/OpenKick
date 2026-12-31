@@ -640,7 +640,7 @@ LONG o_Fault(LONG code, STRPTR header, STRPTR buf, LONG size, struct DosLibrary 
         ULONG v = code < 0 ? -code : code;
         *q = 0; do { *--q = '0' + udiv(&v, 10); } while (v);
         if (code < 0) *--q = '-';
-        piece[n++] = "Error "; piece[n++] = q;
+        piece[n++] = systext(-117, dos); if (!piece[n - 1]) n--; piece[n++] = q;
     }
     if (size > 0) *b = 0;
     for (i = 0; i < n && room > 0; i++) {

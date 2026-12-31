@@ -53,6 +53,6 @@ struct Preferences *i_SetPrefs(register const struct Preferences *p R(a0), regis
 }
 void i_screens(IB)
 { ib->deflt = ib->gfx->DefaultFont;
-    struct View *v = &ib->pub.ViewLord; struct ExtendedNode *e; InitSemaphore(&ib->lock); ib->pubs.lh_Head = (struct Node *)&ib->pubs.lh_Tail; ib->pubs.lh_Tail = NULL; ib->pubs.lh_TailPred = (struct Node *)&ib->pubs.lh_Head; ib->pub.FirstScreen = ib->pub.ActiveScreen = NULL; ib->pub.ActiveWindow = NULL; i_GetDefPrefs(&ib->prefs, sizeof(ib->prefs), ib); ib->dblclick = *(struct timeval *)&ib->prefs.DoubleClick;
+    struct View *v = &ib->pub.ViewLord; struct ExtendedNode *e; ib->sysreq = "System Request"; InitSemaphore(&ib->lock); ib->pubs.lh_Head = (struct Node *)&ib->pubs.lh_Tail; ib->pubs.lh_Tail = NULL; ib->pubs.lh_TailPred = (struct Node *)&ib->pubs.lh_Head; ib->pub.FirstScreen = ib->pub.ActiveScreen = NULL; ib->pub.ActiveWindow = NULL; i_GetDefPrefs(&ib->prefs, sizeof(ib->prefs), ib); ib->dblclick = *(struct timeval *)&ib->prefs.DoubleClick;
     i_settings(ib); InitView(v); v->Modes = EXTEND_VSTRUCT | SPRITES; v->DxOffset = ib->prefs.ViewInitX; v->DyOffset = ib->prefs.ViewInitY; if ((e = GfxNew(VIEW_EXTRA_TYPE))) GfxAssociate(v, e);
 }

@@ -16,6 +16,9 @@ Our replacement for 3.1's `fs 40.1` (24,480 bytes): `src/filesystem/`. Written f
 `ffs.mod` is the file; `ffsrom.mod`, for a ROM, has one more long word in front: `rt_Init` has to point at the word for the next segment (0). Our dos.library starts it without that word, 3.1's does not.
 
 
+**No `-msmall-code` for this module:** it is longer than 32 KB. For a call that is too far amiga-gcc's linker makes a stub, and for a `static` function the stub goes to the start of the object file instead: `held()` became
+a copy routine, address 4 was overwritten and the machine hung as soon as files were deleted. `tools/cc.sh` now stops the build then; `tests/radfill.py` shows it.
+
 ## Long names: `DOS\6` and `DOS\7`
 
 3.2's disks with long names, OFS and FFS. The layout was read from disks that 3.2's file system made. The root block is as always; in all other headers:

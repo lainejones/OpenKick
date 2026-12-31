@@ -214,6 +214,8 @@ A gadget in the window's border gets its picture in the state `IDS_INACTIVENORMA
 
 Found with a large ready-made system (Picasso96, FullPalette, NewIcons, ToolsDaemon), by watching 3.1 from outside:
 
+- **`IntuitionBase` at `$60`** is the title of the system's requesters, "System Request". `locale.library` writes the text of the user's language there without asking anybody. Ours had the list of classes
+  in that place up to 1.0: with a language chosen, `picture.datatype` and others found no class. `tests/deutsch.py`.
 - `IntuitionBase` is 3150 bytes long, as in 3.1. From `$564` on lie the bases of exec, graphics, layers, utility and keymap, and a patch for `LockIBase` counts in the word at `$b3a`. `tests/ibpriv.c`.
 - `WFLG_WBENCHWINDOW` can be set by whoever opens a window, and such a window is no visitor of the screen. ToolsDaemon and NewIcons look for it. `tests/winflags.c`, `tests/wbwin.c`.
 - The Workbench screen has a font description of its own. A font from Prefs counts for the next screen, not for the requesters on the open one.

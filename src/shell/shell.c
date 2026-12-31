@@ -46,6 +46,25 @@ LONG k_same(const char *a, const char *b)
 }
 STACK void k_say(struct Base *b, const char *format, ...) { __builtin_va_list a; __builtin_va_start(a, format); VPrintf(format, (LONG *)a); __builtin_va_end(a); }
 #define say(...) k_say((struct Base *)b, __VA_ARGS__)
+const char *k_text(struct Base *b, LONG code)
+{
+    register LONG d1 __asm("d1") = code; register struct DosLibrary *a6 __asm("a6") = b->dos; register const char *d0 __asm("d0");
+    __asm volatile("jsr a6@(-978:W)" : "=r"(d0), "+r"(d1) : "r"(a6) : "a0", "a1", "cc", "memory");
+    return d0 ? d0 : "";
+}
+#define text(code) k_text((struct Base *)b, code)
+void k_line(struct Base *b, LONG code) { k_say(b, "%s\n", k_text(b, code)); }
+/* a text with places to fill in: %N is a number, %TH a name in 17 columns */
+STACK void k_told(struct Base *b, LONG code, ...)
+{
+    char t[120], *q = t; const char *p = k_text(b, code), *w; __builtin_va_list a;
+    while (*p && q < t + 114) {
+        w = p[0] != '%' ? 0 : p[1] == 'N' ? "%ld" : p[1] == 'T' && p[2] == 'H' ? "%-17s" : 0;
+        if (w) { p += p[1] == 'N' ? 2 : 3; while (*w) *q++ = *w++; } else *q++ = *p++;
+    }
+    *q = 0;
+    __builtin_va_start(a, code); VPrintf(t, (LONG *)a); __builtin_va_end(a);
+}
 
 static char *digits(char *to, LONG n)
 {
@@ -415,8 +434,8 @@ static LONG run(struct Shell *b, char *name, char *args, LONG quoted)
             goto toolong; if (echo) say("%s %s", name, b->work); k_copy(name, how == REXX ? "RX" : "Execute", NAME); return run(b, name, b->work, 0); }
         if (how == BAD) {
             err = IoErr(); loaded(b); if (echo) say("%s ", name);
-            if (err == ERROR_NO_FREE_STORE) say("%s: not enough memory available\n", name);
-            else if (err == ERROR_FILE_NOT_OBJECT || err == ERROR_OBJECT_WRONG_TYPE || !err) { say("%s: file is not executable\n", name); if (b->fib.fib_Protection & FIBF_EXECUTE && hints(b)) say("-> its E bit is off\n"); err = ERROR_FILE_NOT_OBJECT; }
+            if (err == ERROR_NO_FREE_STORE) PrintFault(err, name);
+            else if (err == ERROR_FILE_NOT_OBJECT || err == ERROR_OBJECT_WRONG_TYPE || !err) { PrintFault(ERROR_FILE_NOT_OBJECT, name); if (b->fib.fib_Protection & FIBF_EXECUTE && hints(b)) say("-> its E bit is off\n"); err = ERROR_FILE_NOT_OBJECT; }
             else PrintFault(err, name);
             SetIoErr(err); return 10;
         }
@@ -426,7 +445,7 @@ static LONG run(struct Shell *b, char *name, char *args, LONG quoted)
             if (*args == ' ') args++;
             seg = resident(b, name);
         }
-        if (!seg) { loaded(b); if (echo) say("%s ", name); say("%s: Unknown command\n", name); if (b->cli->cli_Interactive) suggest(b, name); SetIoErr(ERROR_OBJECT_NOT_FOUND); return 10; }
+        if (!seg) { loaded(b); if (echo) say("%s ", name); say("%s: %s\n", name, text(-121)); if (b->cli->cli_Interactive) suggest(b, name); SetIoErr(ERROR_OBJECT_NOT_FOUND); return 10; }
     }
     if (echo) say("%s %s", name, args);
     loaded(b);
@@ -447,7 +466,7 @@ static LONG run(struct Shell *b, char *name, char *args, LONG quoted)
         rc = SystemTagList(b->line, tags); err = IoErr();
     } else { rc = RunCommand(seg, cli->cli_DefaultStack << 2, args, k_len(args)); err = IoErr(); }
     } else {
-        err = IoErr(); say("%s: unable to open redirection file\n", name);
+        err = IoErr(); say("%s: %s\n", name, text(-118));
         if (err && hints(b)) { say("-> "); PrintFault(err, *b->from && !b->in ? b->from : b->to); }
         rc = 10; err = 0;
     }
@@ -458,7 +477,7 @@ static LONG run(struct Shell *b, char *name, char *args, LONG quoted)
     cli->cli_Module = 0;
     if (b->me->pr_HomeDir) { UnLock(b->me->pr_HomeDir); b->me->pr_HomeDir = 0; }
     if (b->res) { Forbid(); if (b->res->seg_UC > 1) b->res->seg_UC--; Permit(); }
-    if (rc == -1) { say(err == ERROR_NO_FREE_STORE ? "%s: not enough memory available\n" : "%s: Unknown command\n", name); rc = 10; }
+    if (rc == -1) { say("%s: %s\n", name, text(err == ERROR_NO_FREE_STORE ? err : -121)); rc = 10; }
     SetIoErr(rc ? err : 0);
     return rc;
 toolong:
@@ -469,7 +488,7 @@ static LONG failed(struct Shell *b)
 {
     LONG rc = b->cli->cli_ReturnCode;
     if (rc < b->cli->cli_FailLevel || b->cli->cli_Interactive || b->hold) return 0;
-    say("%s failed returncode %ld\n", b->name, rc); whichline(b);
+    k_told((struct Base *)b, -161, b->name, rc); whichline(b);
     return 1;
 }
 
@@ -478,7 +497,7 @@ static LONG doline(struct Shell *b)
 {
     LONG kind, i, rc, err, quoted, aliased; char *rest = b->line, *p, *text; struct LocalVar *a; LONG blank = 1;
     kind = item(b, b->name, &rest);
-    if (kind == ITEM_ERROR) { say("Error in command name\n"); return 1; }
+    if (kind == ITEM_ERROR) { k_line((struct Base *)b, -122); return 1; }
     if (kind != ITEM_UNQUOTED && kind != ITEM_QUOTED && kind != ITEM_EQUAL) return 0;
     if (kind == ITEM_EQUAL) { b->name[0] = '='; b->name[1] = 0; }
     quoted = kind == ITEM_QUOTED;
@@ -726,7 +745,7 @@ start:
         if (SYSTEM) break;
     }
     if (b->ed.mem) { b->ed.end = 1; ((LONG STACK (*)(struct EditCall *))b->editor)(&b->ed); }
-    if (cli->cli_Interactive && !cli->cli_Background) say("Process %ld ending", me->pr_TaskNum);
+    if (cli->cli_Interactive && !cli->cli_Background) k_told((struct Base *)b, -149, me->pr_TaskNum);
     Flush(Output());
     if (b->fn >= 0) {
         if (cli->cli_StandardOutput) Close(cli->cli_StandardOutput);

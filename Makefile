@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 # OpenKick - build under WSL with amiga-gcc in the PATH: make
-CC = m68k-amigaos-gcc
+CC = sh tools/cc.sh
 MODFLAGS = -Os -fomit-frame-pointer -fno-auto-inc-dec -ffreestanding -fno-builtin -Wall -Wno-pointer-sign -nostdlib -s -Iout/inc
 CLIFLAGS = -O2 -Wno-format -noixemul -Wall -Wno-pointer-sign -fomit-frame-pointer -s
 
@@ -55,7 +55,7 @@ OKICON = src/okicon/entry.S src/okicon/okicon.c src/okicon/decode.c src/okicon/e
 out/okicon.library: $(OKICON) src/okicon/decode.h src/icon/extra.h
 	$(CC) $(MODFLAGS) -fno-strict-aliasing -Wno-misleading-indentation -fno-ivopts -m68000 -o $@ $(OKICON)
 out/icon.raw: $(ICON) src/icon/extra.h
-	$(CC) $(MODFLAGS) -fno-strict-aliasing -m68000 -o $@ $(ICON)
+	$(CC) $(MODFLAGS) -msmall-code -fno-strict-aliasing -m68000 -o $@ $(ICON)
 
 TIME = src/timer/entry.S src/timer/timer.c src/timer/end.S
 out/timer.raw: $(TIME)
@@ -96,7 +96,7 @@ WBL = $(addprefix src/workbench/,entry.S start.c icons.c window.c menu.c ask.c l
 # constant tables go with the code: a ROM module is one hunk
 WBS = $(patsubst src/workbench/%.c,out/wb-%.s,$(filter %.c,$(WBL)))
 out/wb-%.s: src/workbench/%.c src/workbench/workbench.h
-	$(CC) $(GTFLAGS) -S -o $@.tmp $< && sed 's/^\t\.data$$/\t.text/' $@.tmp > $@
+	$(CC) $(GTFLAGS) -msmall-code -S -o $@.tmp $< && sed 's/^\t\.data$$/\t.text/' $@.tmp > $@
 out/workbench.library: $(WBS) src/workbench/entry.S src/workbench/end.S
 	$(CC) $(GTFLAGS) -o $@ src/workbench/entry.S $(WBS) src/workbench/end.S
 
@@ -106,7 +106,7 @@ out/iffparse.library: $(IFFP)
 
 LAYE = src/layers/entry.S src/layers/layers.c src/layers/end.S
 out/layers.raw: $(LAYE)
-	$(CC) $(MODFLAGS) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -o $@ $(LAYE)
+	$(CC) $(MODFLAGS) -msmall-code -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -o $@ $(LAYE)
 out/dragtime out/clickspy: CLIFLAGS += -fno-strict-aliasing
 out/laywin out/dragtime out/clickspy out/scrlook: out/%: tests/%.c
 	$(CC) $(CLIFLAGS) -Wno-misleading-indentation -Wno-parentheses -o $@ $<
