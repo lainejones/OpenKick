@@ -1,0 +1,35 @@
+@case scripts for ARexx
+@file RAM:rx1
+/* a script */
+ADDRESS COMMAND
+PARSE ARG a
+PARSE SOURCE k r n
+"Echo >RAM:rxo ""got: "a" of "k r n""""
+EXIT 5
+@con FROM NIL:
+Path SYS:Rexxc SYS:System ADD
+SYS:System/RexxMast >NIL:
+Protect RAM:rx1 +s
+FailAt 20
+RAM:rx1 one "two three"
+Echo "rc $RC"
+Type RAM:rxo
+Delete RAM:rxo QUIET
+CD RAM:
+rx1
+Echo "rc $RC"
+Type RAM:rxo
+rx1 >NIL: a b
+Type RAM:rxo
+Protect RAM:rx1 -s
+rx1
+Echo "rc $RC"
+CD SYS:
+MakeDir RAM:rxd
+Rename RAM:rx1 RAM:rxd/rx1
+Protect RAM:rxd/rx1 +s
+Path RAM:rxd ADD
+rx1 along the path
+Echo "rc $RC"
+Type RAM:rxo
+Delete RAM:rxd RAM:rxo ALL QUIET

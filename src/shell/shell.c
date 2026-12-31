@@ -264,7 +264,7 @@ static BPTR resident(struct Shell *b, const char *name)
     return seg;
 }
 
-enum { NOWHERE, PROGRAM, SCRIPT, BAD };
+enum { NOWHERE, PROGRAM, SCRIPT, REXX, BAD };
 /* name from the current directory, or from one with a ':' in front */
 static LONG disk(struct Shell *b, const char *name)
 {
@@ -272,10 +272,15 @@ static LONG disk(struct Shell *b, const char *name)
     if (!l) return r;
     if (Examine(l, &b->fib)) {
         if (b->fib.fib_DirEntryType > 0) b->isdir = 1;
-        else if (b->fib.fib_Protection & FIBF_SCRIPT) r = NameFromLock(l, b->file, NAME) ? SCRIPT : BAD;
-        else if (b->fib.fib_Protection & FIBF_EXECUTE) { r = BAD; SetIoErr(ERROR_FILE_NOT_OBJECT); }
-        else if ((b->cli->cli_Module = LoadSeg(name))) { b->me->pr_HomeDir = ParentDir(l); r = PROGRAM; }
-        else r = BAD;
+        else {
+            r = BAD;
+            if (b->fib.fib_Protection & FIBF_SCRIPT) {
+                BPTR f = NameFromLock(l, b->file, NAME) ? Open(b->file, MODE_OLDFILE) : 0;
+                if (f) { r = FGetC(f) == '/' && FGetC(f) == '*' ? REXX : SCRIPT; Close(f); }
+            }
+            else if (b->fib.fib_Protection & FIBF_EXECUTE) SetIoErr(ERROR_FILE_NOT_OBJECT);
+            else if ((b->cli->cli_Module = LoadSeg(name))) { b->me->pr_HomeDir = ParentDir(l); r = PROGRAM; }
+        }
     }
     if (r == BAD) { LONG e = IoErr(); UnLock(l); SetIoErr(e); } else UnLock(l);
     return r;
@@ -406,7 +411,8 @@ static LONG run(struct Shell *b, char *name, char *args, LONG quoted)
         b->isdir = here;
         if (how == NOWHERE && inc) seg = resident(b, name + 2);
         if (how == PROGRAM) seg = cli->cli_Module;
-        if (how == SCRIPT) { if (!before(b, b->file, args, special(b->file))) goto toolong; if (echo) say("%s %s", name, b->work); return run(b, k_copy(name, "Execute", NAME) - 7, b->work, 0); }
+        if (how == SCRIPT || how == REXX) { if (!before(b, how == REXX ? name : b->file, args, how == SCRIPT && special(b->file)))      /* a comment of ARexx at its start: RX gets the name as typed, as 3.1 does it */
+            goto toolong; if (echo) say("%s %s", name, b->work); k_copy(name, how == REXX ? "RX" : "Execute", NAME); return run(b, name, b->work, 0); }
         if (how == BAD) {
             err = IoErr(); loaded(b); if (echo) say("%s ", name);
             if (err == ERROR_NO_FREE_STORE) say("%s: not enough memory available\n", name);

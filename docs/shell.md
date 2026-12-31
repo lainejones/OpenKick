@@ -18,7 +18,8 @@ Every rule below was taken from 3.1 by typing lines into it (`tests/shell/cases/
 - **`$`**: letters and digits, `${any name}`, local then `ENV:`, up to the first line end; an unknown name stays as it is.
 - **Back-ticks**: one pair a line, through a file in `T:`; when the command inside fails the line is not run.
 - **`+`** at the end of a line joins the next one.
-- **Where a command is looked for**: resident list, current directory, path, `C:`; then, if it is a directory, `CD` to it. The script bit runs `Execute`.
+- **Where a command is looked for**: resident list, current directory, path, `C:`; then, if it is a directory, `CD` to it. The script bit runs `Execute`,
+  or `RX` if the file starts with `/*` (ARexx).
 - **Results**: `$RC`, `$Result2`, `Why`; `FailAt`; `NAME failed returncode N` only where nobody is typing.
 - **Break**: Ctrl-D ends a script.
 - **The built-in commands** (31 names) are entries of the resident list, so `Resident NAME REMOVE` and other Shells find them as before.
@@ -96,7 +97,7 @@ delete character. After the last column of a row it writes a blank and a return,
 - Real A4000 (68060): `python tests/shella4k.py x-ok` runs the 132 cases there and compares with the emulator: 15 differ, all because of the machine
   (process numbers, memory, files in `ENV:`, no resident `Execute`, RAM:'s second results). `python tests/edita4k.py`: editing, history, Tab and programs that ask, right. `shleak`, both lists: no memory lost. The cases need a scratch current directory: some write files into it.
 - A redirection that fails without an error number (PFS3, `>:::`) gave an empty `-> `; fixed.
-- `python tests/shelltest.py 3.1.rom OURS.rom` (126 cases against 3.1, and 6 of the extras against `tests/shell/extra1.expect`): on 68030, 68EC020 and 68000 no difference but
+- `python tests/shelltest.py 3.1.rom OURS.rom` (127 cases against 3.1, and 6 of the extras against `tests/shell/extra1.expect`): on 68030, 68EC020 and 68000 no difference but
   the 12 below. Each machine needs its own 3.1 ROM as the first one. `REF=old` keeps 3.1's answers of the last run.
 - `python tests/edittest.py ROM`: keys and mouse in a real window: editing, history and its file, Tab, programs that ask, paste, close gadget, memory. All right on the three
   CPUs. The close case counts only if the Shell has ended (it writes the history file then).
