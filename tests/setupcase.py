@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """setupcase.py [NAME ...] - what DiskSetup PREPARE must refuse, and drives beyond 4 GB behind tests/bigdrive.c. See the functions; docs/disksetup.md has the results."""
+import concurrent.futures as cf
 import os
 import random
 import re
@@ -270,7 +271,34 @@ def startfloppy():
     return bad, re.findall(r"SYS +(.*)", get("assign.txt"))
 
 
-CASES = {"inuse": inuse, "held": held, "grown": grown, "workbench": workbench, "again": again, "wrong": wrong, "startdisk": startdisk, "startfloppy": startfloppy}
+def length():
+    """drives whose driver's name has a wrong length in front of it (tests/devname.c), as one board's ROM makes them: PREPARE must still see that the drive is in use, and not write a byte"""
+    bad, img = [], new("length")
+    boot("length0", img, ds("a", P + "FORCE") + "Copy SYS: DH0: ALL CLONE QUIET\n")
+
+    def one(k):
+        i, n = k
+        x = "%s.%d%d" % (img, i, n)
+        shutil.copy(img, x)
+        name = [os.path.join(b.OUT, "devname")]
+        if i:
+            t, get = boot("length-run%d" % n, x, "Test:devname %d DH0 DH1\n" % n + ds("a", P + "FORCE"), files=name, more=[("bootpri = 6", "bootpri = -127")])
+            need(bad, get, "a", "The running system", "Nothing was written", "\nrc 10")
+        else:
+            t, get = boot("length-open%d" % n, x, "Test:devname %d DH0 DH1\nAssign X: DH1:\n" % n + ds("a", P + "FORCE") + "Assign X: REMOVE\nCD DH1:\n" + ds("c", P + "FORCE") + "CD SYS:\n", files=name)
+            need(bad, get, "a", "X: is assigned to a drawer on DH1:", "Nothing was written", "\nrc 10")
+            need(bad, get, "c", "Files or drawers of DH1: are open", "\nrc 10")
+        p, q = s.table(x), s.table(img)
+        if p != q or not i and s.crc(x, 0, q["DH0"][0]) != s.crc(img, 0, q["DH0"][0]):
+            bad.append("length %d%s: the drive was written to" % (n, ", the system runs from it" if i else ""))
+        os.remove(x)
+    with cf.ThreadPoolExecutor(3) as ex:
+        list(ex.map(one, [(i, n) for i in (0, 1) for n in (9, 0, 200)]))
+    os.remove(img)
+    return bad, []
+
+
+CASES = {"inuse": inuse, "held": held, "grown": grown, "workbench": workbench, "again": again, "wrong": wrong, "startdisk": startdisk, "startfloppy": startfloppy, "length": length}
 CASES.update(("%s-%s" % (h, k.lower()), lambda h=h, k=k: big(h, k)) for h in ("nsd", "td64", "both", "none") for k in ("FFS", "PFS3"))
 
 
