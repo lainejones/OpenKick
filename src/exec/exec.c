@@ -503,21 +503,27 @@ void c_initcode(R(ULONG, class, d0), R(ULONG, version, d1), S)
 	}
 }
 
-ULONG c_sumkickdata(S)		/* the MemLists as they are, with their links, and the resident pointers, without the links. After a reset the lists may be damaged: 3.1 and we both
-				   write into the lowest chip memory before this. An odd link would stop a 68000 for good, a ring any processor: then the sum is one that cannot be right */
+/* is memory there, or, if rom, the ROM? */
+static BOOL behind(struct ExecBase *SysBase, const void *p, BOOL rom) { return TypeOfMem((APTR)p) || (rom && (ULONG)p >= 0xE00000 && (ULONG)p < 0x1000000); }
+/* the MemLists as they are, with their links, and the resident pointers, without the links. After a reset the lists may be damaged: 3.1 and we both write into the lowest chip memory before
+ * this. An odd link would stop a 68000 for good, a ring any processor, and one to nowhere an A3000 or A4000 (Gary reports it): then the sum is one that cannot be right. reset: all links are
+ * looked at that way; a program may ask about memory that is on no list */
+static ULONG kicksum(struct ExecBase *SysBase, BOOL reset)
 {
 	ULONG sum = ~0UL, *t = SysBase->KickTagPtr, *l; struct MemList *m; UWORD i, left = 0xffff;
 	for (m = SysBase->KickMemPtr; m; m = (struct MemList *)m->ml_Node.ln_Succ) {
-		if ((ULONG)m & 1 || !--left) goto bad;
+		if ((ULONG)m & 1 || !--left || (reset && (!behind(SysBase, m, FALSE) || !behind(SysBase, (UBYTE *)m + 15, FALSE) || !behind(SysBase, (UBYTE *)&m->ml_ME[m->ml_NumEntries] - 1, FALSE)))) goto bad;
 		for (l = (ULONG *)m, i = 4 + 2 * m->ml_NumEntries; i; i--) sum += *l++;
 	}
-	if (t) {
-		if ((ULONG)t & 1) goto bad;
-		while (*t) { if (!--left) goto bad; if (*t & 0x80000000) { t = (ULONG *)(*t & 0x7FFFFFFF); if ((ULONG)t & 1) goto bad; } else sum += *t++; }
+	if (t) for (;;) {
+		if ((ULONG)t & 1 || !--left || (reset && !behind(SysBase, t, TRUE))) goto bad;
+		if (!*t) break;
+		if (*t & 0x80000000) t = (ULONG *)(*t & 0x7FFFFFFF); else sum += *t++;
 	}
 	return sum;
 bad:	return ~(ULONG)SysBase->KickCheckSum;
 }
+ULONG c_sumkickdata(S) { return kicksum(SysBase, FALSE); }
 
 /* ---- tasks and signals */
 
@@ -1150,7 +1156,7 @@ APTR x_init(void)
 
 	for (mh = (struct MemHeader *)SysBase->MemList.lh_Head; mh->mh_Node.ln_Succ; mh = (struct MemHeader *)mh->mh_Node.ln_Succ) mh->mh_Attributes |= MEMF_KICK;	/* this memory is there again when KickMemPtr is looked at */
 	if (SysBase->KickMemPtr || SysBase->KickTagPtr) {	/* programs that want to survive: their memory first */
-		BOOL ok = SumKickData() == (ULONG)SysBase->KickCheckSum;
+		BOOL ok = kicksum(SysBase, TRUE) == (ULONG)SysBase->KickCheckSum;
 		for (ml = SysBase->KickMemPtr; ok && ml; ml = (struct MemList *)ml->ml_Node.ln_Succ)
 			for (i = 0; ok && i < ml->ml_NumEntries; i++) ok = AllocAbs(ml->ml_ME[i].me_Length, ml->ml_ME[i].me_Addr) != NULL;
 		if (!ok) SysBase->KickMemPtr = SysBase->KickTagPtr = SysBase->KickCheckSum = NULL;
