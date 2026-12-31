@@ -119,7 +119,7 @@ out/gfx_own.o out/gfx_lock.o out/gfx_blitfast.o out/gfx_textfast.o out/gfx_pixel
 	$(CC) -m68000 -c -o $@ $<
 out/gfx_%.o: src/graphics/%.c src/graphics/graphics.h src/graphics/walk.h
 	$(CC) $(MODFLAGS) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -c -o $@ $<
-out/blitown out/linemap out/textmap out/pixmap out/gelmap out/colmap out/viewmap out/modemap out/monmap out/modecall out/modespy out/loadmap out/sprmap out/vsmap: out/%: tests/%.c tests/fonts.h
+out/blitown out/drawprobe out/linemap out/textmap out/pixmap out/gelmap out/colmap out/viewmap out/modemap out/monmap out/modecall out/modespy out/loadmap out/sprmap out/vsmap: out/%: tests/%.c tests/fonts.h
 	$(CC) $(CLIFLAGS) -fno-auto-inc-dec -Wno-misleading-indentation -o $@ $<
 out/gfxcmp out/blitcmp out/linecmp out/textcmp out/pixcmp out/gelcmp out/colcmp out/viewcmp out/loadcmp out/sprcmp out/vscmp out/modecmp out/dbcmp out/moncmp out/startcmp out/gfxbench: out/%: tests/%.c tests/gfxcopy.h tests/gfxworld.h tests/fonts.h src/graphics/calls.h $(GFXO)
 	$(CC) $(CLIFLAGS) -fno-auto-inc-dec -Wno-misleading-indentation -Wno-parentheses -Wno-format -Wno-overflow -o $@ $< $(GFXO)

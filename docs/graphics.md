@@ -35,6 +35,7 @@ tested beside 3.1's (`tests/gfxcmp.c`) and patched into a running 3.1 (`tests/gf
 - `BltPattern` with a mask, `BltMaskBitMapRastPort` and `ScrollRaster` never write outside the layer or super bitmap; 3.1 does (into the next window, in front of a super bitmap).
 - `BltPattern` with a mask in a smart refresh window that is partly hidden: 3.1 leaves out some words at the edges of the hidden parts, ours does not.
 - `ScrollRaster` further than the rectangle: 3.1 clears past it, ours only inside. Just as far as it is large: 3.1 adds a stray pixel to what must be drawn again, ours does not.
+- `ScrollRaster` in a simple refresh layer with a rectangle that begins outside it, above or to the left: 3.1 adds what came from there to the damage, ours does not. The picture is the same.
 - `BltMaskBitMapRastPort` from an interleaved bitmap stays as in 3.1: the mask has the source's `BytesPerRow`. The autodoc for 3.2 calls that a bug, but we say that we are version 40, and programs build their mask for that.
 - With too little memory for its list, a copy between two windows cut into more than six pieces leaves pieces out.
 
@@ -44,6 +45,8 @@ tested beside 3.1's (`tests/gfxcmp.c`) and patched into a running 3.1 (`tests/gf
   waiting task gets its turn. `Flags`: 2 the queue has the blitter, 0x80 it waits for the beam. The four calls keep d0, d1, a0, a1. `QBSBlit` limits `beamsync` to the last line; that line is timed by CIA B's alarm.
 - The CIA resource has a copy of the handler's address: a new one in `GfxBase->timsrv` alone is never called.
 - Who calls whom (for programs that patch): `RectFill` `BltPattern`; `EraseRect`, `ClipBlit`, `BltBitMapRastPort`, `ScrollRaster`, `BltMaskBitMapRastPort` (three times) `BltBitMap`.
+- `BltMaskBitMapRastPort` goes by all of the minterm: bits 7 and 6 say what comes inside the mask, bits 5 and 4 what comes outside; 0 the source inverted, 1 the background inverted, 2 the background, 3 the source.
+  So `$E0` is the usual one. It is three `BltBitMap`: `$90`, the minterm with the mask as the source, `$90`. Ours does `$E0` in one blit for each plane, the others as 3.1 (all 256 values compared with `tests/drawprobe.c`).
 - `BltBitMap` with minterm 0 clears all planes of an interleaved bitmap, also when the source has fewer. The result counts blits: 1 for an interleaved pair with mask 0xff.
 - `BltPattern`: the mask's first bit belongs to the left edge. If the mask's rows are just as wide as the words that the rectangle touches, exactly the rectangle is drawn (found with part 3: `AreaEnd` calls it so). Else, if a visible part has the whole width, only whole words are drawn, as many as lie between the words of both edges.
 - `ScrollRasterBF` calls the hook for each strip that became free, but not in super bitmap layers: they are cleared.
@@ -52,7 +55,6 @@ tested beside 3.1's (`tests/gfxcmp.c`) and patched into a running 3.1 (`tests/gf
 
 - A line that a layer cuts has the same pixels as when it is whole. 3.1 sometimes loses one at a cut, and with `ONE_DOT` it draws such lines wrongly.
 - `FRST_DOT` is cleared after each line. 3.1 leaves it set when a line was cut, and then draws the corner of a `COMPLEMENT` polygon twice.
-- `COMPLEMENT` with a line pattern: 3.1 also changes a corner where the pattern has a gap, ours does not.
 - `AreaMove` after an ellipse: 3.1 first adds a line to an old starting point and paints what that encloses, ours does not.
 - `AreaEnd` uses only as much of the `TmpRas` as there is, in several strips if need be; 3.1 writes behind one that is too small. A shape wider than all of it in bits is not filled, the result is -1. A shape is only worked out as far as the layer or bitmap reaches.
 - `Flood` never writes outside the picture, which 3.1 does sometimes, and it is right in super bitmap layers, where 3.1 paints everything. If the `TmpRas` is too small or memory is short, it returns FALSE.
@@ -60,7 +62,7 @@ tested beside 3.1's (`tests/gfxcmp.c`) and patched into a running 3.1 (`tests/gf
 ## Found out about 3.1's lines and shapes
 
 - `Draw`: the blitter's own rule from the starting point, never with the ends swapped: `e = 4 * min - 2 * max`; one step along the longer way each time, along the other one if `e >= 0`. The pattern goes on through a polygon:
-  the bit is `linpatcnt & 15`, afterwards `linpatcnt -= max(dx, dy)`, so the last pixel of a line and the first of the next one share a bit. Only with `COMPLEMENT` and without `JAM2` is the first pixel left out when `FRST_DOT` is clear.
+  the bit is `linpatcnt & 15`, afterwards `linpatcnt -= max(dx, dy)`, so the last pixel of a line and the first of the next one share a bit. Only with `COMPLEMENT` and without `JAM2`, and when `FRST_DOT` is clear, the first pixel is drawn once more, as if the pattern were set there: so it stays as it was, but changes where the pattern has a gap.
 - `DrawEllipse`: from the side to the top, of the three next points the one with the smallest `|b*b*x*x + a*a*y*y - a*a*b*b|`. No pattern, no change to position and counter. With `ONE_DOT` only the outermost pixel of each row, and none in
   the middle column.
 - `AreaInfo` flags: 0 start, 3 line, 2 level line, 0x83 and 2 the box of an ellipse; plus 4 if `AREAOUTLINE` was on when the point was added. An outline needs both: that bit, and the flag at `AreaEnd`. It ignores the line pattern.

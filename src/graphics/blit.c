@@ -228,16 +228,16 @@ static BOOL masked(struct GfxBase *GfxBase, const struct BitMap *s, UBYTE *mask,
         c->bltapt = mask; c->bltcpt = u; c->bltdpt = u; c->bltsize = size; }
     DisownBlitter(); return TRUE;
 }
-/* without room for a second source: xor, cut, xor */
+/* minterm: bits 7 and 6 say what comes inside the mask, 5 and 4 outside: 0 the source inverted, 1 the background inverted, 2 the background, 3 the source. Three blits, as in 3.1: equal, the minterm with the mask, equal */
 void g_BltMaskBitMapRastPort(register struct BitMap *x0 R(a0), register LONG x1 R(d0), register LONG x2 R(d1), register struct RastPort *x3 R(a1), register LONG x4 R(d2), register LONG x5 R(d3), register LONG x6 R(d4), register LONG x7 R(d5), register ULONG x8 R(d6), register UBYTE *xa R(a2), register struct GfxBase *x9 R(a6))
 {
-    struct GfxBase *GfxBase = x9; struct RastPort *rp = x3; struct BitMap *s = x0, m; WORD sx = x1, sy = x2, i, k, W, H; UBYTE term = x8; UBYTE *mask = xa; struct Walk w; struct Part p; static const UBYTE step[3] = { 0x60, 0x80, 0x60 };
+    struct GfxBase *GfxBase = x9; struct RastPort *rp = x3; struct BitMap *s = x0, m; WORD sx = x1, sy = x2, i, k, W, H; UBYTE term = x8; UBYTE *mask = xa; struct Walk w; struct Part p;
     w.all.MinX = x4; w.all.MinY = x5; if ((WORD)x6 <= 0 || (WORD)x7 <= 0) return; w.all.MaxX = (WORD)x4 + x6 - 1; w.all.MaxY = (WORD)x5 + x7 - 1; sx -= w.all.MinX; sy -= w.all.MinY;
     m = *s; m.pad = 0; for (i = 0; i < 8; i++) m.Planes[i] = mask;            /* with the source's BytesPerRow, all planes together if they are interleaved: up to 3.1 so, and programs allow for it */
     begin(&w, rp);
-    while (part(&w, rp, &p)) if (!(term & 0x40) || !masked(GfxBase, s, mask, &p, sx, sy, rp->Mask)) for (k = 0; k < 3; k++) {
+    while (part(&w, rp, &p)) if ((term & 0xf0) != 0xe0 || !masked(GfxBase, s, mask, &p, sx, sy, rp->Mask)) for (k = 0; k < 3; k++) {
         W = p.r.MaxX - p.r.MinX + 1; H = p.r.MaxY - p.r.MinY + 1;
-        BltBitMap(k == 1 ? &m : s, p.r.MinX + sx, p.r.MinY + sy, p.bm, p.r.MinX + p.x, p.r.MinY + p.y, W, H, k == 1 ? 0x20 : term & 0x40 ? step[k] : 0x90, rp->Mask, NULL);
+        BltBitMap(k == 1 ? &m : s, p.r.MinX + sx, p.r.MinY + sy, p.bm, p.r.MinX + p.x, p.r.MinY + p.y, W, H, k == 1 ? term : 0x90, rp->Mask, NULL);
     }
     end(&w);
 }

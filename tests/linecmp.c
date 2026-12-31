@@ -35,7 +35,8 @@ static void drawn(const struct RastPort *rp, int c, int cnt, int dotted)
 {
     int i, first = 1, D1 = (1 << D) - 1; const WORD *p = pts[0]; memcpy(want, old, sizeof(want)); cnt = 15;           /* Move */
     for (i = 1; i < c; i++, p += 2) { LONG x = p[0], y = p[1], dx = p[2] - x, dy = p[3] - y, sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy, max = ax > ay ? ax : ay, min = ax > ay ? ay : ax, e = 4 * min - 2 * max, k, row = 1; BOOL steep = ay > ax;
-        for (k = 0; k <= max; k++) { if (!(k == 0 && !first && (rp->DrawMode & 3) == 2) && row | !dotted && x >= 0 && y >= 0 && x < LW && y < LH && want[y][x] != 255) { int b = rp->LinePtrn >> (cnt - k & 15) & 1, q, v = want[y][x], w = 0; for (q = 0; q < D; q++) { int o = v >> q & 1; if (rp->Mask >> q & 1) o = rp->minterms[q] >> (4 + (b << 1 | o)) & 1; w |= o << q; } want[y][x] = w; }
+        if (!first && (rp->DrawMode & 3) == 2 && x >= 0 && y >= 0 && x < LW && y < LH && want[y][x] != 255) { int q, v = want[y][x]; for (q = 0; q < D; q++) if (rp->Mask >> q & 1) v = v & ~(1 << q) | (rp->minterms[q] >> (6 + (v >> q & 1)) & 1) << q; want[y][x] = v; }      /* the dot that two lines share: once more, as if the pattern were set */
+        for (k = 0; k <= max; k++) { if (row | !dotted && x >= 0 && y >= 0 && x < LW && y < LH && want[y][x] != 255) { int b = rp->LinePtrn >> (cnt - k & 15) & 1, q, v = want[y][x], w = 0; for (q = 0; q < D; q++) { int o = v >> q & 1; if (rp->Mask >> q & 1) o = rp->minterms[q] >> (4 + (b << 1 | o)) & 1; w |= o << q; } want[y][x] = w; }
             row = 0; if (e < 0) e += 4 * min; else { e += 4 * (min - max); if (steep) x += sx; else y += sy, row = 1; } if (steep) y += sy, row = 1; else x += sx; }
         cnt -= max; first = 0; }
     (void)D1;

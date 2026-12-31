@@ -68,14 +68,15 @@ static void within(struct GfxBase *GfxBase, const struct Line *l, const struct P
 }
 static void span(Rect *r, WORD x, WORD y, WORD X, WORD Y) { if (x < X) r->MinX = x, r->MaxX = X; else r->MinX = X, r->MaxX = x; if (y < Y) r->MinY = y, r->MaxY = Y; else r->MinY = Y, r->MaxY = y; }
 
-/* what g_Draw() in blitfast.S leaves: lines in several pieces, very long ones */
+static void dot(const struct Part *p, LONG x, LONG y, UBYTE todo, const UBYTE *t);
+/* what g_Draw() in blitfast.S leaves: lines in several pieces, very long ones, COMPLEMENT without the first dot. 3.1 leaves nothing out: it draws that dot once more, as if the pattern were set there, and then the whole line */
 void g_DrawAny(register struct RastPort *x0 R(a1), register LONG x1 R(d0), register LONG x2 R(d1), register struct GfxBase *x3 R(a6))
 {
-    struct GfxBase *GfxBase = x3; struct RastPort *rp = x0; WORD X = x1, Y = x2; struct Walk w; struct Part p; struct Line l; BOOL flat;
-    begin(&w, rp); setline(&l, rp->cp_x, rp->cp_y, X, Y); l.pat = rp->LinePtrn; l.cnt = rp->linpatcnt; l.dots = rp->Flags & ONE_DOT; l.first = (rp->DrawMode & (COMPLEMENT | JAM2)) == COMPLEMENT && !(rp->Flags & FRST_DOT);
-    span(&w.all, l.x, l.y, X, Y); flat = !l.min && !l.steep && !l.first && !l.dots && l.pat == 0xffff && l.max > 15;
+    struct GfxBase *GfxBase = x3; struct RastPort *rp = x0; WORD X = x1, Y = x2; struct Walk w; struct Part p; struct Line l; BOOL flat, again;
+    begin(&w, rp); setline(&l, rp->cp_x, rp->cp_y, X, Y); l.pat = rp->LinePtrn; l.cnt = rp->linpatcnt; l.dots = rp->Flags & ONE_DOT; again = (rp->DrawMode & (COMPLEMENT | JAM2)) == COMPLEMENT && !(rp->Flags & FRST_DOT);
+    span(&w.all, l.x, l.y, X, Y); flat = !l.min && !l.steep && !again && !l.dots && l.pat == 0xffff && l.max > 15;
     OwnBlitter();
-    while (part(&w, rp, &p)) if (!flat || !solid(GfxBase, &p, rp->Mask, rp->minterms)) within(GfxBase, &l, &p, rp->Mask, rp->minterms);
+    while (part(&w, rp, &p)) { if (again) { WAIT; dot(&p, l.x, l.y, rp->Mask, rp->minterms); } if (!flat || !solid(GfxBase, &p, rp->Mask, rp->minterms)) within(GfxBase, &l, &p, rp->Mask, rp->minterms); }
     DisownBlitter();
     rp->cp_x = X; rp->cp_y = Y; rp->linpatcnt -= l.max; rp->Flags &= ~FRST_DOT;
     end(&w);
