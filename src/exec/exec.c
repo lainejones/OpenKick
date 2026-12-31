@@ -503,12 +503,20 @@ void c_initcode(R(ULONG, class, d0), R(ULONG, version, d1), S)
 	}
 }
 
-ULONG c_sumkickdata(S)		/* the MemLists as they are, with their links, and the resident pointers, without the links */
+ULONG c_sumkickdata(S)		/* the MemLists as they are, with their links, and the resident pointers, without the links. After a reset the lists may be damaged: 3.1 and we both
+				   write into the lowest chip memory before this. An odd link would stop a 68000 for good, a ring any processor: then the sum is one that cannot be right */
 {
-	ULONG sum = ~0UL, *t = SysBase->KickTagPtr, *l; struct MemList *m; UWORD i;
-	for (m = SysBase->KickMemPtr; m; m = (struct MemList *)m->ml_Node.ln_Succ) for (l = (ULONG *)m, i = 4 + 2 * m->ml_NumEntries; i; i--) sum += *l++;
-	if (t) while (*t) { if (*t & 0x80000000) t = (ULONG *)(*t & 0x7FFFFFFF); else sum += *t++; }
+	ULONG sum = ~0UL, *t = SysBase->KickTagPtr, *l; struct MemList *m; UWORD i, left = 0xffff;
+	for (m = SysBase->KickMemPtr; m; m = (struct MemList *)m->ml_Node.ln_Succ) {
+		if ((ULONG)m & 1 || !--left) goto bad;
+		for (l = (ULONG *)m, i = 4 + 2 * m->ml_NumEntries; i; i--) sum += *l++;
+	}
+	if (t) {
+		if ((ULONG)t & 1) goto bad;
+		while (*t) { if (!--left) goto bad; if (*t & 0x80000000) { t = (ULONG *)(*t & 0x7FFFFFFF); if ((ULONG)t & 1) goto bad; } else sum += *t++; }
+	}
 	return sum;
+bad:	return ~(ULONG)SysBase->KickCheckSum;
 }
 
 /* ---- tasks and signals */
@@ -977,7 +985,8 @@ void c_alert(R(ULONG, num, d7), S)
 {
 	volatile UBYTE *led = (volatile UBYTE *)0xBFE001; ULONG task = (ULONG)THIS, n, k; UWORD sr;
 	if (!(num & AT_DeadEnd)) {
-		__asm volatile("lea 1f(%%pc),%%a5\n\tjsr -30(%%a6)\n\tbra.s 2f\n1:\tmove.w (%%sp),%0\n\trte\n2:" : "=&d"(sr) : "a"(SysBase) : "a5", "d0", "d1", "a0", "a1", "cc", "memory");
+		register struct ExecBase *a6 __asm("a6") = SysBase;	/* a5 kept by hand: it is the frame pointer here, and gcc does not put it back for a clobber list */
+		__asm volatile("move.l %%a5,-(%%sp)\n\tlea 1f(%%pc),%%a5\n\tjsr -30(%%a6)\n\tbra.s 2f\n1:\tmove.w (%%sp),%0\n\trte\n2:\tmove.l (%%sp)+,%%a5" : "=&d"(sr) : "a"(a6) : "d0", "d1", "a0", "a1", "cc", "memory");
 		if (!(sr & 0x2000) && THIS && FindName(&SysBase->LibList, "intuition.library")) { show(SysBase, num, task); return; }
 	}
 	for (k = 0; k < 6; k++) {

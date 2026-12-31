@@ -41,7 +41,7 @@ struct vname { struct MinNode n; struct MsgPort *dev; char name[40]; };
 static BOOL drive(W, struct DosList *l)
 {
     struct FileSysStartupMsg *f = BADDR(((struct DeviceNode *)l)->dn_Startup); UBYTE *b; UWORD n; if (!l->dol_Task || !there_(f)) return FALSE;
-    b = BADDR(f->fssm_Device); if (!there_(b)) return FALSE; n = b[0]; if (n && !b[n]) n--;      /* some count the 0 at the end */
+    b = BADDR(f->fssm_Device); if (!there_(b)) return FALSE; for (n = 0; n < 64 && b[n + 1]; n++);      /* up to the 0: some count that, too, and one board's ROM counts wrong */
     return n > 7 && n < 64 && !Strnicmp(b + n - 6, ".device", 7);       /* no console, no network */
 }
 static BOOL nodos(W, struct vname *v)

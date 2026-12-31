@@ -15,7 +15,7 @@ from a boot block and from the boot code of a board that does not exist (`tests/
 
 ## What it does
 
-- **romboot** starts the drivers in the ROMs of boards (`CDF_CONFIGME`, a valid DiagArea, its ROMTags with the board as the current binding), then puts DF0 to DF3 on
+- **romboot** starts the drivers in the ROMs of boards (`CDF_CONFIGME`, a valid DiagArea, its first ROMTag with the board as the current binding; only the first, as in 3.1: the CyberStorm Mk3 has a second one for after DOS), then puts DF0 to DF3 on
   expansion's list, priority 5, -10, -20, -30. In this order: with the same priority the hard disk is in front of the floppy.
 - **strap** goes through the list from the front. A node with a board: its `da_BootPoint` is called with the node at the head of the list and `EBF_SILENTSTART` set (without it the shell's window is
   open when Preferences want to reset the Workbench screen). A node without: boot blocks are read, "DOS" and the sum are looked at (the fourth letter may be anything), the block is called with the request in `a1`.

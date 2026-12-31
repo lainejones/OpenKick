@@ -1992,7 +1992,7 @@ static BOOL setup(struct G *g, BPTR startup)
     g->used = -1; g->err = ERROR_NO_FREE_STORE; g->payload = g->size;
     if (!(g->iport = CreateMsgPort()) || !(g->io = (struct IOExtTD *)CreateIORequest(g->iport, sizeof(struct IOExtTD))) || !(g->chg = (struct IOExtTD *)CreateIORequest(g->iport, sizeof(struct IOExtTD)))) return FALSE;
     if (morebufs(g, e->de_NumBuffers < 8 ? 8 : e->de_NumBuffers) < 8) return FALSE;
-    s = BADDR(g->fssm->fssm_Device); for (i = 0; i < *s && i < 63; i++) name[i] = s[i + 1]; name[i] = 0;
+    s = BADDR(g->fssm->fssm_Device); for (i = 0; i < 63 && s[i + 1]; i++) name[i] = s[i + 1]; name[i] = 0;       /* up to the 0, as in 3.1: the ROM of the Blizzard 1230-II's SCSI kit counts wrong */
     g->err = ERROR_DEVICE_NOT_MOUNTED;
     if (OpenDevice(name, g->fssm->fssm_Unit, (struct IORequest *)g->io, g->fssm->fssm_Flags)) return FALSE;
     sig = AllocSignal(-1);

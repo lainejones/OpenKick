@@ -30,6 +30,12 @@ or written. DD and HD disks; needs our `disk.resource` or 3.1's.
 | disk taken out while the motor runs | motor stays on | motor off |
 | `lib_IdString` | none | there |
 
+## No drive
+
+disk.resource always says that DF0: is there, as in 3.1: the drive inside an Amiga need not say what it is. In an Amiga without one 3.1's trackdisk.device sees a disk that nobody can read, and the Workbench shows
+`DF0:????`. Ours moves the heads to track 0 first; if they never get there, DF0: is a drive without a disk. 3.2 has no DF0: at all then, but `AddBuffers DF0:` in 3.1's Startup-Sequence would ask for it.
+`tests/nodrive.c` shows what each says.
+
 ## Tests
 
 - `python tests/tdtest.py all 3.1.rom OURS.rom` (`tests/tdcmp.c`, Copperline; `OUT_AT=20`): 22 groups, from `node` (what the unit looks like) to raw access, damaged tracks, two drives at once, disk

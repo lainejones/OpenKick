@@ -304,6 +304,8 @@ struct Library *t_init(register struct Dev *d REG(d0), register struct ExecBase 
      * less often with 8f and 10, which is what these two make of it. If it does, t_vblank helps */
     d->held.is_Data = d; d->held.is_Code = (APTR)t_held; d->held.is_Node = d->tb.is_Node;
     addicr(d, CIAICRB_ALRM, &d->held); ableicr(d, 0x80 | CIAICRF_TA);
+    /* the counter of the mains clock stands still after a reset until its lowest byte is written. 3.1 starts it, too; the driver of the M-Tec AT 500 waits for it */
+    Disable(); cia->ciacrb &= 0x7f; cia->ciatodhi = 0; cia->ciatodmid = 0; cia->ciatodlow = 0; Enable();
     d->probe = 1; d->tod = cia->ciatodlow; sys->PowerSupplyFrequency = d->freq == 709379 ? 50 : 60;
     AddIntServer(INTB_VERTB, &d->vb);
     return &d->lib;

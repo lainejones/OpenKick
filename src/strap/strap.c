@@ -27,13 +27,13 @@ static void binding(struct Library *ex, struct CurrentBinding *b)
 {
     register struct CurrentBinding *a0 __asm("a0") = b; register LONG d0 __asm("d0") = sizeof(*b); register struct Library *a6 __asm("a6") = ex; __asm volatile ("jsr -132(a6)" : "+r" (a0), "+r" (d0) : "r" (a6) : "d1", "a1", "cc", "memory");
 }
-/* the drivers in the ROMs of boards. expansion.library has copied each ROM's DiagArea to memory and called its DiagPoint; what still says "configure me" gets its ROMTags started, with the board as the current binding */
+/* the drivers in the ROMs of boards. expansion.library has copied each ROM's DiagArea to memory and called its DiagPoint; what still says "configure me" gets its first ROMTag started, with the board as the current binding. Only the first, as in 3.1: the CyberStorm Mk3 has a second one for after DOS and puts it on the list itself */
 static void drivers(struct pic *p, struct Library *ex)
 {
     struct ConfigDev *cd = NULL; struct CurrentBinding cb; struct DiagArea *d; UWORD *w, *end; clear(&cb, sizeof(cb));
     while ((cd = s_nextboard(ex, cd))) {
         if (!(cd->cd_Flags & CDF_CONFIGME) || !(cd->cd_Rom.er_Type & ERTF_DIAGVALID) || !(d = *(struct DiagArea **)&cd->cd_Rom.er_Reserved0c)) continue;
-        cb.cb_ConfigDev = cd; binding(ex, &cb); w = (UWORD *)d; end = (UWORD *)((UBYTE *)d + d->da_Size) - 12; for (; w < end; w++) if (*w == RTC_MATCHWORD && ((struct Resident *)w)->rt_MatchTag == (struct Resident *)w) InitResident((struct Resident *)w, 0);
+        cb.cb_ConfigDev = cd; binding(ex, &cb); w = (UWORD *)d; end = (UWORD *)((UBYTE *)d + d->da_Size) - 12; for (; w < end; w++) if (*w == RTC_MATCHWORD && ((struct Resident *)w)->rt_MatchTag == (struct Resident *)w) { InitResident((struct Resident *)w, 0); break; }
     }
 }
 

@@ -105,6 +105,9 @@ Built with `-DTRAPSHOW`, exec does not go on after a fault in supervisor mode or
 - The first copper list lies at $420. Programs that switch the display off with `LoadView(NULL)`, load themselves from $1000 on and leave the system's list running
   overwrote ours, which was higher up. `x_init()` keeps 256 bytes at the lowest address for it, `first()` in `src/graphics/start.c` finds them by a mark.
 - A small machine: `scsi.device` ends itself when no drive is there and gives 35 KB back (IDESCSI, `GIVEBACK=1`).
+- A recoverable `Alert()` comes back, with every register that has to be kept: `tests/alertret.py ROM...`. Up to 1.0.1 it crashed the caller, a5 was lost (issue 3).
+- A KickTag in the lowest chip memory (the driver of the ICD Advantage 2000 has one) does not survive a reset, with 3.1 neither: both write there first. `SumKickData()` must get past such a damaged list:
+  an odd link stopped a 68000 for good.
 
 `tests/a6test.py ROM` checks the first (and the same for dos.library).
 

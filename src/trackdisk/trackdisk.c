@@ -49,7 +49,7 @@ struct Unit1 {
     UBYTE *data;                        /* the track: sectors, then labels */
     ULONG datasize, valid, all;         /* which sectors are right; all of them */
     UWORD track, secs, tracks, lower;   /* the track kept; sectors a track; lower: DSKLEN for the index interrupt */
-    UBYTE num, type, motor, in, started, stopped, dirty, lost, err, port;   /* port: what goes to the drives' port */
+    UBYTE num, type, motor, in, started, stopped, dirty, lost, err, port, none;   /* none: no drive there; port: what goes to the drives' port */
     struct Task task;
     ULONG stack[STACK / 4];
 };
@@ -117,7 +117,7 @@ static void look(struct Unit1 *u)
 {
     if (u->in && !(pra & CIAF_DSKCHANGE)) { if (u->motor) { u->motor = 0; sel(u); } changed(u, 0); }
     if (!u->in) {
-        UWORD t;
+        UWORD t; if (u->none) { if (!home()) return; u->none = 0; }
         if (P(u)->tdu_CurrTrk == UNKNOWN) calibrate(u);
         t = P(u)->tdu_CurrTrk;
         if (t != UNKNOWN && t > 1) { step(u, 0, P(u)->tdu_StepDelay); P(u)->tdu_CurrTrk = t - 2; }
@@ -388,7 +388,11 @@ void td_begin(register struct IOExtTD *io REG(a1))
 void td_task(struct Unit1 *u)
 {
     struct IOExtTD *io;
-    get(u); if (u->in && !P(u)->tdu_Counter) identify(u); if (!u->in) look(u); give(u);
+    get(u);
+    /* DF0: is always said to be there, the drive inside an Amiga need not have a number. Without a drive no line is pulled low: that looks like a disk nobody can read (DF0:???? on the Workbench), but
+     * the heads never get to track 0 either. Then it is a drive without a disk */
+    if (u->in && calibrate(u)) { u->none = 1; u->in = 0; }
+    if (u->in && !P(u)->tdu_Counter) identify(u); if (!u->in) look(u); give(u);
     u->started = 1; tsend(&u->poll, POLL);
     for (;;) {
         while (!u->stopped && (io = (APTR)GetMsg((struct MsgPort *)u))) perform(u, io);

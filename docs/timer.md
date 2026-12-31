@@ -77,6 +77,9 @@ packets over SLIP were lost. Now one request at a time, a real gap after each (P
 | real CD32, 68030, `SoftKick`, image in chip RAM (the measurement: 42 to 49) | 165 | not measured | 263 to 272 |
 | the same with `OkMMU ON`, image in fast RAM | not measured | not measured | 98 to 100 |
 
+- CIA-A's counter of the mains clock (`$BFE801` to `$BFEA01`) stands still after a reset until somebody writes its lowest byte. timer.device does, before the drivers of boards start, as 3.1: the M-Tec
+  AT 500's driver waits for it, and the test for 50 or 60 Hz mains needs it.
+
 ## Tests
 
 - `tests/timagain.c`, `python tests/timagain.py 3.1.rom OURS.rom` (10 s): a request sent again while three of another task wait, 48 cases with units 0, 1, 2: the same as 3.1's with a 68030, 68EC020 and 68000. `APART=1 LIMIT=30 ... look`: each unit, 13 odd ways to
