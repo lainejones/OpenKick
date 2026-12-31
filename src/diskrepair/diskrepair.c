@@ -768,6 +768,13 @@ static const char *systemdisk(struct DeviceNode *d)
     }
     UnLockDosList(LDF_ALL | LDF_READ); return found;
 }
+/* the driver's name out of a drive's values, up to its 0: the length in front of it is not always right (3.1 does not look at it; the Blizzard 1230-II's SCSI kit counts wrong) */
+static BOOL drivername(const UBYTE *s, char *to)
+{
+    int i;
+    for (i = 0; i < 63 && s[i + 1] >= ' ' && s[i + 1] < 127; i++) to[i] = s[i + 1];
+    to[i] = 0; return i && !s[i + 1];
+}
 static BOOL opendrive(char *name)
 {
     struct DosList *dl; struct DeviceNode *d; struct FileSysStartupMsg *m; struct DosEnvec *e; char n[64], dev[64]; UBYTE *s; int l = strlen(name), i; ULONG unit, flags; unsigned long long first, size;
@@ -777,10 +784,10 @@ static BOOL opendrive(char *name)
     if (!d) { printf("%s is not a drive. Give the drive (DF0:), not the name of the disk\n", name); return FALSE; }
     { const char *w = systemdisk(d); if (w) { printf("%s is in use by the running system (%s). Start from another disk to do this\n", name, w); return FALSE; } }
     m = BADDR(d->dn_Startup);
-    if ((ULONG)d->dn_Startup < 64 || !TypeOfMem(m) || !(e = BADDR(m->fssm_Environ)) || !TypeOfMem(e) || !(s = BADDR(m->fssm_Device)) || !TypeOfMem(s) || !*s || *s > 62 || e->de_TableSize < DE_UPPERCYL) { printf("%s is not a disk drive\n", name); return FALSE; }
+    if ((ULONG)d->dn_Startup < 64 || !TypeOfMem(m) || !(e = BADDR(m->fssm_Environ)) || !TypeOfMem(e) || !(s = BADDR(m->fssm_Device)) || !TypeOfMem(s) || !drivername(s, dev) || e->de_TableSize < DE_UPPERCYL) { printf("%s is not a disk drive\n", name); return FALSE; }
     if (e->de_SizeBlock != 128) { printf("%s has sectors larger than 512 bytes: not yet\n", name); return FALSE; }
     if (e->de_SectorPerBlock) envblock = e->de_SectorPerBlock; if (e->de_TableSize >= DE_DOSTYPE) envtype = e->de_DosType;
-    for (i = 0; i < *s; i++) dev[i] = s[i + 1]; dev[i] = 0; unit = m->fssm_Unit; flags = m->fssm_Flags;
+    unit = m->fssm_Unit; flags = m->fssm_Flags;
     size = (unsigned long long)e->de_Surfaces * e->de_BlocksPerTrack; first = size * e->de_LowCyl; size *= e->de_HighCyl - e->de_LowCyl + 1; reserved = e->de_Reserved;
     if (e->de_Surfaces > 65535 || e->de_BlocksPerTrack > 65535 || first >> 32 || size >> 32 || (first + size) >> 32) { printf("%s ends beyond 2 TB: not yet\n", name); return FALSE; }
     start = first; total = size;

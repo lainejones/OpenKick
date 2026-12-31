@@ -74,8 +74,8 @@ static void finddrives(void)
     struct DosList *dl; struct Drive *d, t; int i, j; set(G_DRIVES, GTLV_Labels, ~0UL); initlist(&dlist); ndrives = 0;
     dl = LockDosList(LDF_DEVICES | LDF_VOLUMES | LDF_READ);
     while ((dl = NextDosEntry(dl, LDF_DEVICES)) && ndrives < DRIVES) {
-        struct DeviceNode *n = (struct DeviceNode *)dl; struct FileSysStartupMsg *m = BADDR(n->dn_Startup); struct DosEnvec *e; UBYTE *s; ULONG type; char kind[24], size[24]; unsigned long long k; struct DosList *v;
-        if ((ULONG)n->dn_Startup < 64 || !TypeOfMem(m) || !(e = BADDR(m->fssm_Environ)) || !TypeOfMem(e) || !(s = BADDR(m->fssm_Device)) || !TypeOfMem(s) || !*s || *s > 62 || e->de_TableSize < DE_UPPERCYL || e->de_TableSize > 64) continue;
+        struct DeviceNode *n = (struct DeviceNode *)dl; struct FileSysStartupMsg *m = BADDR(n->dn_Startup); struct DosEnvec *e; UBYTE *s; ULONG type; char kind[24], size[24], dev[64]; unsigned long long k; struct DosList *v;
+        if ((ULONG)n->dn_Startup < 64 || !TypeOfMem(m) || !(e = BADDR(m->fssm_Environ)) || !TypeOfMem(e) || !(s = BADDR(m->fssm_Device)) || !TypeOfMem(s) || !drivername(s, dev) || e->de_TableSize < DE_UPPERCYL || e->de_TableSize > 64) continue;
         type = e->de_TableSize >= DE_DOSTYPE ? e->de_DosType : 0x444f5300; if (type >> 8 == 0x4d5344 || type >> 16 == 0x4344 || type >> 8 == 0x333134) continue;       /* MSD, CD, a network share ("314"): not ours */
         d = &drives[ndrives]; cname(d->name, n->dn_Name); strcat(d->name, ":"); d->volume[0] = 0;
         if (n->dn_Task) {

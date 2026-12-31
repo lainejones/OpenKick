@@ -29,6 +29,9 @@ unfinished transaction (mount it once, then its file system finishes it).
 changed. A cylinder need not be a whole number of blocks (1008 sectors, blocks of 16 KB): the partition begins at its sector, and what is left over at its end is not used, as with 3.1 and 3.2.3. 3.1's Format makes
 one bitmap block more than needed with 16 KB and three more with 32 KB, and lists them in the root: they stay.
 
+**The driver's name** is read up to its 0 (after 0.5), in DiskDefrag too, not by the length in front of it: the ROM of the Blizzard 1230-II's SCSI kit counts wrong. With such a length 0.5 said "does not open" or
+"is not a disk drive", or the window did not list the drive.
+
 **Partitions that end beyond 4 GB** (since) need a driver with 64 bit commands. DiskRepair asks once, only for such a partition, and as our file system does: NSD first (both `NSCMD_TD_READ64` and `WRITE64`
 must be in the list), then TD64 (a read of length 0). With neither it says so, changes nothing and ends with 20: `CMD_WRITE` would start again at the front of the disk. What lies before 4 GB goes through `CMD_READ` and
 `CMD_WRITE` as before. The limit is now 2 TB; an image file may have up to 2 GB.
@@ -85,6 +88,7 @@ What is lost: the files whose list of pieces was in a block that is gone. A file
     python tests/fsvol.py make                   PFS3 and SFS volumes made by pfs3aio and SmartFilesystem in Copperline; the two are not in this repository
     python3 tests/othertest.py 1 25              (WSL, vamos) damage on them, 1 to 5 faults each, FAULTS=8; `clean`: nothing may be found
     python tests/fsvol.py tools                  both tools on drives under pfs3aio and SmartFilesystem, which then read every file; ROM=
+    python tests/devname.py tools                a wrong length in front of the driver's name; the pictures are to be looked at
     python tests/toolwin.py; tests/toolicon.py   the windows by mouse and keyboard, the icons; the pictures are to be looked at
     python3 tests/repairtest.py 1 150            (WSL, vamos) damaged disks, six kinds, 1 to 6 faults each: about 25 disks a second
     python3 tests/repairtest.py IMAGE...         disks as they are, also with DELETED and COPY
