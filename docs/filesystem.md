@@ -244,7 +244,12 @@ All in Copperline:
 - Once, after two runs of `fsreal.py` on the drive at the same time, the A4000 no longer answered the harness (pings were answered). Probably a requester: the same confusion in Copperline ends in "Not a DOS disk
   in device XX", which is right. Not proven. `fsreal.py` starts only once now, and mounts `XX:` anew each time (before, an old mount kept the old code).
 
-**Not tested:** other real drives and machines, starting a real Amiga from a partition with ours, blocks larger than 512 bytes, partitions of many GB filled up, the requester for a missing disk answered by hand, `DOS\2` in the power failure test.
+**Blocks larger than 512 bytes** (`tests/fsblk.py`): 1 to 32 KB with all six types formatted and filled, whole for `fscheck.py`, every byte right, and 3.1 reads and writes the disks that ours has made. **A fault up to 1.0:** if a cylinder is
+not a whole number of blocks (1008 sectors and blocks of 16 KB, 63 sectors and blocks of 1 KB), the partition began too early on the drive, inside the one before it. Now, as with 3.1 and 3.2.3, it begins at its sector, and only its size is
+rounded down. Disks that the old version formatted that way have to be copied off with the old version first.
+**A second fault, in the build:** with the long names the module became larger than 32 KB, while it was still compiled with `-msmall-code`; loaded from disk it answered every `Delete` with "object is in use".
+
+**Not tested:** other real drives and machines, starting a real Amiga from a partition with ours, partitions of many GB filled up, the requester for a missing disk answered by hand, `DOS\2` in the power failure test.
 
 ## A disk goes, a disk comes
 

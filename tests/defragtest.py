@@ -44,27 +44,28 @@ def run(t, img, *a, prog="DiskDefragT"):
         return 99, "DOES NOT END\n" + (e.stdout or b"").decode("latin1")[-600:]
 
 
-def log(path):
+def log(path, bs=512):
     """[(first block, data) or None for CMD_UPDATE]"""
     d, r, i = open(path, "rb").read(), [], 0
     while i < len(d):
         at, n = struct.unpack(">2I", d[i:i + 8])
-        r.append((at, d[i + 8:i + 8 + n * 512]) if n else None)
-        i += 8 + n * 512
+        r.append((at, d[i + 8:i + 8 + n * bs]) if n else None)
+        i += 8 + n * bs
     return r
 
 
-def empty(d):
-    """the free blocks of a disk of up to 50 MB"""
-    r, n = [], len(d) // 512
-    root = struct.unpack(">128I", d[(n + 1) // 2 * 512:(n + 1) // 2 * 512 + 512])
-    for i in range((n - 2 + 4063) // 4064):
-        m = struct.unpack(">128I", d[root[79 + i] * 512:root[79 + i] * 512 + 512])
-        r += [k for k in range(2 + i * 4064, min(n, 2 + i * 4064 + 4064)) if m[1 + (k - 2) % 4064 // 32] >> (k - 2) % 32 & 1]
+def empty(d, bs=512):
+    """the free blocks of a disk of up to 25 bitmap blocks"""
+    r, n, W = [], len(d) // bs, bs // 4
+    bits = (W - 1) * 32
+    root = struct.unpack(">%dI" % W, d[(n + 1) // 2 * bs:(n + 1) // 2 * bs + bs])
+    for i in range((n - 2 + bits - 1) // bits):
+        m = struct.unpack(">%dI" % W, d[root[W - 49 + i] * bs:root[W - 49 + i] * bs + bs])
+        r += [k for k in range(2 + i * bits, min(n, 2 + i * bits + bits)) if m[1 + (k - 2) % bits // 32] >> (k - 2) % 32 & 1]
     return r
 
 
-def cut(before, w, r, mark=0):
+def cut(before, w, r, mark=0, bs=512):
     """the disk when the power went before write number x: a mark in the boot block, so that half of the cuts are at the few places where it matters"""
     marks = [i for i, x in enumerate(w) if x and x[0] == mark]
     x = r.choice(marks) + r.randrange(-3, 12) if marks and r.random() < .6 else r.randrange(len(w) + 1)
@@ -76,12 +77,14 @@ def cut(before, w, r, mark=0):
             at, data = w[i]
             for k in range(0, len(data), 512):
                 if i < flush or r.random() < how:
-                    d[at * 512 + k:at * 512 + k + 512] = data[k:k + 512]
+                    d[at * bs + k:at * bs + k + 512] = data[k:k + 512]
     return bytes(d), x
 
 
 def one(path):
     src = open(path, "rb").read()
+    bs = fscheck.size(src)
+    src = src[:4] + random.Random(9).randbytes(2 * bs - 4) + src[2 * bs:]           # boot code
     bad, note = [], ""
     faults, want = look(src)
     if faults:
@@ -95,7 +98,7 @@ def one(path):
         for what in ("scatter", "order"):
             f = os.path.join(t, "d.adf")
             open(f, "wb").write(d)
-            holes = empty(d) if what == "order" and os.environ.get("BAD") else 0
+            holes = empty(d, bs) if what == "order" and os.environ.get("BAD") else 0
             rc, o = run(t, "d.adf", "START", "LOG=log", *(["BAD=%d" % r.choice(holes)] if holes else []), *(["SCATTER=%d" % r.randrange(1, 1 << 30)] if what == "scatter" else []))
             new = open(f, "rb").read()
             if os.environ.get("KEEP") and what == "scatter":
@@ -106,6 +109,8 @@ def one(path):
                 note += "%s: too full; " % what
                 rc = 0
             faults, have = look(new)
+            if new[:2 * bs] != src[:2 * bs]:
+                faults.append("the boot blocks are others")
             if rc or faults or same(want, have):
                 bad.append("%s: rc %d, %s, %s\n      %s" % (what, rc, faults[:3], same(want, have), o[-900:].replace("\r", "\n")))
                 return path, note, bad
@@ -116,9 +121,9 @@ def one(path):
                 rc, o = run(t, "d.adf", prog="DiskDefrag")
                 if rc and "too full" not in note and "bad block" not in note:
                     bad.append("not finished: rc %d %s" % (rc, o[-300:]))
-            w = log(os.path.join(t, "log"))
+            w = log(os.path.join(t, "log"), bs)
             for _ in range(CUTS if w else 0):
-                c, x = cut(d, w, r)
+                c, x = cut(d, w, r, 0, bs)
                 n += 1
                 f = os.path.join(t, "c.adf")
                 if c[:4] == b"OKDF":
@@ -132,7 +137,7 @@ def one(path):
                     faults, have = look(e, rc == 5)
                     if rc not in (0, 5) or faults or same(want, have):
                         bad.append("%s, cut before write %d of %d, finished: rc %d, %s, %s\n      %s" % (what, x, len(w), rc, faults[:3], same(want, have), o[-400:]))
-                    c, x = cut(c, log(os.path.join(t, "log2")), r)          # and once more while it is finished
+                    c, x = cut(c, log(os.path.join(t, "log2"), bs), r, 0, bs)          # and once more while it is finished
                     if c[:4] == b"OKDF":
                         open(f, "wb").write(c)
                         rc, o = run(t, "c.adf", "START")
@@ -140,6 +145,8 @@ def one(path):
                         if c[:3] != b"DOS":
                             bad.append("finishing again: rc %d %s" % (rc, o[-500:]))
                 faults, have = look(c, True)
+                if c[:2 * bs] != src[:2 * bs]:
+                    faults.append("the boot blocks are others")
                 if os.environ.get("KEEP") and what == "order" and any("not in order" in y for y in fscheck.check(c)[0]):
                     open(os.path.join(OUT, "defrag", "half-" + os.path.basename(path)), "wb").write(c)
                 if faults or same(want, have):

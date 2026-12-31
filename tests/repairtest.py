@@ -3,6 +3,7 @@
 """repairtest.py FIRST LAST [KIND...] - out/DiskRepair on damaged disks, in vamos (run it in WSL). Each number is another random damage to out/fs/DOSn.adf (fstest.py make).
 Right means: tests/fscheck.py finds the repaired disk whole; every file of which no block was hit is there with its contents, wherever; the check alone changes nothing; the undo file gives
 the damaged disk back, bit for bit.
+VOL=file: another disk instead, with blocks of any size (fsblk.py make).
 repairtest.py IMAGE... - the same with these images as they are, and again with DELETED, and COPY: what is copied off must be what the repaired disk has."""
 import concurrent.futures as cf
 import os
@@ -20,70 +21,73 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "out")
 VAMOS = [os.path.expanduser("~/amitools-venv/bin/vamos"), "-q", "-s", "64", "-m", "8192"]
 
 
-def blocks(d, k):
+def blocks(d, k, bs=512):
     """header, lists and data of the file with header k"""
-    r, b = [k], struct.unpack(">128I", d[k * 512:k * 512 + 512])
+    W = bs // 4
+    r, b = [k], struct.unpack(">%dI" % (bs // 4), d[k * bs:k * bs + bs])
     while True:
-        r += [x for x in b[6:78] if x]
-        if not b[126]:
+        r += [x for x in b[6:W - 50] if x]
+        if not b[W - 2]:
             return r
-        r.append(b[126])
-        b = struct.unpack(">128I", d[b[126] * 512:b[126] * 512 + 512])
+        r.append(b[W - 2])
+        b = struct.unpack(">%dI" % (bs // 4), d[b[W - 2] * bs:b[W - 2] * bs + bs])
 
 
-def fix(d, k, at=20):
-    d[k * 512 + at:k * 512 + at + 4] = b"\0" * 4
-    d[k * 512 + at:k * 512 + at + 4] = struct.pack(">I", -sum(struct.unpack(">128I", d[k * 512:k * 512 + 512])) & 0xffffffff)
+def fix(d, k, bs=512, at=20):
+    d[k * bs + at:k * bs + at + 4] = b"\0" * 4
+    d[k * bs + at:k * bs + at + 4] = struct.pack(">I", -sum(struct.unpack(">%dI" % (bs // 4), d[k * bs:k * bs + bs])) & 0xffffffff)
 
 
-def damage(d, r, heads, used):
+def damage(d, r, heads, used, bs=512):
     """one fault; which blocks were changed, and what it was"""
-    n = len(d) // 512
+    n, W = len(d) // bs, bs // 4
+    root = (n + 1) // 2
     what = r.choice(["zero", "noise", "long", "long", "long", "longsum", "longsum", "longsum", "pointer", "pointer", "pointer", "copy", "root", "map", "boot", "flag", "far"])
     k = r.choice(heads if r.random() < .7 else used)
     if what in ("root", "flag"):
-        k = 880
+        k = root
     if what == "zero":
-        d[k * 512:k * 512 + 512] = bytes(512)
+        d[k * bs:k * bs + bs] = bytes(bs)
     elif what == "noise":
-        d[k * 512:k * 512 + 512] = r.randbytes(512)
+        d[k * bs:k * bs + bs] = r.randbytes(bs)
     elif what in ("long", "longsum", "far"):
-        d[k * 512 + (a := r.randrange(128) * 4):k * 512 + a + 4] = struct.pack(">I", r.choice([0, 1, r.randrange(1 << 32), r.randrange(n), n, n + 5, 0xffffffff]))
+        d[k * bs + (a := r.randrange(W) * 4):k * bs + a + 4] = struct.pack(">I", r.choice([0, 1, r.randrange(1 << 32), r.randrange(n), n, n + 5, 0xffffffff]))
         if what == "longsum":
-            fix(d, k)
+            fix(d, k, bs)
     elif what == "pointer":             # to another block that is in use, with a right checksum: two owners
         k = r.choice(heads)
-        a = r.choice(list(range(6, 78)) + [16 * 0 + 124, 126] * 8)
-        d[k * 512 + a * 4:k * 512 + a * 4 + 4] = struct.pack(">I", r.choice(used))
-        fix(d, k)
+        a = r.choice(list(range(6, W - 50)) + [W - 4, W - 2] * (8 * W // 128))
+        d[k * bs + a * 4:k * bs + a * 4 + 4] = struct.pack(">I", r.choice(used))
+        fix(d, k, bs)
     elif what == "copy":
         x = r.choice(used)
-        d[k * 512:k * 512 + 512] = d[x * 512:x * 512 + 512]
+        d[k * bs:k * bs + bs] = d[x * bs:x * bs + bs]
     elif what == "root":
-        d[k * 512:k * 512 + 512] = r.choice([bytes(512), r.randbytes(512)])
+        d[k * bs:k * bs + bs] = r.choice([bytes(bs), r.randbytes(bs)])
     elif what == "map":
-        k = struct.unpack(">I", d[880 * 512 + 316:880 * 512 + 320])[0]
+        k = struct.unpack(">I", d[root * bs + bs - 196:root * bs + bs - 192])[0]
         if 2 <= k < n:
-            d[k * 512:k * 512 + 512] = r.choice([bytes(512), r.randbytes(512), b"\xff" * 512])
+            d[k * bs:k * bs + bs] = r.choice([bytes(bs), r.randbytes(bs), b"\xff" * bs])
     elif what == "boot":
         k = 0
         d[:4] = r.choice([bytes(4), b"NDOS"])
     elif what == "flag":
-        d[k * 512 + 312:k * 512 + 316] = bytes(4)
-        fix(d, k)
+        d[k * bs + bs - 200:k * bs + bs - 196] = bytes(4)
+        fix(d, k, bs)
     return k, "%s %d" % (what, k)
 
 
 def go(kind, seed):
-    src = open(os.path.join(OUT, "fs", "DOS%d.adf" % kind), "rb").read()
+    src = open(os.environ.get("VOL") or os.path.join(OUT, "fs", "DOS%d.adf" % kind), "rb").read()
+    bs = fscheck.size(src)
     faults, before = fscheck.check(src)
     r = random.Random(seed * 10 + kind)
     objs = {o["key"]: (p, o) for p, o in before.items() if p}
-    heads = [880] + list(objs)
-    used = sorted({x for k, (p, o) in objs.items() if o["type"] == -3 for x in blocks(src, k)} | set(heads))
+    heads = [(len(src) // bs + 1) // 2] + list(objs)
+    used = sorted({x for k, (p, o) in objs.items() if o["type"] == -3 for x in blocks(src, k, bs)} | set(heads))
     d, hit, story = bytearray(src), set(), []
     for _ in range(r.choice([1, 1, 1, 2, 3, 6])):
-        k, s = damage(d, r, heads, used)
+        k, s = damage(d, r, heads, used, bs)
         hit.add(k)
         story.append(s)
     d = bytes(d)
@@ -94,32 +98,33 @@ def go(kind, seed):
         def run(*a):
             shutil.rmtree(os.path.join(t, ".vamos"), ignore_errors=True)
             try:
-                p = subprocess.run(VAMOS + ["DiskRepair", "d.adf", *a], cwd=t, capture_output=True, timeout=15, env=dict(os.environ, HOME=t))
+                p = subprocess.run(VAMOS + ["DiskRepair", "d.adf", *a], cwd=t, capture_output=True, timeout=40, env=dict(os.environ, HOME=t))
             except subprocess.TimeoutExpired as e:
                 return 99, "DOES NOT END\n" + (e.stdout or b"").decode("latin1")[-1500:]
             return p.returncode, (p.stdout + p.stderr).decode("latin1")
+        size = ["BLOCKSIZE=%d" % bs] if bs > 512 else []       # the root may be gone
         open(img, "wb").write(d)
         bad = []
-        rc0, o0 = run()
+        rc0, o0 = run(*size)
         if open(img, "rb").read() != d:
             bad.append("the check changed the disk")
-        rc, o = run("REPAIR", "UNDO=undo")
+        rc, o = run("REPAIR", "UNDO=undo", *size)
         after = open(img, "rb").read()
-        f, tree = fscheck.check(after)
+        f, tree = fscheck.check(after, bs=bs)
         if rc:
             bad.append("rc %d" % rc)
         if f:
             bad.append("not whole: %s" % f[:4])
-        if rc0 == 0 and fscheck.check(d)[0]:
-            bad.append("the check missed: %s" % fscheck.check(d)[0][:3])
+        if rc0 == 0 and fscheck.check(d, bs=bs)[0]:
+            bad.append("the check missed: %s" % fscheck.check(d, bs=bs)[0][:3])
         have = {(x["name"].lower(), x["data"]) for x in tree.values() if x.get("data") is not None}
         names = {x["name"].lower().split(b"~")[0] for x in tree.values()}
-        gone = [p for k, (p, x) in objs.items() if x["type"] == -3 and not hit & set(blocks(src, k)) and (x["name"].lower(), x["data"]) not in have
+        gone = [p for k, (p, x) in objs.items() if x["type"] == -3 and not hit & set(blocks(src, k, bs)) and (x["name"].lower(), x["data"]) not in have
                 and not any(v == x["data"] and n.split(b"~")[0] == x["name"].lower()[:19] for n, v in have)]
         if gone:
             bad.append("files gone: %d %s" % (len(gone), gone[:4]))
         if os.path.exists(os.path.join(t, "undo")):
-            run("RESTORE=undo")
+            run("RESTORE=undo", *size)
             if open(img, "rb").read() != d:
                 bad.append("undo gives another disk")
         elif after != d:
@@ -184,7 +189,7 @@ if __name__ == "__main__":
         print("%d images, %d wrong" % (len(r), sum(1 for x in r if x[2])))
         sys.exit(any(x[2] for x in r))
     a = [int(x) for x in sys.argv[1:]]
-    kinds = a[2:] or range(6)
+    kinds = [0] if os.environ.get("VOL") else a[2:] or range(6)
     wrong = done = 0
     with cf.ThreadPoolExecutor(10) as ex:
         for kind, seed, story, bad, o in ex.map(lambda x: go(*x), [(k, s) for s in range(a[0], a[1] + 1) for k in kinds]):

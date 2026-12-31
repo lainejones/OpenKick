@@ -33,9 +33,9 @@ out/ram.mod: $(RAMH)
 	$(CC) $(MODFLAGS) -fno-strict-aliasing -m68000 -o $@ $(RAMH)
 
 FFS = src/filesystem/entry.S src/filesystem/ffs.c src/filesystem/end.S
-# ffs.mod is loaded from disk, ffsrom.mod is for a ROM
+# ffs.mod is loaded from disk, ffsrom.mod is for a ROM. No -msmall-code: the module is larger than 32 KB, and the linker's detours ("using long jump") go wrong: Delete said "object is in use"
 out/ffs.mod out/ffsrom.mod: $(FFS)
-	$(CC) $(MODFLAGS) -msmall-code $(FFSX) $(if $(findstring ffsrom,$@),-DINROM) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -o $@ $(FFS)
+	$(CC) $(MODFLAGS) $(FFSX) $(if $(findstring ffsrom,$@),-DINROM) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -o $@ $(FFS)
 
 out/hdfill: tests/hdfill.c
 	$(CC) $(CLIFLAGS) -Wno-misleading-indentation -o $@ $<

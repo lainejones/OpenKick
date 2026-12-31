@@ -9,22 +9,21 @@
 #define PART
 #include "../diskrepair/diskrepair.c"
 
-const char version[] = "$VER: DiskDefrag 0.3 (30.12.2026)";
+const char version[] = "$VER: DiskDefrag 0.4 (31.12.2026)";
 #define BEGIN (show == &alone ? "START" : "\"Defragment...\"")
-#define MARK 0x4f4b4446         /* OKDF, in the boot block */
 #define JOURNAL 0x4f4b444a      /* OKDJ: 1 checksum, 2 next, 3 pairs, 4 blocks on the disk; from 6 on pairs: where to, where from; or ADOPT, header */
 #define ADOPT 0xffffffffUL      /* everything in the header gets its number as owner */
 #define PAIRS 61
 enum { HEAD = 1, LIST, DATA, CACHE, MAP, MAPEXT };
 #define ID(x) ((x) & 0xfffffff)         /* 128 GB; with 24 bits it would go wrong from 8 GB on */
 #define KIND(x) ((x) >> 28)
-#define LARGEST 0xffffffeUL             /* blocks: ID(~0) is the root */
+#define LARGEST 0xffffffeUL             /* blocks: ID(~0) is the root. With 512 bytes 128 GB */
 
 static ULONG *want, *goal, *hold, span, last, blocks, badplace, most; static BOOL broken, failed;
 static UBYTE *buf; static ULONG nbuf, markat;  /* markat: the block with the mark, 0 or for PFS3 2 */
 #ifdef TEST
 static BPTR logfile; static ULONG scatter, badblock;
-static void note(ULONG at, ULONG n, void *p) { ULONG h[2]; if (!logfile) return; h[0] = at; h[1] = n; Write(logfile, h, 8); if (n) Write(logfile, p, n * 512); }
+static void note(ULONG at, ULONG n, void *p) { ULONG h[2]; if (!logfile) return; h[0] = at; h[1] = n; Write(logfile, h, 8); if (n) Write(logfile, p, n << bsh); }
 #else
 #define note(at, n, p)
 #endif
@@ -38,11 +37,11 @@ static BOOL store(ULONG at, ULONG n, void *p)
 #endif
     note(at, n, p);
     for (i = 0; i < nlines; i++) if (line[i].at != ~0UL && line[i].at < at + n && line[i].at + LINE > at)
-        for (k = 0; k < n; k++) if (at + k >= line[i].at && at + k < line[i].at + LINE) CopyMem((UBYTE *)p + k * 512, line[i].data + (at + k - line[i].at) * 512, 512);
+        for (k = 0; k < n; k++) if (at + k >= line[i].at && at + k < line[i].at + LINE) CopyMem((UBYTE *)p + (k << bsh), line[i].data + ((at + k - line[i].at) << bsh), BS);
     return raw(TRUE, at, n, p);
 }
 static BOOL command(UWORD c) { if (c == CMD_UPDATE) note(0, 0, 0); if (!io) return TRUE; io->io_Command = c; io->io_Flags = 0; return !DoIO((struct IORequest *)io); }
-static BOOL direct(ULONG k, ULONG *b) { if (!raw(FALSE, k, 1, buf)) return FALSE; CopyMem(buf, b, 512); return TRUE; }     /* from the disk itself */
+static BOOL direct(ULONG k, ULONG *b) { if (!raw(FALSE, k, 1, buf)) return FALSE; CopyMem(buf, b, BS); return TRUE; }     /* from the disk itself */
 
 /* ---- carrying a journal out ---- */
 /* the changed blocks, sorted, to the disk; neighbours together. With check they are compared instead. A floppy drive reads a track before it writes a part of it: when the whole disk is in memory it gets
@@ -51,8 +50,8 @@ static BOOL direct(ULONG k, ULONG *b) { if (!raw(FALSE, k, 1, buf)) return FALSE
 static BOOL small;
 static BOOL track(const ULONG *key, ULONG n)    /* only what is in key[]: other blocks in memory may be of a step that does not count yet */
 {
-    ULONG t = *key / TRACK * TRACK, j; Block b;
-    for (j = 0; j < TRACK; j++) { if (n && *key == t + j) { CopyMem(changed(*key++)->data, buf + j * 512, 512); n--; } else { if (!disk(t + j, b)) return FALSE; CopyMem(b, buf + j * 512, 512); } }
+    ULONG t = *key / TRACK * TRACK, j; BLOCK(b);
+    for (j = 0; j < TRACK; j++) { if (n && *key == t + j) { CopyMem(changed(*key++)->data, buf + (j << bsh), BS); n--; } else { if (!disk(t + j, b)) return FALSE; CopyMem(b, buf + (j << bsh), BS); } }
     return store(t, TRACK, buf);
 }
 static BOOL blocksout(const ULONG *key, ULONG n, BOOL check)
@@ -64,8 +63,8 @@ static BOOL blocksout(const ULONG *key, ULONG n, BOOL check)
             if (track(key + i, r)) continue;
         }
         for (r = 1; i + r < n && r < nbuf && key[i + r] == key[i] + r; r++);
-        if (check) { if (raw(FALSE, key[i], r, buf)) for (j = 0; j < r; j++) if (memcmp(buf + j * 512, changed(key[i + j])->data, 512)) { badplace = key[i + j]; return FALSE; } else; else { for (j = 0; j < r; j++) if (!raw(FALSE, key[i + j], 1, buf)) break; badplace = key[i + (j < r ? j : 0)]; return FALSE; } }
-        else { for (j = 0; j < r; j++) CopyMem(changed(key[i + j])->data, buf + j * 512, 512); if (!store(key[i], r, buf)) { for (j = 0; j < r; j++) { CopyMem(changed(key[i + j])->data, buf, 512); if (!store(key[i + j], 1, buf)) { badplace = key[i + j]; return FALSE; } } } }
+        if (check) { if (raw(FALSE, key[i], r, buf)) for (j = 0; j < r; j++) if (memcmp(buf + (j << bsh), changed(key[i + j])->data, BS)) { badplace = key[i + j]; return FALSE; } else; else { for (j = 0; j < r; j++) if (!raw(FALSE, key[i + j], 1, buf)) break; badplace = key[i + (j < r ? j : 0)]; return FALSE; } }
+        else { for (j = 0; j < r; j++) CopyMem(changed(key[i + j])->data, buf + (j << bsh), BS); if (!store(key[i], r, buf)) { for (j = 0; j < r; j++) { CopyMem(changed(key[i + j])->data, buf, BS); if (!store(key[i + j], 1, buf)) { badplace = key[i + j]; return FALSE; } } } }
     }
     return TRUE;
 }
@@ -80,10 +79,11 @@ static BOOL flush(void)
     sort(key, n); ok = blocksout(key, n, FALSE) && command(CMD_UPDATE); command(CMD_CLEAR);
     ok = ok && blocksout(key, n, TRUE); FreeVec(key); forget(); return ok;
 }
-static BOOL own(ULONG k, ULONG *b, int i, ULONG v) { if (b[i] == v) return TRUE; if (nov >= most && !flush()) return FALSE; b[i] = v; put(k, b, SUM); return !nomem; }
+/* A power failure can leave a block larger than a sector half written: the owner is right, the checksum in another sector is not. Only a sector is written as a whole or not at all */
+static BOOL own(ULONG k, ULONG *b, int i, ULONG v) { if (b[i] == v && (i < 128 || !sum(b))) return TRUE; if (nov >= most && !flush()) return FALSE; b[i] = v; put(k, b, SUM); return !nomem; }
 static BOOL adopt(ULONG k)
 {
-    Block h, b; ULONG q, n = 0, i;
+    BLOCK(h); BLOCK(b); ULONG q, n = 0, i;
     if (!get(k, h)) return FALSE;
     if ((LONG)h[SEC] == IS_FILE) for (;;) {
         if (!fast) for (i = 0; i < h[NUM] && i < TAB; i++) { q = h[TABLE + TAB - 1 - i]; if (!inside(q) || !get(q, b) || !own(q, b, 1, k)) return FALSE; }
@@ -96,7 +96,7 @@ static BOOL adopt(ULONG k)
 }
 static BOOL finish(ULONG first)
 {
-    int pass; Block x, b, c; ULONG j, i, n, bootfrom = 0;
+    int pass; BLOCK(x); BLOCK(b); BLOCK(c); ULONG j, i, n, bootfrom = 0;
     for (pass = 0; pass < 3; pass += 2) {       /* the blocks, then the owners */
         for (j = first, n = 0; j; j = x[2]) {
             if (!inside(j) || !direct(j, x) || x[0] != JOURNAL || sum(x) || x[4] != total || x[3] > PAIRS || ++n > total) { printf("The journal in block %lu cannot be read\n", j); return FALSE; }
@@ -113,8 +113,8 @@ static BOOL finish(ULONG first)
     }
     if (!flush()) goto fail;                    /* all of it in one go over the disk, if the memory was enough */
     if (!bootfrom || !direct(bootfrom, b)) return FALSE;
-    CopyMem(b, buf, 512); if (!store(markat, 1, buf) || !command(CMD_UPDATE)) { printf("The boot block cannot be written\n"); return FALSE; }
-    command(CMD_CLEAR); return direct(markat, c) && !memcmp(b, c, 512);
+    CopyMem(b, buf, BS); if (!store(markat, 1, buf) || !command(CMD_UPDATE)) { printf("The boot block cannot be written\n"); return FALSE; }
+    command(CMD_CLEAR); return direct(markat, c) && !memcmp(b, c, BS);
 fail:
     printf("block %lu cannot be written\n", badplace); forget(); return FALSE;
 }
@@ -127,11 +127,11 @@ static BOOL isfree(ULONG k) { return !BIT(used, k) && !BIT(seen, k) && !BIT(unre
 static ULONG now(ULONG k) { ULONG i; for (i = 0; i < nmv; i++) if (mv[i].from == k) return mv[i].to; return k; }
 static BOOL point(ULONG *b, int i, ULONG k, ULONG n) { if (b[i] != k) return FALSE; b[i] = n; return TRUE; }
 static BOOL inmap(ULONG *b, int first, int end, ULONG k, ULONG n) { for (; first < end; first++) if (point(b, first, k, n)) return TRUE; return FALSE; }
-static ULONG *touch(ULONG k) { struct Ov *o = changed(k); if (!o) { Block b; if (!get(k, b)) return 0; put(k, b, -1); if (!(o = changed(k))) return 0; } return o->data; }
+static ULONG *touch(ULONG k) { struct Ov *o = changed(k); if (!o) { BLOCK(b); if (!get(k, b)) return 0; put(k, b, -1); if (!(o = changed(k))) return 0; } return o->data; }
 
 static BOOL move(ULONG k, ULONG n)      /* afterwards the disk, as get() shows it, is right again but for the owners */
 {
-    Block b, h, c; ULONG id = goal[k], t = KIND(hold[id]), hk = ID(hold[id]) == ID(~0) ? root : want[ID(hold[id])], q, i, p;
+    BLOCK(b); BLOCK(h); BLOCK(c); ULONG id = goal[k], t = KIND(hold[id]), hk = ID(hold[id]) == ID(~0) ? root : want[ID(hold[id])], q, i, p;
     if (nmv == most || !get(k, b) || !get(hk, h)) return FALSE;
     switch (t) {
     case DATA:
@@ -166,7 +166,7 @@ static BOOL move(ULONG k, ULONG n)      /* afterwards the disk, as get() shows i
             BOOL found = FALSE; if (!get(p, h)) return FALSE;
             for (q = h[EXT]; q && !found; q = h[4]) {
                 UBYTE *r = (UBYTE *)h + 24; if (!inside(q) || !get(q, h)) return FALSE;
-                for (i = 0; i < h[3] && r < (UBYTE *)h + 486; i++) { if (*(ULONG *)r == k) { *(ULONG *)r = n; put(q, h, SUM); found = TRUE; break; } r += (25 + r[23] + r[24 + r[23]] + 1) & ~1; }
+                for (i = 0; i < h[3] && r < (UBYTE *)h + BS - 26; i++) { if (*(ULONG *)r == k) { *(ULONG *)r = n; put(q, h, SUM); found = TRUE; break; } r += (25 + r[23] + r[24 + r[23]] + 1) & ~1; }
             }
             if (!found) return FALSE;
         }
@@ -198,7 +198,7 @@ static ULONG anywhere(void) { ULONG k = temp(0), o; if (k) return k; for (o = sp
 /* 1 done, 0 does not fit, -1 a block cannot be written: badplace, -2 something is wrong */
 static int step(ULONG p, ULONG w)
 {
-    ULONG o, i, n, id, x, g, t, nold = 0, nnew = 0, nj, first, *key; Block b; struct Ov *v; int res = -2;
+    ULONG o, i, n, id, x, g, t, nold = 0, nnew = 0, nj, first, *key; BLOCK(b); struct Ov *v; int res = -2;
     nmv = nops = 0; memset(seen, 0, bytes); again = !hint; tail = hint;
     for (o = p; o < p + w && o < last && nmv < most; o++) { id = pos(o); if (want[id] && want[id] != id && isfree(id) && !move(want[id], id)) goto wrong; }
     for (o = p; o < p + 2 * w && o < last && nmv < most; o++) {
@@ -226,14 +226,14 @@ static int step(ULONG p, ULONG w)
         for (i = 0; i < nops; i++) { *at++ = ADOPT; *at++ = ops[i]; }
         *at++ = 0; *at++ = 0;
         for (i = 0; i < m; i++) {
-            Block d; if (all[2 * i] == ADOPT) continue;
+            BLOCK(d); if (all[2 * i] == ADOPT) continue;
             if (!(t = anywhere())) { FreeVec(all); FreeVec(key); back(); return 0; }
             if (all[2 * i]) { if (!get(all[2 * i], d)) { FreeVec(all); FreeVec(key); goto wrong; } } else if (!disk(0, d)) { FreeVec(all); FreeVec(key); goto wrong; }
             put(t, d, -1); all[2 * i + 1] = t; key[nj++] = t;           /* old[] is no longer needed: nj never overtakes i */
         }
         while (n) {
             n--; if (!(t = anywhere())) { FreeVec(all); FreeVec(key); back(); return 0; }
-            memset(b, 0, 512); b[0] = JOURNAL; b[2] = next; b[3] = m - n * PAIRS < PAIRS ? m - n * PAIRS : PAIRS; b[4] = total; CopyMem(all + n * PAIRS * 2, b + 6, b[3] * 8); put(t, b, 1); key[nj++] = t; next = t;
+            memset(b, 0, BS); b[0] = JOURNAL; b[2] = next; b[3] = m - n * PAIRS < PAIRS ? m - n * PAIRS : PAIRS; b[4] = total; CopyMem(all + n * PAIRS * 2, b + 6, b[3] * 8); put(t, b, 1); key[nj++] = t; next = t;
         }
         first = next; FreeVec(all);
     }
@@ -244,9 +244,10 @@ static int step(ULONG p, ULONG w)
     FreeVec(key);
     if (res < 0) { back(); return res; }
     /* from here on it counts */
-    memset(b, 0, 512); b[0] = MARK; b[1] = first; b[2] = ~first; b[3] = total;
+    forget(); if (!direct(0, b)) goto wrong;    /* only the first sector gets the mark, so that it is there or not, and the others stay */
+    memset(b, 0, 512); b[0] = MARK; b[1] = first; b[2] = ~first; b[3] = total; b[MARKSIZE] = bsh - 9;
     strcpy((char *)&b[4], "This disk is being defragmented. Do not format it: nothing is lost. DiskDefrag DRIVE: START goes on.");
-    forget(); CopyMem(b, buf, 512);
+    CopyMem(b, buf, BS);
     if (!store(0, 1, buf) || !command(CMD_UPDATE) || !finish(first)) { failed = TRUE; return -2; }
     for (i = 0; i < nmv; i++) { CLR(used, mv[i].from); CLR(dead, mv[i].from); SET(used, mv[i].to); }
     return 1;
@@ -271,7 +272,7 @@ static void place(ULONG k, ULONG t, ULONG holder) { settle(k, spot(), t, holder)
 static ULONG after;             /* the block that would go on in one piece */
 static void contents(ULONG k)
 {
-    Block b; ULONG from = goal[k], x = 0, i, n = 0; get(k, b); after = 0; files++;
+    BLOCK(b); ULONG from = goal[k], x = 0, i, n = 0; get(k, b); after = 0; files++;
     for (;;) {
         for (i = 0; i < b[NUM]; i++) { ULONG q = b[TABLE + TAB - 1 - i]; if (q != after && !(after && x && q == x + 1 && x == after)) n++; after = q + 1; place(q, DATA, from); }
         if (!(x = b[EXT]) || broken) break;
@@ -283,10 +284,10 @@ static void contents(ULONG k)
 #ifndef FEW
 #define FEW 16
 #endif
-static ULONG few(ULONG j) { Block b; if (obj[j].type != IS_FILE) return 0; get(obj[j].key, b); return b[EXT] || b[NUM] > FEW ? 0 : b[NUM]; }
+static ULONG few(ULONG j) { BLOCK(b); if (obj[j].type != IS_FILE) return 0; get(obj[j].key, b); return b[EXT] || b[NUM] > FEW ? 0 : b[NUM]; }
 static void plan(void)
 {
-    ULONG i, j, c, k, n = 0; Block b;
+    ULONG i, j, c, k, n = 0; BLOCK(b);
     memset(want, 0, total * 4); memset(goal, 0, total * 4); at = last = blocks = files = broke = pieces = 0;
     findpages(FALSE);
     get(root, b); k = b[PAGEX]; j = ~0UL;
@@ -314,39 +315,39 @@ static void plan(void)
     if (n != blocks + 1 || c != nobj) broken = TRUE;     /* the root has no place of its own */
 }
 static ULONG *freepieces(void) { static ULONG r[2]; ULONG k, n = 0; r[0] = r[1] = 0; for (k = reserved; k <= total; k++) if (k < total && !BIT(used, k)) n++; else { if (n) { r[0]++; if (n > r[1]) r[1] = n; } n = 0; } return r; }
-static void state(void) { ULONG *f = freepieces(); printf("%lu files, %lu of them in several pieces, %lu pieces in all. Free space: %lu pieces, the largest %lu KB\n", files, broke, pieces, f[0], f[1] / 2); }
+static void state(void) { ULONG *f = freepieces(); printf("%lu files, %lu of them in several pieces, %lu pieces in all. Free space: %lu pieces, the largest %lu KB\n", files, broke, pieces, f[0], bsh > 9 ? f[1] << (bsh - 10) : f[1] / 2); }
 
 #include "others.c"
 
 static void check(void)         /* DiskRepair's look at the whole disk: anything that is not right is in faults */
 {
-    int i; Block b;
+    int i; BLOCK(b);
     for (i = 0; i < nlines; i++) line[i].at = ~0;
     memset(dead, 0, bytes); memset(mapfree, 0, bytes); memset(mapknown, 0, bytes);
-    small = total <= (ULONG)nlines * LINE && total % TRACK == 0 && nbuf >= TRACK;
-    if (small) for (i = 0; i * LINE < (int)total; i++) disk(i * LINE, b);      /* a floppy: in its own order, that is faster */
+    small = bsh == 9 && total <= (ULONG)nlines * LINE && total % TRACK == 0 && nbuf >= TRACK;
+    if (small) for (i = 0; i * LINE < total; i++) disk(i * LINE, b);      /* a floppy: in its own order, that is faster */
     if (get(root, b)) { doubt = b[VALID] != ~0UL; findpages(TRUE); }
     run();
 }
 
 static ULONG inuse(void)        /* locks and open files know their headers by number: nothing of that may be left */
 {
-    struct DosList *dl; Block r; ULONG n = 0; BPTR l; get(root, r);
+    struct DosList *dl; BLOCK(r); ULONG n = 0; BPTR l; get(root, r);
     dl = LockDosList(LDF_VOLUMES | LDF_READ);
     while ((dl = NextDosEntry(dl, LDF_VOLUMES))) {
-        UBYTE *s = BADDR(dl->dol_Name); if (!equal(s, BNAME(r)) || memcmp(&dl->dol_misc.dol_volume.dol_VolumeDate, &r[121], 12)) continue;
+        UBYTE *s = BADDR(dl->dol_Name); if (!equal(s, BNAME(r)) || memcmp(&dl->dol_misc.dol_volume.dol_VolumeDate, &r[MADE], 12)) continue;
         if (dl->dol_Task) { printf("another drive has this disk, too\n"); n++; continue; }
         for (l = dl->dol_misc.dol_volume.dol_LockList; l; l = ((struct FileLock *)BADDR(l))->fl_Link) { ULONG k = ((struct FileLock *)BADDR(l))->fl_Key; if (k != root && n++ < 10) printf("in use: %s\n", inside(k) ? path(k) : "?"); }
     }
     UnLockDosList(LDF_VOLUMES | LDF_READ); return n;
 }
 
-static BOOL memory(void) { most = AvailMem(MEMF_ANY) / 4 / sizeof(struct Ov); if (most > MOST) most = MOST; if (most < 16) nomem = TRUE; return !nomem; }   /* how many blocks may be changed at once */
+static BOOL memory(void) { most = AvailMem(MEMF_ANY) / 4 / (sizeof(struct Ov) + BS); if (most > MOST) most = MOST; if (most < 16) nomem = TRUE; return !nomem; }   /* how many blocks may be changed at once */
 #include "../diskrepair/gui.c"
 
 static int work(void)
 {
-    LONG a[6] = { 0 }; struct RDArgs *r; int rc = 20, i, turn, s; char *name; Block b; ULONG p, w, steps = 0; BOOL marked_, checked = FALSE;
+    LONG a[6] = { 0 }; struct RDArgs *r; int rc = 20, turn, s; char *name; ULONG *b, p, w, steps = 0; BOOL marked_, checked = FALSE;
     if (!(r = ReadArgs(
 #ifdef TEST
         "DRIVE/A,START/S,LOG/K,SCATTER/K/N,BAD/K/N", a, 0))) {
@@ -359,17 +360,16 @@ static int work(void)
     if (a[2]) logfile = Open((char *)a[2], MODE_NEWFILE); if (a[3]) scatter = *(LONG *)a[3]; if (a[4]) badblock = *(LONG *)a[4];
 #endif
     if (!(name[strlen(name) - 1] == ':' ? opendrive(name) : openimage(name))) goto out;
+    if (!blocksize(name, 0, 0)) goto out;
     if (total < 16 || !reserved) { printf("too small\n"); goto out; }
-    if (total > LARGEST) { printf("%s is larger than 128 GB: not yet\n", name); goto out; }
+    if (total > LARGEST) { printf("%s is larger than %lu GB: not yet\n", name, 128UL << (bsh - 9)); goto out; }
     if (!enough(0)) goto out; if (a[1] && locked()) { rc = 10; goto out; }
-    root = (reserved + total - 1) / 2; bytes = total / 8 + 1; tables8(); npages = (total - reserved + (W - 1) * 32 - 1) / ((W - 1) * 32); roll = root; span = total - reserved - 1;
-    used = mem(bytes); hdr = mem(bytes); seen = mem(bytes); orphan = mem(bytes); unread = mem(bytes); mapfree = mem(bytes); mapknown = mem(bytes); dead = mem(bytes); keep = mem(bytes); page = mem(npages * 4);
-    for (nbuf = 64; nbuf > 4 && !(buf = AllocMem(nbuf * 512, memtype)); nbuf /= 2);
-    for (nlines = 0; nlines < LINES && nlines * LINE < (LONG)total && (nlines < 8 || AvailMem(memtype) / 4 > (ULONG)nlines * LINE * 128); nlines++) { if (!(line[nlines].data = AllocMem(LINE * 512, memtype))) break; line[nlines].at = ~0; }
-    if (nomem || nlines < 2 || !buf) { nomem = TRUE; goto done; }
+    if (!maps()) goto done; span = total - reserved - 1; b = enter();
+    for (nbuf = 32768 >> bsh; !(buf = AllocMem(nbuf << bsh, memtype)) && nbuf > 1; nbuf /= 2);
+    if (!buf) { nomem = TRUE; goto done; }
     if (!memory()) goto done;
     if (!disk(0, b)) { printf("The boot block cannot be read\n"); rc = 10; goto done; }
-    if (b[0] != MARK) { Block c; if (disk(2, c) && c[0] == MARK && c[2] == ~c[1] && c[3] == total) { CopyMem(c, b, 512); markat = 2; } }
+    if (b[0] != MARK && bsh == 9) { BLOCK(c); if (disk(2, c) && c[0] == MARK && c[2] == ~c[1] && c[3] == total) { CopyMem(c, b, 512); markat = 2; } }
     marked_ = b[0] == MARK;
     if (marked_) {
         if (b[2] != ~b[1] || b[3] != total) { printf("The mark in the boot block is damaged\n"); rc = 10; goto done; }
@@ -378,18 +378,17 @@ static int work(void)
         if (!finish(b[1])) { failed = TRUE; goto done; }
         printf("The step that was begun is finished: the disk is in order again.\n"); if (!disk(0, b)) goto done;
     }
-    if ((other = others(b, 0))) {
+    if (bsh == 9 && (other = others(b, 0))) {
         if (other == &pfs && envblock > 1 && !(get(2, b) && sane(b)) || b[0] == 0x53465302) { printf("%s: this kind of blocks: not yet\n", name); rc = 10; goto done; }
         printf("%s%s %s, %lu blocks\n", name, io ? "" : ":", other->what, total); start_defrag = a[1] != 0;
         if (!ocheck()) { if (stopped) goto done; printf("The disk is not in order: %lu faults, %lu blocks that cannot be read. DiskRepair first.\n", faults, nunread); rc = 10; goto done; }
         checked = TRUE; ostate(); if (other == &pfs) rc = pdefrag(); else if (!a[1]) { printf("START begins; nothing was changed.\n"); rc = broke ? 5 : 0; } else rc = sdefrag(name);
         goto done;
     }
-    if (envblock > 1) { printf("%s: FFS with blocks larger than 512 bytes: not yet\n", name); rc = 10; goto done; }
     if ((b[0] & ~7) != 0x444f5300 || (b[0] & 7) > 5) { printf("This is no disk with OFS, FFS, PFS3 or SFS\n"); rc = 10; goto done; }
     if (!enough(12)) goto done; want = mem(total * 4); goal = mem(total * 4); hold = mem(total * 4); if (nomem || !memory()) goto done;
     kind = b[0] & 7; fast = kind & 1; intl = kind >= 2; cached = kind >= 4;
-    printf("%s%s DOS\\%lu, %lu blocks\n", name, io ? "" : ":", kind, total);
+    title(name);
     for (turn = 0; turn < 50; turn++) {         /* once more only after a place that cannot be written */
         quiet = TRUE; check(); quiet = FALSE;
         if (stop()) goto done;
@@ -429,9 +428,8 @@ out:
     if (io) { io->io_Command = TD_MOTOR; io->io_Length = 0; DoIO((struct IORequest *)io); CloseDevice((struct IORequest *)io); DeleteIORequest((struct IORequest *)io); }
     if (port) DeleteMsgPort(port);
     letgo();
-    for (i = 0; i < LINES; i++) if (line[i].data) FreeMem(line[i].data, LINE * 512);
-    if (buf) FreeMem(buf, nbuf * 512);
+    if (buf) FreeMem(buf, nbuf << bsh);
     forget(); unload(); FreeVec(moves); others_free(); FreeVec(want); FreeVec(goal); FreeVec(hold);
-    FreeVec(used); FreeVec(hdr); FreeVec(seen); FreeVec(orphan); FreeVec(unread); FreeVec(mapfree); FreeVec(mapknown); FreeVec(dead); FreeVec(keep); FreeVec(page); FreeVec(obj);
+    unmaps();
     FreeArgs(r); return rc;
 }

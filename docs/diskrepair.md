@@ -16,19 +16,24 @@ The file system repairs what a power failure leaves behind (`filesystem.md`). Di
 | `REPAIR` | needs `UNDO=file` on another disk, or `NOUNDO` |
 | `DELETED` | also brings back deleted files whose blocks nobody has used since. They come into the drawer `Recovered` |
 | `DATA` | reads every block of every file, to find those that cannot be read (FFS; on OFS disks it does so anyway) |
+| `BLOCKSIZE=n` | the size of a block in an image file whose root is gone: 512, 1024 ... 32768. A drive says it itself |
 | `TYPE=n` | the kind when the boot block is gone and the guess is wrong: 0 to 5 for `DOS\n`, `PFS` or `SFS` |
 
 **The window** (0.2) opens from the icon, or in a shell without arguments. Choose a drive, then `Check`, `Repair...`, `Undo...` or `Copy files...`; `Stop` ends it. It starts the same program as a command and shows
 what that says (`gui.c`, shared with DiskDefrag): GadTools, Kickstart 2.04, 640x200 is enough. Undo files get the drive's name and a number, in the drawer you give; that is `RAM:` at first, which is empty after a reset.
 
-**What it does not take** (it says so and changes nothing): `DOS\6` and `DOS\7`, FFS with blocks larger than 512 bytes, PFS3 with logical blocks larger than 512 bytes, `SFS\2`, drives whose sectors are not 512 bytes, an SFS disk with an
+**What it does not take** (it says so and changes nothing): `DOS\6` and `DOS\7`, PFS3 with logical blocks larger than 512 bytes, `SFS\2`, drives whose sectors are not 512 bytes, an SFS disk with an
 unfinished transaction (mount it once, then its file system finishes it).
+
+**Blocks of 512 bytes to 32 KB** (0.4; OFS and FFS, `DOS\0` to `DOS\5`). A drive's own setting says how large they are, an image's root block. If a drive is set up for one size and its root has another, nothing is
+changed. A cylinder need not be a whole number of blocks (1008 sectors, blocks of 16 KB): the partition begins at its sector, and what is left over at its end is not used, as with 3.1 and 3.2.3. 3.1's Format makes
+one bitmap block more than needed with 16 KB and three more with 32 KB, and lists them in the root: they stay.
 
 **Partitions that end beyond 4 GB** (since) need a driver with 64 bit commands. DiskRepair asks once, only for such a partition, and as our file system does: NSD first (both `NSCMD_TD_READ64` and `WRITE64`
 must be in the list), then TD64 (a read of length 0). With neither it says so, changes nothing and ends with 20: `CMD_WRITE` would start again at the front of the disk. What lies before 4 GB goes through `CMD_READ` and
 `CMD_WRITE` as before. The limit is now 2 TB; an image file may have up to 2 GB.
 
-Memory: 9 bits for each block, plus what is changed: 70 KB for 32 MB, 64 MB for 30 GB. Looked at first: too little, and it says how much is needed, before anything is changed.
+Memory: 9 bits for each block, plus what is changed: 70 KB for 32 MB, 64 MB for 30 GB (16 MB with blocks of 2 KB). Looked at first: too little, and it says how much is needed, before anything is changed.
 
 Return codes: 0 in order or repaired, 5 faults found, 10 it cannot be done, 20 wrong use or no memory.
 
@@ -118,6 +123,16 @@ At the end the drive is let go of twice if anything was written, against 3.2.3 u
   with 3.2.3's ROM the last file was missing on the disk in 4 of 4 before, 0 of 4 now; with OpenKick's timer.device 40.100 it hung in 4 of 4 before, 0 of 4 now.
 - **Not tested:** damage on PFS3 and SFS partitions larger than 60 MB; damaged root and index blocks of these on purpose on the real machine (their handlers would ask, and nobody answers); Kickstart 2.04 itself.
 
+### Blocks larger than 512 bytes
+
+`tests/fsblk.py`: 3.1, 3.2.3 and our own file system each format and fill twelve volumes of 24 MB (200 to 300 files, drawers, links, comments), all six sizes from 1 to 32 KB with all six types.
+
+- vamos: 156 of these disks damaged at random (one to six faults: headers, lists, checksums, the root, the map, the boot block): all repaired, whole for `fscheck.py`, no file missing that was not hit, undone bit for bit. The same for 78 floppies with 512 bytes;
+  there `sametool.py` finds no difference to the version before.
+- Copperline: the volumes as drives, their file system running, under 3.1, 3.2.3 and ours: 48 volumes; checked, some damaged and repaired, then used: every byte read back by the file system, one file more written, whole for `fscheck.py`.
+- 3.1 looks through a damaged disk itself when it is first used, from 8 KB on, and asks about the checksum error before DiskRepair has begun. Cancel, and the repair goes on (tried with 8 and 16 KB).
+- An image with a leftover root of another size, a wrong `BLOCKSIZE`, an undo file of a disk with another size: recognized or refused.
+- **Not tested yet:** a real machine with blocks larger than 512 bytes.
 ### Beyond 4 GB
 
 `bigtest.py`: a 5 GB disk on the emulated A4000's IDE, partitions of 295 MB over the border (`AX:`) and wholly beyond it (`BX:`). `tests/bigdrive.c`, a small device in front of scsi.device, knows only NSD, only TD64, both, or
@@ -137,5 +152,5 @@ land. 3.2.3 puts up a requester when it meets the damage; Cancel, and the check 
 
 Not measured: SCSI drives and their drivers, a full large partition, on a real machine damage to the map of free blocks.
 
-**Open:** blocks larger than 512 bytes (refused); a file from its OFS data blocks alone; sectors that cannot be read (handled, but not tried on a bad disk);
+**Open:** a file from its OFS data blocks alone; sectors that cannot be read (handled, but not tried on a bad disk);
 time on a large partition: every block is looked at several times, even if it is free (30 GB, almost empty, emulated 68030 at 100 MHz with JIT: 5 minutes for a repair).

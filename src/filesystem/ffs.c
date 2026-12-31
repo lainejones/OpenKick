@@ -145,6 +145,7 @@ struct G {
     struct timerequest *timer; struct MsgPort *tport; BOOL motor, ticking;     /* the motor runs; the timer does */
     struct DeviceList *vol; BOOL listed;        /* listed: the volume is in the list of dos.library */
     ULONG size, longs, shift, table;            /* a block: bytes, long words, 1 << shift bytes; entries of its table */
+    ULONG odd;                                  /* bytes from block number first of the drive to where the partition really begins */
     ULONG first, total, reserved, root;         /* the partition's first block; blocks in it */
     ULONG payload;                              /* bytes of a file in a data block */
     UWORD wide; BOOL wideknown;                 /* the command to read beyond 4 GB */
@@ -210,16 +211,16 @@ static UWORD wide(struct G *g)
     return g->wide;
 }
 /* a partition that goes over 4 GB on a drive that does not: what lies before can be read, nothing is written */
-static BOOL narrow(struct G *g) { return g->first + g->total > 1UL << (32 - g->shift) && !wide(g); }
+static BOOL narrow(struct G *g) { return g->first + g->total + (g->odd != 0) > 1UL << (32 - g->shift) && !wide(g); }
 /* n blocks from the partition's block b on */
 static LONG blockio(struct G *g, UWORD cmd, APTR data, ULONG n, ULONG b)
 {
     ULONG at = g->first + b;
-    if (at + n > 1UL << (32 - g->shift)) {
+    if (at + n + (g->odd != 0) > 1UL << (32 - g->shift)) {
         if (!wide(g)) return IOERR_NOCMD;
         cmd = g->wide + (cmd == CMD_WRITE); g->io->iotd_Req.io_Actual = at >> (32 - g->shift);
     }
-    return doio(g, cmd, data, n << g->shift, at << g->shift);
+    return doio(g, cmd, data, n << g->shift, (at << g->shift) + g->odd);
 }
 /* is the disk in the drive the one that we work on, as we left it? */
 static BOOL same(struct G *g)
@@ -257,7 +258,7 @@ static BOOL transfer(struct G *g, UWORD cmd, ULONG block, ULONG n, void *to)
     if (block < g->reserved && block && !g->inhibit || block >= g->total || n > g->total - block) FAIL(ERROR_SEEK_ERROR);
     while (n) {
         ULONG k = n < most ? n : most;
-        if (g->first + block + k > 1UL << (32 - g->shift) && !wide(g)) FAIL(ERROR_SEEK_ERROR);     /* over 4 GB, and the drive cannot */
+        if (g->first + block + k + (g->odd != 0) > 1UL << (32 - g->shift) && !wide(g)) FAIL(ERROR_SEEK_ERROR);     /* over 4 GB, and the drive cannot */
         for (;;) {
             /* never onto another disk: the news of a change may be waiting still */
             LONG e = cmd == CMD_WRITE && !g->inhibit && SetSignal(0, 0) & g->change.sig ? TDERR_DiskChanged : blockio(g, cmd, p, k, block);
@@ -1083,8 +1084,10 @@ static struct DeviceList *known(struct G *g, UBYTE *name, ULONG *date)
 static void sizes(struct G *g)
 {
     struct DosEnvec *e = g->env; ULONG cyl, sig;
-    cyl = e->de_Surfaces * e->de_BlocksPerTrack / (e->de_SectorPerBlock ? e->de_SectorPerBlock : 1);
-    g->first = e->de_LowCyl * cyl; g->total = (e->de_HighCyl - e->de_LowCyl + 1) * cyl; g->reserved = e->de_Reserved;
+    ULONG spb = e->de_SectorPerBlock ? e->de_SectorPerBlock : 1; cyl = e->de_Surfaces * e->de_BlocksPerTrack;
+    /* a cylinder need not be a whole number of blocks (1008 sectors, blocks of 16 KB): the partition begins at its sector all the same, and what is left over at its end is not used */
+    g->first = e->de_LowCyl * cyl / spb; g->odd = e->de_LowCyl * cyl % spb * e->de_SizeBlock * 4;
+    g->total = (e->de_HighCyl - e->de_LowCyl + 1) * cyl / spb; g->reserved = e->de_Reserved; cyl /= spb;
     sig = cyl / (e->de_Surfaces ? e->de_Surfaces : 1); g->row = g->total <= 3600 && sig > AHEAD && sig <= 22 ? sig : AHEAD;
     g->root = (g->reserved + g->total - 1) / 2;
 }

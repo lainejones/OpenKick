@@ -11,8 +11,8 @@ Ctrl-C ends it after the step it is in; the disk is in order then. Return codes:
 step was not finished.
 
 **What it refuses:** a disk that is not in order (DiskRepair first); a disk on which something is open, because files and drawers get other numbers (this also means the disk with the running system: start from another
-one); a disk that is mounted on two drives; blocks larger than 512 bytes, like DiskRepair; partitions that end beyond 4 GB if the driver has neither NSD nor TD64
-(`diskrepair.md`; ends with 20, nothing is changed); partitions of more than 128 GB.
+one); a disk that is mounted on two drives; partitions that end beyond 4 GB if the driver has neither NSD nor TD64
+(`diskrepair.md`; ends with 20, nothing is changed); partitions of more than 128 GB with blocks of 512 bytes (256 GB with 1 KB, and so on). Blocks of 512 bytes to 32 KB: `diskrepair.md`.
 
 ## PFS3 and SFS
 
@@ -42,9 +42,12 @@ The disk is changed in steps of up to 2048 blocks:
 A power failure in 1 to 3 leaves the disk as it was. In 4 to 6 it shows up as "Not a DOS disk", so no file system changes it; `DiskDefrag DRIVE: START` finishes the step and goes on. **Do not format it.** Nor does
 DiskRepair touch such a disk. One thing no program can help: a floppy drive writes whole tracks, so a power failure can damage the one track that is being written, with whatever is on it.
 
+**Blocks larger than 512 bytes:** a drive writes a sector as a whole or not at all, but a power failure can leave a larger block half written. The journal has whole blocks, so doing it again puts that right. In 5 a block that
+already has its new owner is skipped only if its checksum is right, too; and the mark changes only the first sector of the boot block, so that boot code behind it is never lost. Both were found by the power failure test.
+
 It needs some free blocks: with 16 it did every test disk, with 8 most of them, with 4 it stops at once and says so. The fewer there are, the more steps. A place that cannot be written is left out.
 
-Memory: 13 bytes for each block, 23 KB for a floppy, 13 MB for 512 MB, 104 MB for 4 GB, 732 MB for 30 GB. It is looked at first: too little, and DiskDefrag says how much is needed and stops before anything is changed.
+Memory: 13 bytes for each block, 23 KB for a floppy, 13 MB for 512 MB, 104 MB for 4 GB, 732 MB for 30 GB; with larger blocks accordingly less (30 GB with 2 KB: 183 MB). It is looked at first: too little, and DiskDefrag says how much is needed and stops before anything is changed.
 
 ## Tests
 
@@ -77,6 +80,12 @@ A cut means: what was written since the last CMD_UPDATE is on the disk or not, i
 - **Real A4000, CF card on the motherboard's IDE, 3.2.3:** a 40 MB partition with 154 KB free, 650 files: 965 pieces to 621 in 14 minutes; all contents compared right in 3.2.3 and in OpenKick. Probably slow because there was hardly any room to move things (not measured with more).
 - **Real A4000, floppy drive, 3.2.3:** 897 pieces to 34 in 8.1 minutes, all files right, refused while a drawer was open. Copying the whole disk (430 KB) to RAM: takes 37 s, scattered it took 309 s.
 
+### Blocks larger than 512 bytes
+
+- vamos: disks with 1, 2, 4, 8, 16 and 32 KB, made by `defragmake.py` (`BS=2048`) and by 3.1, 3.2.3 and our file system: more than 400 power cuts, in any mixture of sectors, also in the middle of a block: whole at once or after START, the boot blocks as before. Twelve runs with a block that cannot be written: right.
+- Copperline, under 3.1, 3.2.3 and ours: the 36 undamaged ones of the 48 volumes in `diskrepair.md`: no file in several pieces afterwards (one at most, where the end of the disk is), every file the same, and the file system goes on writing.
+- 512 bytes: the same disk and the same output as before, byte for byte.
+- **Not tested yet:** a real machine with blocks larger than 512 bytes.
 ### Beyond 4 GB
 
 Partitions of 295 MB over the 4 GB border and wholly beyond it, 40 MB of files in up to 11,000 pieces, `bigtest.py`:
