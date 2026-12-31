@@ -53,11 +53,13 @@ static struct BitMap *bitmap(struct IntBase *ib, struct scr *s, ULONG w, ULONG h
     for (i = 0; i < 8; i++) frame[i] = 0; frame[4] = (ULONG)tags;
     __asm volatile ("move.l %%a5,-(%%sp)\n\tmove.l %3,%%a5\n\tjsr -918(%4)\n\tmove.l (%%sp)+,%%a5" : "+d" (d0), "+d" (d1), "+a" (a0) : "a" (a2), "a" (a6), "d" (d2), "d" (d3), "d" (d4), "a" (a3) : "a1", "cc", "memory"); return (struct BitMap *)d0;
 }
-static struct Screen *open(struct IntBase *ib, const struct NewScreen *ns, struct TagItem *tags, BOOL wb)
+/* m: the Workbench's mode */
+#define AGAIN ((struct Screen *)1)
+static struct Screen *open(struct IntBase *ib, const struct NewScreen *ns, struct TagItem *tags, BOOL wb, const struct wbmode *m)
 {
     struct want w; struct scr *s = NULL, *parent; struct DisplayInfo dis; struct DimensionInfo dim; struct Rectangle c; struct TagItem *t, vt[7]; struct ViewPort *v; struct TextFont *f; struct ColorMap *cm; const UWORD *pens; LONG err = OSERR_NOMEM, colours, n, i, avail; ULONG *ep = NULL, flags; BOOL like, lores, quiet; const char *name;
     if (ns && ns->Type & NS_EXTENDED && !tags) tags = ((const struct ExtNewScreen *)ns)->Extension; w.tags = tags; ep = (ULONG *)GetTagData(SA_ErrorCode, 0, tags); like = wb || GetTagData(SA_LikeWorkbench, FALSE, tags);
-    w.left = w.top = 0; w.width = w.height = STDSCREENWIDTH; w.depth = like ? ib->set.mode.depth : 1; w.d = 0; w.b = 1; w.id = like ? ib->set.mode.id : LORES_KEY; w.title = NULL; w.ta = NULL; w.bm = NULL; w.type = 0; w.hasleft = w.hastop = FALSE; w.over = 0; if (like) { w.width = ib->set.mode.w; w.height = ib->set.mode.h; }
+    w.left = w.top = 0; w.width = w.height = STDSCREENWIDTH; w.depth = like ? m->depth : 1; w.d = 0; w.b = 1; w.id = like ? m->id : LORES_KEY; w.title = NULL; w.ta = NULL; w.bm = NULL; w.type = 0; w.hasleft = w.hastop = FALSE; w.over = 0; if (like) { w.width = m->w; w.height = m->h; }
     if (ns) { w.left = ns->LeftEdge; w.top = ns->TopEdge; w.hasleft = w.hastop = TRUE; w.width = ns->Width; w.height = ns->Height; w.depth = ns->Depth; w.d = ns->DetailPen; w.b = ns->BlockPen; w.id = (UWORD)(ns->ViewModes & ~(SPRITES | VP_HIDE | GENLOCK_AUDIO | GENLOCK_VIDEO)); w.title = (const char *)ns->DefaultTitle; w.ta = ns->Font; w.type = ns->Type; if (ns->Type & CUSTOMBITMAP) w.bm = ns->CustomBitMap; }
     if (ns && w.d == 0xff && w.b == 0xff) { w.d = 0; w.b = 1; }
     if ((t = FindTagItem(SA_Left, tags))) w.left = t->ti_Data, w.hasleft = TRUE; if ((t = FindTagItem(SA_Top, tags))) w.top = t->ti_Data, w.hastop = TRUE; w.width = GetTagData(SA_Width, w.width, tags); w.height = GetTagData(SA_Height, w.height, tags); w.bm = (struct BitMap *)GetTagData(SA_BitMap, (ULONG)w.bm, tags); if (w.bm) w.depth = GetBitMapAttr(w.bm, BMA_DEPTH); else w.depth = GetTagData(SA_Depth, w.depth, tags);
@@ -77,7 +79,7 @@ static struct Screen *open(struct IntBase *ib, const struct NewScreen *ns, struc
 
     if (!(s = AllocMem(sizeof(*s), MEMF_PUBLIC | MEMF_CLEAR))) goto fail; s->clip = c; s->id = w.id; if (!(s->monitor = w.id & MONITOR_ID_MASK)) s->monitor = ib->gfx->DisplayFlags & PAL ? PAL_MONITOR_ID : NTSC_MONITOR_ID; i_speed(ib, s);
     quiet = w.type & SCREENQUIET ? TRUE : FALSE; quiet = GetTagData(SA_Quiet, quiet, tags); lores = dis.Resolution.x > 22;
-    flags = (wb ? WBENCHSCREEN : name ? PUBLICSCREEN : CUSTOMSCREEN) | (quiet ? SCREENQUIET : 0) | (GetTagData(SA_ShowTitle, TRUE, tags) ? SHOWTITLE : 0) | (GetTagData(SA_AutoScroll, like && ib->set.mode.flags & 1, tags) ? AUTOSCROLL : 0) | (wb || GetTagData(SA_SharePens, like, tags) ? PENSHARED : 0) | (lores ? 0 : SCREENHIRES) | (GetTagData(SA_Behind, w.type & SCREENBEHIND, tags) ? SCREENBEHIND : 0) | (w.bm ? CUSTOMBITMAP : 0);
+    flags = (wb ? WBENCHSCREEN : name ? PUBLICSCREEN : CUSTOMSCREEN) | (quiet ? SCREENQUIET : 0) | (GetTagData(SA_ShowTitle, TRUE, tags) ? SHOWTITLE : 0) | (GetTagData(SA_AutoScroll, like && m->flags & 1, tags) ? AUTOSCROLL : 0) | (wb || GetTagData(SA_SharePens, like, tags) ? PENSHARED : 0) | (lores ? 0 : SCREENHIRES) | (GetTagData(SA_Behind, w.type & SCREENBEHIND, tags) ? SCREENBEHIND : 0) | (w.bm ? CUSTOMBITMAP : 0);
     s->s.Flags = flags; s->s.Width = w.width; s->s.Height = w.height; s->s.DefaultTitle = s->s.Title = (UBYTE *)w.title; s->s.DetailPen = w.d; s->s.BlockPen = w.b; s->fixed = !GetTagData(SA_Draggable, TRUE, tags); s->exclusive = GetTagData(SA_Exclusive, FALSE, tags) != 0; s->tight = GetTagData(SA_MinimizeISG, like, tags) != 0;
     s->plain = w.ta == &ib->set.font; f = w.ta ? OpenFont(w.ta) : NULL; if (f && w.ta == &ib->set.font) { s->font = *w.ta; s->font.ta_Name = (STRPTR)f->tf_Message.mn_Node.ln_Name; s->s.Font = &s->font; }         /* the setting may change while the screen is open */
     else if (f) s->s.Font = w.ta; else { f = ib->deflt; s->font.ta_Name = (STRPTR)f->tf_Message.mn_Node.ln_Name; s->font.ta_YSize = f->tf_YSize; s->s.Font = &s->font; Forbid(); f->tf_Accessors++; Permit(); } s->di.dri_Font = f;
@@ -108,10 +110,13 @@ static struct Screen *open(struct IntBase *ib, const struct NewScreen *ns, struc
     LOCK; if (name && i_pubnode(ib, name)) { UNLOCK; err = OSERR_PUBNOTUNIQUE; goto fail; } if ((parent = SCR(GetTagData(SA_Parent, 0, tags))) && (parent->parent || s->exclusive || parent->exclusive)) { UNLOCK; err = OSERR_ATTACHFAIL; goto fail; }
     if (s->pub) AddTail(&ib->pubs, &s->pub->psn_Node); s->parent = parent; v->Next = ib->pub.ViewLord.ViewPort; ib->pub.ViewLord.ViewPort = v; i_place(s, w.left, w.top); i_keep(s); i_order(ib, s, !(flags & SCREENBEHIND)); if (parent) i_ScreenDepth(s, flags & SCREENBEHIND ? SDEPTH_TOBACK | SDEPTH_INFAMILY : SDEPTH_INFAMILY, NULL, ib); for (i = 0; i < 2; i++) { struct scr *k = SCR(GetTagData(i ? SA_BackChild : SA_FrontChild, 0, tags)); if (k && !k->parent && !parent) { k->parent = s; if (k->s.TopEdge < s->s.TopEdge) k->s.TopEdge = s->s.TopEdge; i_keep(k); } }
     i_rethink(ib, FALSE); n = s->made; UNLOCK; if (!n) { i_CloseScreen(s, ib); s = NULL; err = OSERR_NOCHIPMEM; goto fail; } return &s->s;
-fail: if (s) drop(ib, s); if (ep) *ep = err; return NULL;
+fail: if (s) drop(ib, s); if (ep) *ep = err; return like && err < OSERR_PUBNOTUNIQUE ? AGAIN : NULL;
 }
 /* the Workbench comes here through the library's table too, see openwb() */
-struct Screen *i_OpenScreenTagList(register const struct NewScreen *ns R(a0), register struct TagItem *tags R(a1), IB) { BOOL wb = ib->wbtask == FindTask(NULL); if (wb) ib->wbtask = NULL; return open(ib, ns, tags, wb); }
+struct Screen *i_OpenScreenTagList(register const struct NewScreen *ns R(a0), register struct TagItem *tags R(a1), IB) { BOOL wb = ib->wbtask == FindTask(NULL); if (wb) ib->wbtask = NULL; struct Screen *s = open(ib, ns, tags, wb, &ib->set.mode);
+    /* no bitmap for a screen like the Workbench: once more with four colours in Hires in place of the settings, as in 3.1 (tests/wbfail.c). What the program asks for itself stays, and so does the error in SA_ErrorCode. A graphics card's driver refuses a Workbench deeper than its mode and counts on this: otherwise there is no Workbench at all */
+    if (s == AGAIN) { static const struct wbmode plain = { HIRES_KEY, STDSCREENWIDTH, STDSCREENHEIGHT, 2, 0 }; if ((s = open(ib, ns, tags, wb, &plain)) == AGAIN) s = NULL; } return s;
+}
 /* OpenScreenTagList() and OpenWorkBench() through the library's table: programs that patch them have to see our own calls, as with 3.1 (tests/wbcalls.c) */
 static struct Screen *tablescreen(struct IntBase *ib, const struct NewScreen *ns, struct TagItem *tags)
 {

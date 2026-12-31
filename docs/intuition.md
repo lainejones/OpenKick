@@ -10,6 +10,10 @@ Begun. It is done in parts, like graphics.library: each call is compared with 3.
 - The Workbench is opened with `OpenScreenTagList(NULL, SA_LikeWorkbench, SA_Type WBENCHSCREEN, SA_Title, SA_PubName)`, whoever asked for it: `OpenWorkBench`, `LockPubScreen`, `GetScreenData`, `OpenWindow`.
 - `OpenScreen` calls `OpenScreenTagList`; `CloseScreen` of the last screen calls `OpenWorkBench`.
 
+**No bitmap for the Workbench** (`tests/wbfail.c`, `tests/wbfail.py ROM31 ROM`). When there is no bitmap for a screen with `SA_LikeWorkbench`, 3.1 opens it once more inside the same call: Hires, four colours, standard size in place of the settings. What the program asks for itself stays (its `SA_Depth`, `SA_DisplayID`), and `SA_ErrorCode` keeps the error although the screen opens.
+Ours gave up. PrismRTG says a mode has up to 24 bits, takes the setting, and then refuses a screen bitmap deeper than 8: with 3.1 a small Workbench on the card, with ours no screen and a black display (issue 3). Now the outcome is the same as with 3.1 in six modes and depths, and with PrismRTG in an emulator, in a 16-bit and a 32-bit mode.
+Not the same: which bitmaps are tried on the way. Ours asks for one plane by plane before it falls back.
+
 At first ours called itself directly. PrismD patches `OpenScreenTagList` and never heard of the Workbench: the screen had the card's mode, everything ran, and the monitor stayed grey. Now it calls through its library table, PrismD has the screen, and the card's memory shows the Workbench.
 A picture made with `ReadPixel` cannot show this fault. PrismRTG's `prismgrab` reads the card and says "the front screen isn't a Prism screen".
 
