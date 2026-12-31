@@ -198,6 +198,50 @@ static ULONG size(ULONG *e)
 	return n > 0x7fffff00 ? 0 : n;
 }
 
+/* a new disk is ready for use, as with 3.1: an empty volume RAM_n. Nothing that needs more than 25 blocks of bitmap */
+static void format(struct Rad *u)
+{
+	ULONG *e = u->env, l = e[DE_SIZEBLOCK], n, root, last, b, bit = 1, sum, i, *r, *m, *w;
+	UWORD track = mul(e[DE_NUMHEADS], e[DE_BLKSPERTRACK]), k = 0;
+	char *name;
+
+	if (e[0] < DE_DOSTYPE || (e[DE_DOSTYPE] & ~7) != 0x444f5300 || l < 128 || (n = mul(track, e[DE_UPPERCYL] + 1 - e[DE_LOWCYL])) > 50000 || n < 8) return;
+	r = (ULONG *)u->data + mul(mul(track, e[DE_LOWCYL]), l);
+	*r = e[DE_DOSTYPE];
+	root = last = (n - 1 + e[DE_RESERVEDBLKS]) >> 1;
+	r += mul(root, l);
+	for (i = e[DE_RESERVEDBLKS]; i < n; i += (l - 1) << 5) r[l - 49 + k++] = ++last;
+	m = r + l;
+	if (e[DE_DOSTYPE] & 4) {			/* the types with a directory cache: an empty one behind the bitmap */
+		w = r + mul(++last - root, l);
+		r[l - 2] = w[1] = last;
+		w[2] = root;
+		w[0] = 33;
+		w[5] = -(33 + last + root);
+	}
+	r[0] = 2;
+	r[3] = l - 56;
+	r[l - 50] = -1;
+	r[l - 1] = 1;
+	name = (char *)(r + l - 20);
+	copy(name, "\005RAM_0");
+	name[5] += (UWORD)u->number % 10;
+	w = m + 1;
+	for (b = e[DE_RESERVEDBLKS]; b < n; b++) {
+		if (b < root || b > last) *w |= bit;
+		if ((bit <<= 1)) continue;
+		bit = 1;
+		if (++w == m + l) {
+			m = w;
+			w++;
+		}
+	}
+	for (b = root; k-- != (UWORD)-1; b++, r += l) {		/* each sums up to 0 */
+		for (sum = i = 0; i < l; i++) sum += r[i];
+		r[b == root ? 5 : 0] = -sum;
+	}
+}
+
 static struct Rad *create(struct Dev *d, struct ExecBase *SysBase, ULONG number)
 {
 	struct DosLibrary *dos = (struct DosLibrary *)FindName(&SysBase->LibList, d_dosname);
@@ -250,6 +294,7 @@ static struct Rad *create(struct Dev *d, struct ExecBase *SysBase, ULONG number)
 	u->tags[1] = SysBase->KickTagPtr ? (ULONG)SysBase->KickTagPtr | 0x80000000 : 0;
 	SysBase->KickTagPtr = u->tags;
 	newsum(SysBase);
+	format(u);
 	CacheClearU();
 	InitSemaphore(&u->sem);
 	u->change = 1;

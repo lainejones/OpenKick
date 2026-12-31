@@ -35,7 +35,7 @@ out/ram.mod: $(RAMH)
 FFS = src/filesystem/entry.S src/filesystem/ffs.c src/filesystem/end.S
 # ffs.mod is loaded from disk, ffsrom.mod is for a ROM
 out/ffs.mod out/ffsrom.mod: $(FFS)
-	$(CC) $(MODFLAGS) $(FFSX) $(if $(findstring ffsrom,$@),-DINROM) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -o $@ $(FFS)
+	$(CC) $(MODFLAGS) -msmall-code $(FFSX) $(if $(findstring ffsrom,$@),-DINROM) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000 -o $@ $(FFS)
 
 out/hdfill: tests/hdfill.c
 	$(CC) $(CLIFLAGS) -Wno-misleading-indentation -o $@ $<
@@ -462,7 +462,7 @@ out/fpufast: tests/fpuprog.c
 
 SHEL = src/shell/entry.S src/shell/shell.c src/shell/commands.c src/shell/end.S
 out/shell.mod: $(SHEL) src/shell/shell.h src/shedit/call.h
-	$(CC) $(MODFLAGS) -mregparm=3 -fno-strict-aliasing -Wno-misleading-indentation -m68000 -o $@ $(SHEL)
+	$(CC) $(MODFLAGS) -msmall-code -mregparm=3 -fno-strict-aliasing -Wno-misleading-indentation -m68000 -o $@ $(SHEL)
 # only for tests/clinit.py, which makes the .tmp.c
 out/clinit-r%.mod: src/shell/clinit-r%.tmp.c tests/clinit.c
 	$(CC) $(MODFLAGS) $(POKE) -mregparm=3 -fno-strict-aliasing -w -m68000 -o $@ src/shell/entry.S $< src/shell/commands.c src/shell/end.S
@@ -521,7 +521,7 @@ out/bigcount: tests/bigcount.c
 	m68k-amigaos-gcc -O1 -noixemul -Wall -Wno-pointer-sign -Wno-format -s -o $@ $<
 
 # dos.library: begun. text.c is done, dospatch puts it into a running 3.1 (tests/dostest.py)
-DOSF = $(filter-out -nostdlib -s,$(MODFLAGS)) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000
+DOSF = -msmall-code $(filter-out -nostdlib -s,$(MODFLAGS)) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000
 out/dos_%.o: src/dos/%.c src/dos/dos.h
 	$(CC) $(DOSF) -c -o $@ $<
 out/fscmp: tests/fscmp.c

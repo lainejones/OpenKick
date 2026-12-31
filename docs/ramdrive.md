@@ -1,6 +1,6 @@
 # ramdrive.device 40.100: the disk in memory that outlives a reset (RAD:)
 
-`src/ramdrive/`, C with a little assembler, 68000, one build for every machine. 3.1's module has 1,620 bytes, ours about 2,500. Written from the NDK headers, the public documents
+`src/ramdrive/`, C with a little assembler, 68000, one build for every machine. 3.1's module has 1,620 bytes, ours about 3,000. Written from the NDK headers, the public documents
 and what 3.1's does when asked (`tests/rdcmp.c`, `tests/rdtest.py`); nothing was disassembled.
 
 A unit is as large as the mounted device that names it (`Unit` in the mount file). It is made at the first open. Its two pieces of memory (`MEMF_KICK`, from the top) hang on
@@ -16,6 +16,8 @@ A unit is as large as the mounted device that names it (`Unit` in the mount file
 - The piece of code that exec calls after a reset lies in the unit's own memory and looks for our driver first. 3.1 leaves an address in its ROM there: another Kickstart started next jumps
   to it. A unit of that kind is taken off the lists when our Kickstart starts, before exec comes to it. (Its contents are lost.)
 - With `LowCyl` above 0 there was too little memory for the last cylinders. A new disk is empty, not full of what was in memory.
+- A new disk is ready for use, as an empty volume `RAM_n`, as with 3.1. (Up to 1.0 it was not: "Not a DOS disk in device RAD" until `Format`.) 3.1 does it wrong with `LowCyl` above 0 and with
+  blocks of 1024 bytes. Not done for file systems other than the Amiga's own, for more than 50,000 blocks, and when the bitmap needs more than 25.
 - Removing waits until a copy that is under way is done. `TD_GETGEOMETRY` works.
 
 ## Checked

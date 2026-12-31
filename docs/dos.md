@@ -245,6 +245,8 @@ opens utility.library and timer.device, takes the boot node off expansion.librar
 - **A partition mounted later without a file system of its own** (no segment, no handler name, but start-up data) gets the ROM's; 3.1 leaves it unusable.
 - **A segment that begins with its own length** wants to be started like a BCPL program: the ROM's file system and `L:Port-Handler` do, although they are not written in it. They get a stack that
   grows upwards, a global vector (150 entries or more, filled from the table at the end of each segment) and the startup packet in D1.
+- Such a handler from a disk gets 1200 bytes of stack more than its entry asks for: the functions of our kernel use more than 3.1's. Up to 1.0 `L:Port-Handler` with the usual 600 crashed for `PRT:`
+  and for a text as `Startup` (80000008).
 - **Commands of 1.x written in BCPL run** (`src/dos/kernel.c`): their global vector has the functions of the old kernel. `tests/bcplunit.c` calls them one by one on both, `tests/bcpltrace.c` shows which
   ones a program uses. A BCPL program is started with `a1` at the lower end of its stack: it grows upwards from there. Not there: coroutines (globals 20, 23 to 27, 112, 127), which no command of 1.0 to 1.3 was
   seen to use. Differences left: `writef` with `%Q`, and what `why` says after some errors. Handlers written in BCPL were not tried. 1.3's Format, Install (also `NOBOOT`,

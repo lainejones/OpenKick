@@ -108,7 +108,8 @@ LONG o_RemAssignList(STRPTR name, BPTR lock, struct DosLibrary *DOSBase)
 
 /* ---- who is behind a name ---- */
 
-/* what begins with its length wants to be started like a program in BCPL: the ROM's file system and L:Port-Handler do, although they are not */
+/* what begins with its length wants to be started like a program in BCPL: the ROM's file system and L:Port-Handler do, although they are not. One from a disk gets
+ * 1200 bytes more than it asks for: the functions of our kernel (kernel.c) use more of its stack than 3.1's do */
 static BOOL bcpl(struct DeviceNode *v) { ULONG *s = BADDR(v->dn_SegList); return v->dn_GlobalVec != -1 && s[1] && s[1] < 0x10000 && (!TypeOfMem(s) || s[1] <= s[-1] / 4); }
 struct Process *o_bcplproc(STRPTR name, LONG pri, BPTR seg, LONG stack, BOOL packet, struct DosLibrary *DOSBase);
 
@@ -128,7 +129,7 @@ static __attribute__((noinline)) struct MsgPort *handler(struct DosLibrary *DOSB
             t[0].ti_Data = v->dn_SegList; t[2].ti_Data = (ULONG)b; t[3].ti_Data = v->dn_StackSize < 1000 ? 4096 : v->dn_StackSize; t[4].ti_Data = v->dn_Priority; t[9].ti_Data = -1;
             Forbid();                                           /* the packet is there before the handler runs: 3.1's for RAM: does not wait for it */
             if (!bcpl(v)) p = CreateNewProc(t);
-            else if ((p = o_bcplproc(b, v->dn_Priority, v->dn_SegList, (v->dn_StackSize < 500 ? 500 : v->dn_StackSize) << 2, 1, DOSBase))) p->pr_WindowPtr = (APTR)-1;
+            else if ((p = o_bcplproc(b, v->dn_Priority, v->dn_SegList, ((v->dn_StackSize < 500 ? 500 : v->dn_StackSize) << 2) + (TypeOfMem(BADDR(v->dn_SegList)) ? 1200 : 0), 1, DOSBase))) p->pr_WindowPtr = (APTR)-1;
             if (p) {
                 ULONG *l = (ULONG *)b;                          /* the whole name goes to it, as a BSTR */
                 l = (ULONG *)(((ULONG)b + 3) & ~3); s = (UBYTE *)l; for (n = 0; name[n] && n < 254; n++) s[n + 1] = name[n]; s[0] = n; s[n + 1] = 0;
