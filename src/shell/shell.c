@@ -167,7 +167,7 @@ static LONG expand(struct Shell *b, char *p, char *end)
                 if (!insert(p, q - p, t, len, end)) return 0;
             } else {                             /* ENV: is read behind the line, where there is room */
                 if (!(t = AllocVec(LINE, MEMF_PUBLIC))) return 0;
-                len = GetVar(name, t, LINE, GVF_GLOBAL_ONLY);
+                { APTR w = b->me->pr_WindowPtr; b->me->pr_WindowPtr = (APTR)-1; len = GetVar(name, t, LINE, GVF_GLOBAL_ONLY); b->me->pr_WindowPtr = w; }  /* early in a start-up there is no ENV: yet: no "insert volume", as since 3.1.4 */
                 if (len < 0) len = -1;
                 else if (len > room || !insert(p, q - p, t, len, end)) len = -2;
                 FreeVec(t);

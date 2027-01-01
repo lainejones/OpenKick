@@ -17,7 +17,7 @@ Every rule below was taken from 3.1 by typing lines into it (`tests/shell/cases/
   `>` that comes out of a variable is only text.
 - **Alias**: one step, no alias of an alias; `[]` is where the arguments go. A quoted command name has no alias.
 - **Redirection**: `<`, `>`, `>>` after a space and outside quotes, the first of each. For `Run` only those right behind the word belong to `Run`.
-- **`$`**: letters and digits, `${any name}`, local then `ENV:`, up to the first line end; an unknown name stays as it is.
+- **`$`**: letters and digits, `${any name}`, local then `ENV:`, up to the first line end; an unknown name stays as it is. Without an `ENV:` no "insert volume" (3.1 shows it, 3.1.4 does not).
 - **Back-ticks**: one pair a line, through a file in `T:`; when the command inside fails the line is not run.
 - **`+`** at the end of a line joins the next one.
 - **Where a command is looked for**: resident list, current directory, path, `C:`; then, if it is a directory, `CD` to it. The script bit runs `Execute`,
