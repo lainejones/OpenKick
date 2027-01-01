@@ -58,6 +58,7 @@ NextDosEntry FindDosEntry MakeDosEntry FreeDosEntry AddDosEntry RemDosEntry`, `D
   names are cut to two less.
 - `GetPrompt()` and its like want one byte more than the text and its zero, or `IoErr()` is 120, although all of the text is there.
 - `MaxCli()` is one more than the highest number in use.
+- A process that a plain task makes has the boot volume's file system in `pr_FileSystemTask`. Classes of datatypes.library make one after a click, and a name without a volume has to end with an error there (`tests/taskproc.py ROM ROM...`).
 - `FindSegment()` never finds a use count of 0. `RemSegment()` takes 0 and 1 away. It leaves 202 in `IoErr()` either way.
 - `LockDosList()` takes the semaphores in `DosInfo` and does a `Forbid()` as well. The attempts take them exclusively for reading too.
 - A new volume may have the name of a device or an assign, and of a volume with another date. Nothing else may have a name that is there, a volume's included.

@@ -195,7 +195,7 @@ static struct Process *make(const UBYTE *name, LONG pri, LONG stack, BPTR seg, A
     if (isproc) {
         p->pr_ConsoleTask = par->pr_ConsoleTask; p->pr_FileSystemTask = par->pr_FileSystemTask;
         p->pr_WindowPtr = par->pr_WindowPtr == (APTR)-1 ? (APTR)-1 : 0;      /* a window of the parent's may be closed at any time */
-    }
+    } else p->pr_FileSystemTask = (APTR)DOSBase->dl_Root->rn_BootProc;      /* made by a plain task, as by a click in an object of datatypes.library: a name without a volume needs somebody, too */
     if (!seg) {                                                 /* it looks like one with a jump to the entry */
         s[STUB] = 16; s[STUB + 2] = 0x4e714ef9; s[STUB + 3] = (ULONG)entry; seg = MKBADDR(s + STUB + 1);
     } else entry = (ULONG *)BADDR(seg) + 1;
