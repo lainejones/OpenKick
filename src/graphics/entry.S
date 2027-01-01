@@ -58,7 +58,6 @@ _g_k_\n:
 	KEEP	BltClear
 	KEEP	WaitBOVP
 	KEEP	GetRGB4
-	KEEP	VBeamPos
 	KEEP	InitBitMap
 	KEEP	ScrollVPort
 	KEEP	SetRast

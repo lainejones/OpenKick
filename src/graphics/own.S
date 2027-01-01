@@ -56,6 +56,19 @@ _g_build:
 	movem.l	(%sp)+,%d2-%d7/%a2-%a6
 	rts
 
+| two words: the upper bits of the line and the rest. Only on line 0 or 256 can they be from two different lines; then once more. Games wait with it: nothing but d0 is touched
+	.globl	_g_VBeamPos, _g_k_VBeamPos
+_g_VBeamPos:
+_g_k_VBeamPos:
+	move.l	0xDFF004,%d0
+	lsr.l	#8,%d0
+	tst.b	%d0
+	bne.s	1f
+	move.l	0xDFF004,%d0
+	lsr.l	#8,%d0
+1:	and.l	#0x7FF,%d0
+	rts
+
 | the server for the vertical blank: a1 = GfxBase
 _g_frameint:
 	move.l	%a6,-(%sp)

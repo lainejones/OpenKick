@@ -63,7 +63,7 @@ BOOL g_start(struct GfxBase *GfxBase, BOOL run)
     GfxBase->UtilBase = OpenLibrary("utility.library", 0); GfxBase->ExecBase = SysBase; SysBase->VBlankFrequency = pal ? 50 : 60; if (!GfxBase->UtilBase) return FALSE;
     if (!(GfxBase->LCMptr = AllocVec(LCMSIZE, MEMF_CHIP | MEMF_CLEAR))) return FALSE;     /* the monitor files put their records together there */
     if (!run) return TRUE;
-    hw->cop1lc = (ULONG)GfxBase->copinit; hw->cop2lc = (ULONG)GfxBase->LOFlist; g_beam(GfxBase, m); hw->copjmp1 = 0; hw->dmacon = DMAF_SETCLR | DMAF_MASTER | DMAF_RASTER | DMAF_COPPER | DMAF_SPRITE | DMAF_BLITTER;
+    hw->cop1lc = (ULONG)GfxBase->copinit; hw->cop2lc = (ULONG)GfxBase->LOFlist; g_beam(GfxBase, m); hw->copjmp1 = 0; hw->dmacon = DMAF_SETCLR | DMAF_MASTER | DMAF_RASTER | DMAF_COPPER | DMAF_BLITTER;
     server(&GfxBase->vbsrv, g_frameint, "graphics.library", INTB_VERTB, GfxBase, 10); server(&GfxBase->timsrv, g_beamint, "graphics.library", 0, GfxBase, 10); if ((GfxBase->cia = OpenResource("ciab.resource"))) { Disable(); CIA(GfxBase->cia, -6, CIAICRB_ALRM, &GfxBase->timsrv); CIA(GfxBase->cia, -18, CIAICRF_ALRM, 0); Enable(); } GfxBase->bltsrv.is_Node.ln_Type = NT_INTERRUPT; GfxBase->bltsrv.is_Node.ln_Name = "graphics.library"; GfxBase->bltsrv.is_Data = GfxBase; GfxBase->bltsrv.is_Code = (void (*)())g_blitint; SetIntVector(INTB_BLIT, &GfxBase->bltsrv); return TRUE;
 }
 /* takes the interrupts away again; for tests */

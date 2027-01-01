@@ -194,6 +194,16 @@ void w_turned(W, struct RastPort *r, struct Image *im, LONG x, LONG y, LONG w, L
     }
     if (im) DrawImage(r, im, x, y); SetDrMd(r, COMPLEMENT); RectFill(r, x, y, x + w - 1, y + h - 1); SetDrMd(r, JAM1);
 }
+/* an icon's picture, as 3.1's Workbench does it: a bitmap as deep as the picture, not as the screen, and the blit from here. NewIcons, asked for no borders and pictures in fast RAM,
+ * makes its mask of all the planes it gets: with DrawImage()'s empty ones above, the icon was gone. tests/p96test.py */
+static void image(W, struct RastPort *r, struct Image *im, LONG x, LONG y)
+{
+    struct BitMap b; UBYTE *p = (UBYTE *)im->ImageData; PLANEPTR *q = b.Planes; LONG n = im->Depth;
+    if (n > 8 || im->NextImage || im->PlanePick != (1L << n) - 1 || im->PlaneOnOff > im->PlanePick) { DrawImage(r, im, x, y); return; }
+    InitBitMap(&b, n, im->Width, im->Height);
+    for (; n > 0; n--) { *q++ = p; p += (LONG)b.BytesPerRow * b.Rows; }
+    BltBitMapRastPort(&b, 0, 0, r, x + im->LeftEdge, y + im->TopEdge, im->Width, im->Height, 0xc0);
+}
 /* the caller has put the clip region in place */
 void w_drawicon(W, struct Dir *d, struct Ico *i)
 {
@@ -209,7 +219,7 @@ void w_drawicon(W, struct Dir *d, struct Ico *i)
     SetAPen(r, wb->di->dri_Pens[i->sel ? SHADOWPEN : SHINEPEN]); line(wb, r, x, y, 0, 0); line(wb, r, x + i->w - 1, y, 0, 0);
     SetAPen(r, 0); fill(wb, r, x + 1, y + 1, x + i->w - 2, y + i->h - 2);
     if (i->sel && !comp) im = g->SelectRender;
-    if (im && !comp) DrawImage(r, im, x + EDGEX, y + EDGEY);
+    if (im && !comp) image(wb, r, im, x + EDGEX, y + EDGEY);
     if (comp) w_turned(wb, r, im, x + EDGEX, y + EDGEY, i->w - 2 * EDGEX, i->h - 2 * EDGEY);
     SetFont(r, wb->font); w_namepens(wb, r); Move(r, x + NAMEX(i), y + i->h + 1 + wb->font->tf_Baseline); Text(r, i->name, i->len);
 out:if (i->app) ReleaseSemaphore(&wb->sem);

@@ -51,9 +51,11 @@ out/conhand.mod: $(CONH)
 	$(CC) $(MODFLAGS) -fno-strict-aliasing -Wno-misleading-indentation -fno-ivopts -m68000 $(CONX) -o $@ $(CONH)
 
 ICON = src/icon/entry.S src/icon/icon.c src/icon/end.S
+# what -Os turns on and makes this code bigger: 724 bytes in the Workbench
+WBSMALL = -fno-inline-functions-called-once -fno-tree-forwprop -fno-move-loop-invariants -fno-tree-dominator-opts -fno-tree-pre -fno-tree-ch -fno-caller-saves
 OKICON = src/okicon/entry.S src/okicon/okicon.c src/okicon/decode.c src/okicon/end.S
 out/okicon.library: $(OKICON) src/okicon/decode.h src/icon/extra.h
-	$(CC) $(MODFLAGS) -fno-strict-aliasing -Wno-misleading-indentation -fno-ivopts -m68000 -o $@ $(OKICON)
+	$(CC) $(MODFLAGS) -fno-strict-aliasing -Wno-misleading-indentation -fno-ivopts $(WBSMALL) -m68000 -o $@ $(OKICON)
 out/icon.raw: $(ICON) src/icon/extra.h
 	$(CC) $(MODFLAGS) -msmall-code -fno-strict-aliasing -m68000 -o $@ $(ICON)
 
@@ -96,7 +98,7 @@ WBL = $(addprefix src/workbench/,entry.S start.c icons.c window.c menu.c ask.c l
 # constant tables go with the code: a ROM module is one hunk
 WBS = $(patsubst src/workbench/%.c,out/wb-%.s,$(filter %.c,$(WBL)))
 out/wb-%.s: src/workbench/%.c src/workbench/workbench.h
-	$(CC) $(GTFLAGS) -msmall-code -S -o $@.tmp $< && sed 's/^\t\.data$$/\t.text/' $@.tmp > $@
+	$(CC) $(GTFLAGS) $(WBSMALL) -msmall-code -S -o $@.tmp $< && sed 's/^\t\.data$$/\t.text/' $@.tmp > $@
 out/workbench.library: $(WBS) src/workbench/entry.S src/workbench/end.S
 	$(CC) $(GTFLAGS) -o $@ src/workbench/entry.S $(WBS) src/workbench/end.S
 
@@ -523,7 +525,7 @@ out/bigcount: tests/bigcount.c
 # dos.library: begun. text.c is done, dospatch puts it into a running 3.1 (tests/dostest.py)
 DOSF = -msmall-code $(filter-out -nostdlib -s,$(MODFLAGS)) -fno-strict-aliasing -Wno-misleading-indentation -Wno-parentheses -fno-ivopts -m68000
 out/dos_%.o: src/dos/%.c src/dos/dos.h
-	$(CC) $(DOSF) -c -o $@ $<
+	$(CC) $(DOSF) $(WBSMALL) -c -o $@ $<
 out/fscmp: tests/fscmp.c
 	$(CC) $(CLIFLAGS) -w -o $@ $<
 out/doscmp: tests/doscmp.c

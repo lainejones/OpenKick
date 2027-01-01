@@ -15,7 +15,9 @@ OpenKick is a new Kickstart ROM for 68k Amigas. It is meant to behave like Kicks
 There is no image for the A1000, A3000, A4000T or CDTV.
 
 **You need a Workbench 3.1 disk or hard disk.** It is not included. A hard disk with AmigaOS 3.2 stops in its startup with "LoadModule failed", as it does with a 3.1 ROM: see "A disk with
-AmigaOS 3.2" below. AmigaOS 3.5 and 3.9 have not been tried.
+AmigaOS 3.2" below. AmigaOS 3.5 has not been tried, of 3.9 only parts on a 3.1 disk.
+
+**Action Replay:** a Mk III needs version 3.17 (or Kickstart 1.3).
 
 ## In an emulator
 

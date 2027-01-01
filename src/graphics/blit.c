@@ -119,11 +119,20 @@ LONG g_BlitAny(register const struct BitMap *x0 R(a0), register LONG x1 R(d0), r
 void g_ClearAny(register UBYTE *x0 R(a1), register ULONG x1 R(d0), register ULONG x2 R(d1), register struct GfxBase *x3 R(a6))
 {
     struct GfxBase *GfxBase = x3; struct Job j; ULONG n = x1, flags = x2; UBYTE *m = x0;
+    if (!(flags & 2)) {                                                 /* so many bytes: one blit up to 2046, else 1024 rows, then what is left */
+        n >>= 1; OwnBlitter();
+        while (n) {
+            UWORD w = 1, h = n; if (n >= 1024) { h = 1024; w = n >= 65536 ? 64 : (UWORD)n >> 10; }
+            WAIT
+            *(volatile ULONG *)&hw->bltcon0 = 0x01f00000; *(volatile ULONG *)&hw->bltafwm = ~0; hw->bltadat = flags & 4 ? flags >> 16 : 0; hw->bltdmod = 0; hw->bltdpt = m; hw->bltsize = h << 6 | w & 63;
+            { ULONG c = (ULONG)w * h; n -= c; m += c * 2; }
+        }
+        if (flags & 1) WaitBlit(); DisownBlitter(); return;
+    }
     j.s = 0; j.a = 0xffff; j.b = flags & 4 ? flags >> 16 : 0; j.term = 0xca; j.down = j.tied = j.ready = 0; j.dx = j.sx = 0; j.smod = 0; j.d = m;
-    if (flags & 2) { j.dmod = (UWORD)n & ~1; j.w = j.dmod * 8; j.h = n >> 16; n = 0; } else { j.dmod = 2048; j.w = 16384; j.h = n >> 11; n &= 2046; }
+    j.dmod = (UWORD)n & ~1; j.w = j.dmod * 8; j.h = n >> 16;
     OwnBlitter();
     if (j.w && j.h) run(GfxBase, &j);
-    if (n) { j.ready = 0; j.d = m + j.h * 2048; j.dmod = n; j.w = n * 8; j.h = 1; run(GfxBase, &j); }
     if (flags & 1) WaitBlit();
     DisownBlitter();
 }

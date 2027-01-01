@@ -501,9 +501,13 @@ _g_Text:
 	cmp.w	%d1,%d0
 	bcc	8f
 	addq.w	#1,%d0
-	moveq	#8,%d1
-	cmp.w	xsize(%a2),%d1
-	bne	9f
+	move.w	xsize(%a2),%d4			/* all letters as wide as the font, and 640 pixels at most */
+	beq	9f
+	cmp.w	#16,%d4
+	bhi	9f
+	mulu.w	%d0,%d4
+	cmp.w	#640,%d4
+	bhi	9f
 	move.w	ysize(%a2),%d5
 	cmp.w	#HIGH,%d5
 	bhi	9f
@@ -518,8 +522,6 @@ _g_Text:
 	btst	#6,fstyle(%a2)			/* FSF_COLORFONT */
 	bne	9f
 	move.w	cp_x(%a1),%d2
-	move.w	%d0,%d4
-	lsl.w	#3,%d4
 	move.l	layer(%a1),%d1
 	bne.s	1f
 	tst.w	%d2
@@ -563,9 +565,14 @@ _g_Text:
 	sub.w	%d1,%d2
 	move.w	modulo(%a2),%d3
 	move.l	charloc(%a2),%a3
+	move.w	xsize(%a2),%d4
 	move.l	chardata(%a2),%a2
-	bsr.s	strip
-	bne.s	7f
+	cmp.w	#8,%d4
+	beq.s	1f
+	bsr	narrow
+	bra.s	2f
+1:	bsr.s	strip
+2:	bne.s	7f
 	move.l	S+36(%sp),%a1
 	move.w	S+18(%sp),%d4
 	add.w	%d4,cp_x(%a1)
@@ -653,6 +660,86 @@ strip:	moveq	#8,%d4
 	dbf	%d7,7b
 	dbf	%d0,6b
 	moveq	#0,%d0
+	rts
+
+/* the same for letters of d4 pixels, 1 to 16. Not Z: one of them is wider than that */
+narrow:	movem.l	%d1-%d2/%a1,-(%sp)
+	subq.w	#1,%d5
+	move.w	%d4,%d6				/* empty first */
+	mulu.w	%d0,%d6
+	subq.w	#1,%d6
+	lsr.w	#5,%d6
+	moveq	#0,%d2
+	move.w	%d5,%d7
+1:	move.l	%a1,%a4
+	move.w	%d6,%d1
+2:	move.l	%d2,(%a4)+
+	dbf	%d1,2b
+	lea	ROWS(%a1),%a1
+	dbf	%d7,1b
+	movem.l	(%sp)+,%d1-%d2/%a1
+	subq.w	#1,%d0
+	ext.l	%d3
+	move.w	%d4,-(%sp)
+	moveq	#0,%d4				/* the letter's column */
+1:	moveq	#0,%d6
+	move.b	(%a0)+,%d6
+	sub.w	%d1,%d6
+	cmp.w	%d2,%d6
+	bls.s	2f
+	move.w	%d2,%d6
+	addq.w	#1,%d6
+2:	add.w	%d6,%d6
+	add.w	%d6,%d6
+	move.l	(%a3,%d6.w),%d6
+	cmp.w	(%sp),%d6
+	bhi.s	8f
+	tst.w	%d6
+	beq.s	7f
+	movem.l	%d1-%d2,-(%sp)
+	moveq	#-1,%d2
+	lsr.l	%d6,%d2
+	not.l	%d2
+	swap	%d6
+	moveq	#15,%d7
+	and.w	%d6,%d7
+	lsr.w	#4,%d6
+	add.w	%d6,%d6
+	lea	(%a2,%d6.w),%a4
+	move.w	%d4,%d6
+	lsr.w	#4,%d6
+	add.w	%d6,%d6
+	lea	(%a1,%d6.w),%a5
+	moveq	#15,%d6
+	and.w	%d4,%d6
+	lsr.l	%d6,%d2
+	move.w	%d5,%d1
+	sub.w	%d7,%d6
+	bmi.s	4f
+3:	move.l	(%a4),%d7
+	lsr.l	%d6,%d7
+	and.l	%d2,%d7
+	or.l	%d7,(%a5)
+	add.l	%d3,%a4
+	lea	ROWS(%a5),%a5
+	dbf	%d1,3b
+	bra.s	6f
+4:	neg.w	%d6
+5:	move.l	(%a4),%d7
+	lsl.l	%d6,%d7
+	and.l	%d2,%d7
+	or.l	%d7,(%a5)
+	add.l	%d3,%a4
+	lea	ROWS(%a5),%a5
+	dbf	%d1,5b
+6:	movem.l	(%sp)+,%d1-%d2
+7:	add.w	(%sp),%d4
+	dbf	%d0,1b
+	addq.l	#2,%sp
+	moveq	#0,%d0
+	rts
+8:	addq.l	#2,%sp
+	moveq	#1,%d0
 	rts
 
 /* all planes. d0 column in the source, d1.l bytes to its first row, a3 from row to row, a0 the source, a1 BitMap, d2 d3 where, d4 d5 how much. Z: nothing done */

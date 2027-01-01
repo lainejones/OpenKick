@@ -23,6 +23,14 @@ arguments and what they leave in memory (`tests/execapi.c`). No code of 3.1 was 
 `SoftKick` knows two places in here by their words: the ten of the restart (`again`) and the ten that call the ROM at $F00000, and the four writes to ITT0 to DTT1. They must stay.
 `ok060.library` relies on what `Switch()` leaves on the stack: PC, SR, d0 to a6, 66 bytes. That must stay, too.
 
+## Freezer cartridges
+
+An Action Replay Mk II or III takes the processor at the first write to chip RAM after a reset and looks at the address behind that instruction. Only the one it knows is a start; with any other it thinks its button was
+pressed and waits in its menu. It knows $FC0144 (Kickstart 1.3, all versions) and, from version 3.17 of the Mk III, $F80160 (2.04). Ours writes the first long word from there (`.org 0x15E` in `entry.S`), so a Mk III 3.17
+starts as with 2.04. 3.1's own first write comes from elsewhere. Earlier versions of the cartridge know 1.3 only: they stop in their menu with every later Kickstart.
+
+`tests/artest.py CARTRIDGE.rom ROM...` and `tests/uaedbg.py` (WinUAE's debugger port): start, reset, button, `X` back to the Workbench, in an A500 with a 68000. 3.1 needs WinUAE's change of the cartridge for the start. Not tried on a real cartridge.
+
 ## The first starts on real machines
 
 Fine in every emulator, and at first no start on real machines. What only those have:

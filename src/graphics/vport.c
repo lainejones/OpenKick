@@ -175,7 +175,7 @@ void g_SetRGB4(register struct ViewPort *x0 R(a0), register WORD x1 R(d0), regis
 void g_LoadRGB4(register struct ViewPort *x0 R(a0), register const UWORD *x1 R(a1), register WORD x2 R(d0), register struct GfxBase *x3 R(a6))
 {
     struct ViewPort *vp = x0; const UWORD *t = x1; WORD n = x2, k; struct GfxBase *GfxBase = x3; if (!vp->ColorMap) return; if (n > (WORD)vp->ColorMap->Count) n = vp->ColorMap->Count; if (n <= 0) return;
-    for (k = 0; k < n; k++) { UWORD c = *t++; g_SetRGB4CM(vp->ColorMap, k, c >> 8 & 15, c >> 4 & 15, c & 15); } colours(GfxBase, vp, 0, n - 1);
+    { UWORD *h = vp->ColorMap->ColorTable, *l = vp->ColorMap->LowColorBits; for (k = n; k; k--, h++) { UWORD c = *t++ & 0xfff; *h = *h & 0x8000 | c; if (l) *l++ = c; } } colours(GfxBase, vp, 0, n - 1);
 }
 /* how many and which one first, the colours, again, 0 */
 void g_LoadRGB32(register struct ViewPort *x0 R(a0), register const ULONG *x1 R(a1), register struct GfxBase *x2 R(a6))

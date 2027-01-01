@@ -31,7 +31,7 @@ struct Ask {
 	struct Message msg;
 	const char *name;
 	ULONG version;
-	BPTR dir;
+	BPTR dir, home;
 	APTR window;
 	LONG device;
 };
@@ -164,7 +164,9 @@ static void serve(void)
 			BPTR old = CurrentDir(a->dir);
 
 			me->pr_WindowPtr = a->window;
+			me->pr_HomeDir = a->home;		/* for names with PROGDIR: */
 			load(a);
+			me->pr_HomeDir = 0;
 			me->pr_WindowPtr = NULL;
 			CurrentDir(old);
 			ReplyMsg(&a->msg);
@@ -204,6 +206,7 @@ static void ask(const char *name, ULONG version, LONG device)
 	}
 	a.dir = proc ? me->pr_CurrentDir : 0;
 	a.window = proc ? me->pr_WindowPtr : NULL;
+	a.home = proc ? me->pr_HomeDir : 0;
 	back.mp_Node.ln_Type = NT_MSGPORT;
 	back.mp_Node.ln_Name = NULL;
 	back.mp_Flags = PA_SIGNAL;

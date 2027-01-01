@@ -30,7 +30,7 @@
     {"name": "console.device", "use": "ours"},
     {"name": "con-handler", "use": "ours", "place": "up"},
     {"name": "shell", "use": "ours"},
-    {"name": "misc.resource", "use": "ours"},
+    {"name": "misc.resource", "use": "ours", "place": "up"},
     {"name": "potgo.resource", "use": "ours", "place": "up"},
     {"name": "filesystem.resource", "use": "ours", "place": "up"},
     {"name": "cia.resource", "use": "ours"},

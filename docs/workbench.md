@@ -214,6 +214,12 @@ Icon names have the font, pens and mode chosen in Preferences Font. Lists have t
 
 Patterns and pictures of Preferences WBPattern (`src/workbench/back.c`): laid side by side from the window's corner; they stay when the icons are scrolled, and move with the window. Icon names have a ground of their own only if Font prefs says so (field and text). Lists have no pattern. `tests/wbtest.py`, sets `epat` and `elist` with `PAT=both` or `PAT=pic`: the same pixels as 3.1. Changing them while Workbench runs: `tests/wbpat.py`.
 
+## NewIcons and Birdie on a graphics card
+
+NewIcons 4 and Birdie make a mask of all the planes of a blit. `DrawImage` gives the planes above the picture's depth as empty ones, so every classic icon vanished on a Picasso96 screen as soon as one of the two ran.
+Like 3.1's, our Workbench now blits an ordinary icon's picture itself, from a bitmap with the picture's own depth.
+`tests/nibtest.py` (native) and `tests/p96test.py` (Picasso96 in WinUAE). Frames around icons: NewIcons 4's own setting or Birdie's `NOICONBORDER` takes them away.
+
 ## Process and windows
 
 - Process `Workbench`: priority 1, stack 6,000 (ours 8,192, as copying calls deeper), a CLI with default stack 6,000 and command name `Workbench`, the search path given to -42. It opens the library itself, so the

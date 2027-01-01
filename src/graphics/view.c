@@ -17,7 +17,6 @@ static void clear(void *m, WORD words) { UWORD *p = m; while (words-- > 0) *p++ 
 void g_InitView(register struct View *v R(a1)) { clear(v, sizeof(*v) / 2); v->DyOffset = 0x2c; v->DxOffset = 0x81; }
 void g_InitVPort(register struct ViewPort *v R(a0)) { clear(v, sizeof(*v) / 2); v->SpritePriorities = 0x24; }
 /* the line can change between the two halves */
-LONG g_VBeamPos(void) { UWORD a, b; do { a = hw->vposr & 7; b = hw->vhposr >> 8; } while (a != (hw->vposr & 7)); return a << 8 | b; }
 struct DBufInfo *g_AllocDBufInfo(register struct ViewPort *vp R(a0)) { return AllocMem(sizeof(struct DBufInfo), MEMF_PUBLIC | MEMF_CLEAR); }
 /* it may still wait for its frame */
 void g_FreeDBufInfo(register struct DBufInfo *x0 R(a1), register struct GfxBase *x1 R(a6)) { struct DBufInfo *d = x0; if (d) { g_notlater(x1, d); FreeMem(d, sizeof(*d)); } }

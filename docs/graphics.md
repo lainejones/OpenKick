@@ -356,6 +356,9 @@ Clocks for each call, `gfxbench` (3.1's calls and ours in the same machine), our
 | pattern | (1.63) | 2632 2562 (0.97) | (0.92) | (1.00) |
 | `WritePixel` | (1.67) | 831 1142 (1.37) | (1.35) | (1.60) |
 
+`tests/gamebench.py ROM...` measures the same from a boot block, as a game would (it starts under 1.3, too), in an A500, 3.1 = 100: masked blits 189, `BltBitMapRastPort` 133, bobs 133, text in Topaz 9 116, `SetRGB4` 115, `RectFill` 109,
+`BltBitMap` and `BltClear` 102, what is left of the processor beside the interrupts 98, `VBeamPos` and `LoadRGB4` 93, long diagonal lines 85. Small clears, letters of other fixed widths up to 16 pixels, `VBeamPos` and `LoadRGB4` were much slower until this was written.
+
 Still slower: single pixels, short lines, triangles. Not measured: proportional fonts on a 68000, whose letters the processor draws.
 
 Tests: `blittest.py gfxbench ours|rom LOOPS WHAT`, `gfxpatch -NAME...` (all calls but these, to find the one that breaks a running system). All comparisons of parts 2 to 7 were repeated on the 68030, the older chips and the plain 68000, the

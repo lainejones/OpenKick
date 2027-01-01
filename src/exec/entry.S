@@ -102,6 +102,11 @@ _start:	lea	0x400,sp
 	move.w	#0x0444,0x180(a4)
 	move.w	#0x0174,0x32(a4)		| 9600 baud, for RawPutChar()
 	move.w	#0x2700,sr			| a ROM at $F00000 may have changed it
+	suba.l	a0,a0
+	move.l	(a0),d0
+	.org	0x15E
+	move.l	d0,(a0)				| the first write to chip RAM. Action Replay Mk III 3.17 takes over there after a reset and looks at the address behind it:
+| $F80160, as in Kickstart 2.04, is a start; anywhere else is its button, and it waits in its menu (docs/exec.md). It may leave other registers
 	lea	0x400,sp
 	jsr	_x_start
 | not reached

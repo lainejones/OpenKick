@@ -25,7 +25,7 @@ for m in "$@"; do
 		a+=(--add openkick.diskretry=out/diskretry.mod --down misc.resource --up audio.device --up ram-handler --up con-handler);;
 	a1200) l=A1200.40.68; s card.resource out/card.mod; s carddisk.device out/carddisk.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s scsi.device out/scsi-4813g.mod; s 'expansion_40.2(A1200)' out/expansion-12.mod; a+=(--pack --up con-handler --up ram-handler --up layers.library --up misc.resource --up cia.resource --up wbtask --up ramlib);;
 	a2000 | a500) l=A2000.40.63; u=020; [ $m = a500 ] && u=000; s utility.library out/utility.$u; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; if [ $m = a500 ]; then s scsi.device out/scsi-4813g0.mod; else s scsi.device out/scsi-4813g.mod; fi	# the usual one needs a 68020
-		s 'expansion_40.2(A500-600-2000)' out/expansion.mod; s card.resource out/card.mod; s carddisk.device out/carddisk.mod; a+=(--pack --up audio.device --up battclock.resource --up wbtask --up filesystem.resource --up con-handler --up potgo.resource --down ram-handler);;
+		s 'expansion_40.2(A500-600-2000)' out/expansion.mod; s card.resource out/card.mod; s carddisk.device out/carddisk.mod; a+=(--pack --up audio.device --up battclock.resource --up wbtask --up filesystem.resource --up con-handler --up potgo.resource --down ram-handler); [ $m = a500 ] && a+=(--up misc.resource);;
 	cd32) l=CD32.40.60; s scsi.device out/scsi-4813g.mod; s utility.library out/utility.020; s trackdisk.device out/trackdisk.mod; s icon.library out/icon.raw; s 'expansion_40.2(CD32)' out/expansion-12.mod; a+=(--pack --drop card.resource --drop carddisk.device);;
 	*) echo "no machine $m"; exit 1;;
 	esac

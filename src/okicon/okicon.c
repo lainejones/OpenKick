@@ -24,6 +24,7 @@ struct State {
     struct ExecBase *sys; struct DosLibrary *dos; struct GfxBase *gfx; struct IntuitionBase *intui;
     struct SignalSemaphore lock;
     struct ColorMap *cm; ULONG seed;            /* the screen the pens are for */
+    ULONG mem;                                  /* for the planes of the pictures */
     UWORD depth, known, mine, colours, full;
     ULONG key[CACHE]; UBYTE pen[CACHE], seen[32], have[1024];     /* have: r g b pen */
     UWORD direct[4096];                         /* for pictures without a palette: pen + 1 for 4 bits of each part, 0 unknown */
@@ -174,10 +175,17 @@ static ULONG over(const UBYTE *c, ULONG back, BOOL dark)
     return v;
 }
 
+/* the Workbench's own icons on a graphics card's screen need no chip RAM: the card's software reads the planes itself, and faster. Not for other programs, they may keep an icon
+ * when the screen goes back to the chipset; the Workbench reads its icons again then */
+static ULONG memory(struct Screen *scr)
+{
+    ULONG *n = (ULONG *)SysBase->ThisTask->tc_Node.ln_Name;
+    return n && !((ULONG)n & 1) && n[0] == 0x576F726B && n[1] == 0x62656E63 && !(TypeOfMem(scr->RastPort.BitMap->Planes[0]) & MEMF_CHIP) ? MEMF_PUBLIC | MEMF_CLEAR : MEMF_PUBLIC | MEMF_CLEAR | MEMF_CHIP;
+}
 static struct Image *image(struct State *s, const struct Pic *p, BOOL dark, struct FreeList *f, struct Extra *e, struct Library *icon)
 {
     struct Image *i = keep(f, sizeof(*i), MEMF_PUBLIC | MEMF_CLEAR, icon); struct Tag *t; UWORD row = ((p->w + 15) >> 4) * 2, x, y, k, d = s->depth; ULONG plane = (ULONG)row * p->h; UBYTE *out; const UBYTE *in = p->pix; UBYTE map[256], done[32];
-    if (!i || !(t = keep(f, plane * d + sizeof(*t), MEMF_CHIP | MEMF_PUBLIC | MEMF_CLEAR, icon))) return NULL;
+    if (!i || !(t = keep(f, plane * d + sizeof(*t), s->mem, icon))) return NULL;
     out = (UBYTE *)(t + 1);
     t->magic = EXTRAMAGIC; t->self = (UWORD *)out; t->extra = e;
     i->Width = p->w; i->Height = p->h; i->Depth = d; i->PlanePick = (1 << d) - 1; i->ImageData = (UWORD *)out;
@@ -392,7 +400,7 @@ LONG o_Load(register struct DiskObject *d REG(a0), register struct FreeList *f R
     struct State *s = b->st; struct Block *mem = NULL; struct Pic pic[2]; struct Screen *scr; struct Image *i0, *i1; LONG n, ok = 0;
     if (!(scr = LockPubScreen("Workbench"))) return 0;
     ObtainSemaphore(&s->lock);
-    screen(s, scr);
+    screen(s, scr); s->mem = memory(scr);
     /* on 8 colours or less the classic picture is the better one, unless it only stands there for the other: many NewIcons have a dot */
     if ((e->img[0] && s->depth < 4 && (ULONG)e->w * e->h > 400) || !(n = d_decode(&mem, e->data, e->len, e->img[0] ? (char **)d->do_ToolTypes : NULL, pic))) goto out;
     if (e->img[0] && s->depth < 4 && (ULONG)pic[0].w * pic[0].h < 2 * (ULONG)e->w * e->h) goto out;
