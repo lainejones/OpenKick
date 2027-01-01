@@ -43,7 +43,7 @@ def main(out):
     o.append("const struct Seen seen_table[] = {%s {0}};" % " ".join("{%s, %d}," % (q(a), b) for a, b in rm.SEEN.items()))
     o.append("const struct Preset preset_table[] = {")
     for name, machines, use, packed, place in rm.PRESET:
-        o.append("\t{%s, 0x%x, %d, %d, %d}," % (q(name), sum(1 << m.index(x) for x in machines), use == "out", packed, {None: 0, "up": 1, "down": 2}[place]))
+        o.append("\t{%s, 0x%x, %d, %d, %d}," % (q(name), sum(1 << (m + ["A500"]).index(x) for x in machines), use == "out", packed, {None: 0, "up": 1, "down": 2}[place]))
     o.append("\t{0}\n};")
     o.append("const char *const spare_table[][2] = {\n%s\n\t{0, 0}\n};" % "\n".join("\t{%s, %s}," % (q(a), q(b)) for a, b in rm.SPARE.items()))
     o.append("const char *const pack_tried[] = {%s, 0};" % ", ".join(map(q, rm.PACK_TRIED)))

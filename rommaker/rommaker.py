@@ -92,7 +92,8 @@ NEW = {
 SPARE = {"card.resource": "PCMCIA slot", "carddisk.device": "PCMCIA slot", "bonus": "", "scsi.device": "IDE port", "battclock.resource": "clock",
          "battmem.resource": "battery memory", "ramdrive": "RAD:", "mathffp.library": "", "bootmenu": "our romboot has one inside",
          "trackdisk.device": "floppy drives. A Startup-Sequence with \"AddBuffers DF0:\" then asks for the disk DF0: take that line out"}
-# the images of a release (tools/release.sh) as a new recipe has them: (module, machines, use or None, packed, place)
+# the images of a release (tools/release.sh) as a new recipe has them: (module, machines, use or None, packed, place).
+# "A500" is the image for an A2000 with a 68000 in it
 PRESET = [
     ("layers.library", ("A1200",), None, False, "up"),
     ("ram-handler", ("A4000", "A1200"), None, False, "up"),
@@ -102,7 +103,7 @@ PRESET = [
     ("battclock.resource", ("A2000",), None, False, "up"),
     ("ramlib", ("A1200",), None, False, "up"),
     ("misc.resource", ("A4000",), None, False, "down"),
-    ("misc.resource", ("A1200",), None, False, "up"),
+    ("misc.resource", ("A1200", "A500"), None, False, "up"),
     ("cia.resource", ("A1200",), None, False, "up"),
     ("filesystem.resource", ("A2000",), None, False, "up"),
     ("potgo.resource", ("A2000",), None, False, "up"),
@@ -200,7 +201,7 @@ def recipe_new(machine, cpu="68020"):
     """the image of a release for this machine"""
     mods = [{"name": n, "use": "ours"} for n in [*OURS, *NEW] if ours(n, machine, cpu)]
     for name, machines, use, packed, place in PRESET:
-        if machine in machines:
+        if machine in machines or ("A500" in machines and machine == "A2000" and need(cpu) == need("68000")):
             m = next((m for m in mods if m["name"] == name), None)
             if m is None:
                 m = {"name": name}

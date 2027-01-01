@@ -560,8 +560,8 @@ void recipe_new(struct Recipe *r, int machine, int cpu)
 			r->mods[r->nmods++].use = USE_OURS;
 		}
 	for (p = preset_table; p->name; p++) {                  /* what a release packs, moves and leaves out */
-		if (!(p->machines >> machine & 1))
-			continue;
+		if (!(p->machines >> machine & 1) && !(p->machines >> MACHINES & 1 && !cpu && !strcmp(machine_key[machine], "A2000")))
+			continue;                               /* the bit behind the machines: an A2000 with a 68000 */
 		for (i = 0; i < r->nmods && strcmp(r->mods[i].name, p->name); i++)
 			;
 		if (i == r->nmods)
