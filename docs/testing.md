@@ -120,3 +120,8 @@ version of WHDLoad, and whether disks, network and keyboard still work after you
 
 OpenKick is under the MPL 2.0 (`LICENSE-MPL-2.0.txt`), source: this repository. The images contain `scsi.device` from IDESCSI, GPL-3.0 (`LICENSE-GPL-3.0.txt`), source: the IDESCSI project.
 No part comes with any warranty. Not connected with or approved by the owners of the Amiga and Kickstart names.
+
+## Disks with a trainer
+
+`tests/disktry.py ROM,ROM DISK.adf` shows what each ROM makes of a game disk, side by side. R-Type II with Legend's trainers (the +6 preview and the "AGA fixed" +17) gets as far in an emulated A500 as with 3.1.
+In an A1200 the +17 one hangs at its first picture, with 3.1 in the same loop: it changes the address in an instruction and runs it again at once, which the 68020's instruction cache does not see.
