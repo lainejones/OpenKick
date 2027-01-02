@@ -30,7 +30,7 @@ def anywhere(x):
 
 def window(x):
     """a disk's icon with a big window, the icon at the left"""
-    return x[:58] + struct.pack(">II", 10, 10) + x[66:78] + struct.pack(">HHHH", 100, 30, 520, 440) + x[86:]
+    return x[:58] + struct.pack(">II", 10, 10) + x[66:78] + struct.pack(">HHHH", 100, 30, 520, 440) + x[86:126] + bytes(8) + x[134:]
 
 
 def prepare(icons, depth, go=None):

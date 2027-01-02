@@ -64,3 +64,9 @@ Not tested: programs that patch gadtools, a real mouse.
 Programs hang items made by a second `CreateMenus()` into a menu, or take items out, and free each result by itself. 3.1 gives back exactly what the one `CreateMenus()` made, whatever the lists look like by then
 (`tests/menufree.c`, eleven cases, the same with 3.1 and 3.2.3). Ours walked the lists instead: it freed the other call's items too, which the program then freed again, and lost the ones taken out. 3.2's TextEdit
 stopped with an alert on closing. Now everything one call made is chained through the long word in front of each structure, and `FreeMenus()` follows that chain only.
+
+## CreateMenus() and parts of a menu
+
+A table may begin with `NM_SUB`: the result is the list of these subitems, and the first entry of another type ends it, without an error. Ours refused such a table. Lupe makes its list of screens that way,
+and when it cleaned up after the refusal it freed a menu twice. An empty table is an error (`GTMENU_INVALID`). `python tests/menufrag.py REFERENCE.rom ROM`: 26 tables, with and without `GTMN_FullMenu`, the
+same lists, errors and layout as 3.1.

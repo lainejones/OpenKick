@@ -149,7 +149,7 @@ out/devraw out/timalive out/icrmask out/afterdump out/big64 out/appstep out/odds
 out/intcmp: tests/intcmp.c src/intuition/calls.h $(INTO)
 	$(CC) $(CLIFLAGS) -fno-auto-inc-dec -Wno-misleading-indentation -Wno-parentheses -Wno-format -Wno-overflow -Wno-unused-variable -o $@ $< $(INTO)
 
-out/logocmp out/a6cmp out/regcmp out/ginfo out/alertret out/devname: out/%: tests/%.c
+out/menufrag out/menufree out/wbcycle out/srtest out/logocmp out/a6cmp out/regcmp out/ginfo out/alertret out/devname: out/%: tests/%.c
 	$(CC) $(CLIFLAGS) -fno-auto-inc-dec -Wno-misleading-indentation -Wno-parentheses -Wno-format -Wno-unused -o $@ $<
 
 out/scrcmp out/wincmp out/gadcmp out/inpcmp out/reqcmp: out/%: tests/%.c tests/ourint.h src/intuition/calls.h $(INTO)

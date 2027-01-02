@@ -367,8 +367,66 @@ _x_priv:
 	bne.s	1f
 	move.l	#supret,2(sp)
 	jmp	(a5)
-1:	pea	8.w
-	bra.s	trapn
+| MOVE from SR in a program: a 68000 allows it, the others do not, and many old programs do it. Done here for it, as long as the task has no trap handler of its own (exec's or DOS's). Not with an index
+1:	movem.l	d0-d7/a0-a7,-(sp)
+	move.l	usp,a0
+	move.l	a0,60(sp)
+	move.l	4.w,a6
+	move.l	This(a6),a0
+	move.l	tc_TrapCode(a0),d0
+	cmp.l	304(a6),d0			| TaskTrapCode
+	beq.s	2f
+	lea	_x_rom(pc),a0			| or DOS's, in this ROM
+	sub.l	a0,d0
+	cmpi.l	#0x80000,d0
+	bcc.s	9f
+2:	move.l	66(sp),a0			| the PC
+	move.w	(a0)+,d0
+	move.w	d0,d1
+	andi.w	#0xFFC0,d1
+	cmpi.w	#0x40C0,d1
+	bne.s	9f
+	moveq	#7,d1
+	and.w	d0,d1
+	lsr.w	#3,d0
+	andi.w	#7,d0
+	subq.w	#7,d0
+	beq.s	7f				| an address
+	lsl.w	#2,d1
+	lea	32(sp,d1.w),a1			| An, in front of it by 32 Dn
+	addq.w	#7,d0
+	bne.s	3f
+	move.w	64(sp),2-32(a1)
+	bra.s	8f
+3:	subq.w	#4,d0
+	bne.s	4f
+	subq.l	#2,(a1)				| -(An)
+4:	move.l	(a1),a2
+	addq.w	#1,d0
+	bne.s	5f
+	addq.l	#2,(a1)				| (An)+
+5:	subq.w	#2,d0
+	bmi.s	6f				| (An) and the two above
+	bne.s	9f				| with an index
+	adda.w	(a0)+,a2
+	bra.s	6f
+7:	move.w	(a0)+,a2
+	subq.w	#1,d1
+	bmi.s	6f				| a word
+	bne.s	9f
+	subq.l	#2,a0
+	move.l	(a0)+,a2
+6:	move.w	64(sp),(a2)
+8:	move.l	a0,66(sp)
+	move.l	60(sp),a0
+	move.l	a0,usp
+	movem.l	(sp)+,d0-d7/a0-a6
+	addq.l	#4,sp
+	rte
+9:	movem.l	(sp)+,d0-d7/a0-a6
+	addq.l	#4,sp
+	pea	8.w
+	bra.w	trapn
 
 | Supervisor(a5)
 	.globl	_x_supervisor

@@ -16,16 +16,18 @@ static struct MenuItem *newitem(G, const struct NewMenu *n, int pen, ULONG ***en
     i->Flags = HIGHCOMP | n->nm_Flags & (CHECKIT | MENUTOGGLE | CHECKED) | (n->nm_Flags & NM_ITEMDISABLED ? 0 : ITEMENABLED); if (n->nm_Type & MENU_IMAGE) { x->im = *(struct Image *)n->nm_Label; x->im.TopEdge = 1; i->ItemFill = &x->im; } else { i->Flags |= ITEMTEXT; x->t[0].IText = (STRPTR)n->nm_Label; i->ItemFill = &x->t[0]; }
     if (n->nm_CommKey) { if (n->nm_Flags & NM_COMMANDSTRING) { x->t[1].IText = (STRPTR)n->nm_CommKey; x->t[0].NextText = &x->t[1]; } else { i->Flags |= COMMSEQ; i->Command = n->nm_CommKey[0]; } } return i;
 }
+/* a table may begin with items or with subitems only: the list of them is the result (Lupe's submenus); what is above them in rank ends it */
 struct Menu *t_CreateMenusA(register const struct NewMenu *n R(a0), register const struct TagItem *l R(a1), BASE)
 {
     struct Menu *first = NULL, *m = NULL; struct MenuItem *root = NULL, *item = NULL, *sub = NULL, *i; ULONG *made = NULL, **end = &made, err = 0, *to = (ULONG *)GetTagData(GTMN_SecondaryError, 0, l); int pen = GetTagData(GTMN_FrontPen, 0, l), nm = 0, ni = 0, ns = 0; BOOL full = GetTagData(GTMN_FullMenu, FALSE, l); 
     for (; n && n->nm_Type != NM_END; n++) {
         int type = n->nm_Type & ~MENU_IMAGE; if (type & NM_IGNORE) continue;
         if (type == NM_TITLE) { struct mtitle *t; if (root) break; item = sub = NULL; ni = 0; if (nm == 31) { err = GTMENU_TRIMMED; break; } nm++; if (!(t = AllocVec(sizeof(*t), MEMF_CLEAR))) { err = GTMENU_NOMEM; break; } *end = (ULONG *)t; end = &t->next; t->user = n->nm_UserData; t->m.MenuName = (STRPTR)n->nm_Label; t->m.Flags = n->nm_Flags & NM_MENUDISABLED ? 0 : MENUENABLED; if (m) m->NextMenu = &t->m; else first = &t->m; m = &t->m; }
-        else if (type == NM_ITEM) { if (full && !m) { err = GTMENU_INVALID; break; } sub = NULL; ns = 0; if (ni == 63) { err = GTMENU_TRIMMED; continue; } ni++; if (!(i = newitem(gb, n, pen, &end))) { err = GTMENU_NOMEM; break; } if (item) item->NextItem = i; else if (m) m->FirstItem = i; else root = i; item = i; }
-        else if (type == NM_SUB) { struct mitem *x; if (!item) { err = GTMENU_INVALID; break; } if (ns == 31) { err = GTMENU_TRIMMED; continue; } ns++; if (!(i = newitem(gb, n, pen, &end))) { err = GTMENU_NOMEM; break; } if (sub) sub->NextItem = i; else { item->SubItem = i; x = EXTRA(item); if (item->Flags & ITEMTEXT) { x->t[1].IText = SUBSIGN; x->t[0].NextText = &x->t[1]; } } sub = i; }
+        else if (type == NM_ITEM) { if (root && !item) break; if (full && !m) { err = GTMENU_INVALID; break; } sub = NULL; ns = 0; if (ni == 63) { err = GTMENU_TRIMMED; continue; } ni++; if (!(i = newitem(gb, n, pen, &end))) { err = GTMENU_NOMEM; break; } if (item) item->NextItem = i; else if (m) m->FirstItem = i; else root = i; item = i; }
+        else if (type == NM_SUB) { struct mitem *x; if (!item && (m || full)) { err = GTMENU_INVALID; break; } if (ns == 31) { err = GTMENU_TRIMMED; continue; } ns++; if (!(i = newitem(gb, n, pen, &end))) { err = GTMENU_NOMEM; break; } if (sub) sub->NextItem = i; else if (!item) root = i; else { item->SubItem = i; x = EXTRA(item); if (item->Flags & ITEMTEXT) { x->t[1].IText = SUBSIGN; x->t[0].NextText = &x->t[1]; } } sub = i; }
         else { err = GTMENU_INVALID; break; }
     }
+    if (!made && !err) err = GTMENU_INVALID;
     if (err >= GTMENU_INVALID) { t_FreeMenus(first ? first : (struct Menu *)root, gb); first = NULL; root = NULL; } if (to && err) *to = err; else if (to) *to = 0; return first ? first : (struct Menu *)root;
 }
 

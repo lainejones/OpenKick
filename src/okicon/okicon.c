@@ -87,12 +87,19 @@ static const UBYTE spread[] = {
     0,0,0, 255,255,255, 59,103,162, 210,40,40, 245,210,70, 60,160,60, 123,123,123, 212,212,212, 150,95,50, 150,190,230, 40,50,100, 235,180,140,
     80,80,80, 240,130,30, 110,60,30, 20,90,40, 130,20,30, 150,220,120, 90,150,210, 150,90,170, 20,130,140, 250,240,180, 190,150,100, 60,60,150 };
 
+/* a new screen's colour map may lie where the last one's was: then the pens are not ours any more, and have other colours */
+static BOOL same(struct State *s)
+{
+    const UBYTE *c = s->have; ULONG l[3]; UWORD i;
+    for (i = s->mine; i; i--, c += 4) { GetRGB32(s->cm, c[3], 1, l); if (l[0] >> 24 != c[0] || l[1] >> 24 != c[1] || l[2] >> 24 != c[2]) return FALSE; }
+    return TRUE;
+}
 static BOOL screen(struct State *s, struct Screen *scr)
 {
     struct ColorMap *cm = scr->ViewPort.ColorMap; ULONG d = GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH), rgb[3]; UWORD i;
     BOOL deep = d > 8;
     if (d > 8) d = 8;
-    if (s->cm != cm || s->depth != d) {
+    if (s->cm != cm || s->depth != d || !same(s)) {
         s->cm = cm; s->depth = d; s->known = s->mine = s->full = 0; s->colours = 1 << d;
         /* on 256 colours other programs want some too; on a 15 to 32 bit screen hardly anybody does */
         s->many[0] = deep ? 176 : (s->colours >> 3) * (UWORD)3; s->many[1] = deep ? 216 : (s->colours >> 3) * (UWORD)5; s->far = deep ? 40 : 60;

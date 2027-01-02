@@ -25,7 +25,10 @@ version in `LIBS:` does nothing and can go. RAM is taken only once a colour icon
 - 16 colours or more; with 4 or 8 the classic image is shown, unless it only stands there for the other one (up to 400 pixels and less than half of the colour picture: many NewIcons have a dot). Those and PNG icons are drawn with the pens that are there, dithered.
 - Pens: pictures with a palette get exact ones, up to 5 of 8 of the screen's (216 on a screen of more than 8 bits), less exact as they run out, so that one icon does not take them all; true colour is dithered. In 16 and 32 colours all icons share one fixed set. The pens stay taken until the screen closes.
 - With 64 colours and more the last four pens are never taken: they are the inverse of the first four and have their colours from Prefs.
-- On a graphics card's screen the Workbench's pictures are in fast memory (when there is some); on a native screen, and for other programs, in chip memory.
+- On a graphics card's screen the Workbench's pictures, the classic ones too, are in fast memory (when there is some); on a native screen, and for other programs, in chip memory.
+  A Picasso96 Workbench with 60 icons: 3 KB of chip memory in use in the whole system, 114 KB before the classic pictures went too.
+- When the Workbench screen opens again, its colour map often lies where the old one was. So the colours of the pens are looked at for every icon: if they are others, the pens are asked for anew.
+  Before that, all colour icons had wrong colours after a change of the screen mode (`python tests/iconscr.py ROM ICONDRAWER`, a picture before and after).
 - Without a selected picture the icon gets a darker one.
 - A NewIcon's picture lines are hidden from Workbench's information window and written back behind the others.
 - Partly transparent pixels are mixed with the colour of pen 0, not with a backdrop picture.
@@ -90,4 +93,4 @@ The built-in icons have 3.1's sizes, flags and drawer windows, but the pictures 
 
 ## Not tested
 
-Colour icons on a 68000, with little memory, or after changing the screen mode while Workbench runs. Formatting, leaving out, icons bigger than 20 KB, little memory, a full disk.
+Colour icons on a 68000, or with little memory. Formatting, leaving out, icons bigger than 20 KB, little memory, a full disk.

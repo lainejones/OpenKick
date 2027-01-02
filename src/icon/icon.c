@@ -13,6 +13,7 @@
 #include <dos/dosextens.h>
 #include <intuition/intuition.h>
 #include <workbench/workbench.h>
+#include <proto/intuition.h>
 #define __NOLIBBASE__
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -191,6 +192,23 @@ static APTR part(struct Work *w, struct FreeList *f, ULONG size, ULONG type, str
     return p;
 }
 
+/* the Workbench's own pictures need no chip RAM on a graphics card's screen: okicon.library does the same with the coloured ones */
+static BOOL workbench(struct IconBase *b)
+{
+    const char *n = FindTask(NULL)->tc_Node.ln_Name, *m = "Workbench";
+    while (n && *n == *m) { if (!*n) return TRUE; n++; m++; }
+    return FALSE;
+}
+static ULONG picmem(struct IconBase *b)
+{
+    struct Library *IntuitionBase; struct Screen *s; ULONG m = MEMF_CHIP;
+    if (workbench(b) && (IntuitionBase = OpenLibrary("intuition.library", 37))) {
+        if ((s = LockPubScreen("Workbench"))) { if (!(TypeOfMem(s->RastPort.BitMap->Planes[0]) & MEMF_CHIP)) m = MEMF_ANY; UnlockPubScreen(NULL, s); }
+        CloseLibrary(IntuitionBase);
+    }
+    return m;
+}
+
 static struct Image *getimage(struct Work *w, struct FreeList *f, struct IconBase *b)
 {
     struct Image *i = part(w, f, sizeof(*i), 0, b); struct Tag *t; ULONG n;
@@ -198,7 +216,7 @@ static struct Image *getimage(struct Work *w, struct FreeList *f, struct IconBas
     i->NextImage = NULL;
     /* the data is there whatever the address in the file says, 0 too (the TF4060's disk icon) */
     n = imagesize(i);
-    if (!(t = part(w, f, n ? n + sizeof(*t) : 0, MEMF_CHIP, b))) return NULL;
+    if (!(t = part(w, f, n ? n + sizeof(*t) : 0, picmem(b), b))) return NULL;
     t->magic = 0; i->ImageData = (UWORD *)(t + 1);
     return get(w, i->ImageData, n, b) ? i : NULL;
 }
@@ -316,14 +334,7 @@ static BOOL load(struct Work *w, struct DiskObject *d, struct FreeList *f, BOOL 
     return TRUE;
 }
 
-/* its information window and its default icons come through the public calls */
-static BOOL workbench(struct IconBase *b)
-{
-    const char *n = FindTask(NULL)->tc_Node.ln_Name, *m = "Workbench";
-    while (n && *n == *m) { if (!*n) return TRUE; n++; m++; }
-    return FALSE;
-}
-
+/* the Workbench's information window and its default icons come through the public calls */
 static struct DiskObject *getobject(const char *pre, const char *name, struct IconBase *b)
 {
     struct Work *w = work(pre, name, ".info", b); struct DiskObject *d = NULL;
@@ -494,7 +505,7 @@ static const struct Def *def(LONG type) { return type == RAMDISK ? &defs[7] : ty
 static struct Image *draw(const struct Def *t, const UBYTE *p, struct FreeList *f, struct IconBase *b)
 {
     struct Image *i = i_FreeAlloc(f, sizeof(*i), MEMF_PUBLIC | MEMF_CLEAR, b); UWORD row = ((t->w + 15) >> 4) * 2, plane = row * (UWORD)(t->h - 1); UBYTE *data;
-    if (!i || !(data = i_FreeAlloc(f, plane * 2UL, MEMF_CHIP | MEMF_PUBLIC | MEMF_CLEAR, b))) return NULL;
+    if (!i || !(data = i_FreeAlloc(f, plane * 2UL, picmem(b) | MEMF_PUBLIC | MEMF_CLEAR, b))) return NULL;
     i->Width = t->w; i->Height = t->h - 1; i->Depth = 2; i->PlanePick = 3; i->ImageData = (UWORD *)data;
     for (; *p != END; p += 5) {
         UWORD x0 = p[1] >> 3, x1 = p[3] >> 3, y, x, k; UBYTE *l = data + row * (UWORD)p[2];

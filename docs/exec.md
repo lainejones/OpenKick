@@ -125,3 +125,9 @@ Built with `-DTRAPSHOW`, exec does not go on after a fault in supervisor mode or
 
 `tests/regtest.py ROM` makes about 250 calls to exec, dos, graphics and intuition on 3.1 and on ours and names each register and flag that 3.1 leaves intact and ours does not. Left as they are: d1 after a `Wait()` whose signal was there
 already, a1 after `FPutC()`, d1 after `UnLock(0)`.
+
+## MOVE from SR in programs
+
+A 68000 lets every program read the status register, the later processors stop it with a privilege violation, and many old programs do it. With 3.1 they need a patch such as Decigel. Ours does the
+instruction for the program and goes on, on every processor from the 68010 on; the upper byte is the real one. Only if the task has no trap handler of its own (exec's or DOS's), and not for the form with an index
+register. Nothing in the program is changed. `python tests/srtest.py ROM A500ROM`: 68000, 68010, 68030 and 68040; a real 68060 as well.
