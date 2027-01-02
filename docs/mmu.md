@@ -35,7 +35,9 @@ list, or `LIBS:`. The ROM has 3,224 bytes left.
   take `MMUCopyback` back.
 - On a 68040/060, addresses with neither RAM, ROM nor a board lead to a blank page. Memory or boards added later
   need an `MMUSetMap`.
-- The `smash` tool reads magic addresses in the ROM: `MMURomToFast(0)` before using it.
+- The ROM from fast RAM costs 512 KB. In the boot list: `WAIT OkMMU ON ROM COPYBACK`. On a real A4000 (68060) xSysInfo then reads the ROM at 46 MB/s instead of 9.7; the
+  start takes as long as without. It must come before a program opens `mmu.library`: that takes the MMU over, keeps the mapping, and `OkMMU` is refused from then on.
+- The `smash` tool (KickSmash) works with the ROM mapped.
 
 SoftKick (`softkick.md`): from 1.4 its tables count as "off" and ours show its image too.
 
